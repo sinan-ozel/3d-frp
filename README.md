@@ -25,3 +25,7 @@ Everything else runs in Docker.
 | git-lfs | any | large binary assets |
 
 After cloning, run `git lfs install` once.
+
+## Licence
+
+The code and documents are under the [MIT License](LICENSE). Assets in packs keep their own licences, which are recorded in each asset's `provenance.toml`.
