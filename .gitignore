@@ -1,0 +1,38 @@
+# Generated output (NF-07)
+build/
+
+# Raw downloads before conversion; may not be redistributable (NF-06)
+source_assets/imports/
+games/*/source_assets/imports/
+
+# Local packs with non-redistributable assets (NF-06)
+packs/local/
+games/*/packs/local/
+
+# Godot
+.godot/
+*.translation
+export_presets.cfg
+
+# .NET
+bin/
+obj/
+*.user
+.vs/
+
+# Python (inside containers, but keep caches out if they leak through the mount)
+__pycache__/
+*.pyc
+.venv/
+
+# Blender backups
+*.blend1
+*.blend2
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+
+# Local agent settings
+.claude/settings.local.json
