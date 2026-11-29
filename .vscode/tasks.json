@@ -1,0 +1,24 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "View test room",
+      "detail": "Build and open the viewer on testbed/interiors/test_room. Saving files under packs/ reloads it.",
+      "type": "shell",
+      "command": "./run viewer --interior=testbed/interiors/test_room",
+      "options": { "cwd": "${workspaceFolder}" },
+      "isBackground": false,
+      "problemMatcher": "$msCompile",
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "Regenerate testbed assets",
+      "detail": "Rebuild the testbed meshes and textures in Docker.",
+      "type": "shell",
+      "command": "./run testbed_assets",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    }
+  ]
+}

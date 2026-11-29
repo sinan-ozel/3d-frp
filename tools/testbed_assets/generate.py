@@ -1,7 +1,7 @@
 """Generate the testbed pack's procedural assets.
 
 Writes, under packs/testbed/:
-  interiors/test_room/shell.glb        5 x 4 m room, 3 m ceiling
+  interiors/test_room/mesh.glb        5 x 4 m room, 3 m ceiling
   static/tables/test_table/            mesh.glb + texture.png
   static/lamps/ceiling_lamp/           mesh.glb (with point light) + texture.png
 
@@ -163,7 +163,7 @@ def main():
     for d in (room, tbl, lamp):
         d.mkdir(parents=True, exist_ok=True)
         write(d / "provenance.yaml", PROVENANCE)
-    shell(room / "shell.glb")
+    shell(room / "mesh.glb")
     table(tbl)
     ceiling_lamp(lamp)
     for f in sorted(ROOT.rglob("*")):

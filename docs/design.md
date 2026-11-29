@@ -53,7 +53,7 @@ NPC World is a pack-driven 3D platform for lit interior rooms. It is meant to ho
 | Face | A face texture, made the same way as a skin |
 | Slider | A morph weight from 0 to 1 that changes mesh shape only, never bones |
 | NPC | A YAML file naming a body, a head, headgear, a skin and a face from one group, with a skin palette and slider values |
-| Interior | A place made of one or more rooms: a shell mesh plus placed static objects. Starts with one room. |
+| Interior | A place made of one or more rooms: a mesh for the architecture, plus placed static objects. Starts with one room. |
 | Static object | Room furniture: a folder with a mesh and a texture, and sometimes animations and a states file |
 | Marker | A named point in a room with a facing and tags such as seat, door or counter |
 | Primitive | A low-level engine action: navigate to a point, play a clip, reach with IK, attach an item |
@@ -125,7 +125,7 @@ The viewer is where most problems are first seen. Whatever is changed, the room 
 
 **What you see**
 
-- One room, viewed from outside through a fourth wall. Viewer walls are the objects in a room's `shell.glb` named `viewer_`. A wall between the camera and the room centre is hidden from the camera only: it still casts shadows, bounces light and blocks physics, so what you see is lit as if the room were closed.
+- One room, viewed from outside through a fourth wall. Viewer walls are the objects in a room's `mesh.glb` named `viewer_`. A wall between the camera and the room centre is hidden from the camera only: it still casts shadows, bounces light and blocks physics, so what you see is lit as if the room were closed.
 - A free camera: orbit around a target, pan, zoom, and fly mode for getting close. Named camera bookmarks are saved per room, so humans and the harness can return to the same view.
 - Pause, single-step, slow motion and a tick counter.
 - Toggleable overlays: collision shapes, skeleton, per-bone physics shapes, contacts, seam gap heatmap, hair collision volumes, light volumes.
@@ -168,7 +168,7 @@ All content lives in packs, and packs are built to be modded. Assets are defined
 | face | `<group>/faces/<name>.png` | the same as a skin |
 | headgear | `<group>/headgear/<layer>/<name>/` | `mesh.glb` (with bone chains and physics weights), `texture.png`. The subfolder is the layer, such as hair or hats. |
 | static object | `static/<category>/<name>/` | `mesh.glb`, `texture.png`, optional `texture_<variant>.png`, `animations/`, `states.yaml` |
-| interior | `interiors/<name>/` | `shell.glb` (geometry, collision, lights, cameras, markers), `lighting/`, `placements.yaml` |
+| interior | `interiors/<name>/` | `mesh.glb` (walls, floor, ceiling, collision, fixed lights, cameras, markers), `placements.yaml` |
 | behavior | `behaviors/<name>.lua` | one script, declaring its own parameters and outcomes |
 | npc | `npc/<name>.yaml` | which parts make up the NPC |
 
@@ -309,11 +309,11 @@ Each body carries movement capsules for walking and the per-bone physics weights
 
 ## Rendering
 
-All light comes from glTF lights inside `.glb` files: the interior's `shell.glb` and the static objects placed in it. Nothing is baked, and the engine adds no ambient fill or sky. Real-time global illumination bounces that light around the room, and NPC skin textures are blended so the boundary between body and face texture is not visible.
+All light comes from glTF lights inside `.glb` files: the interior's `mesh.glb` and the static objects placed in it. Nothing is baked, and the engine adds no ambient fill or sky. Real-time global illumination bounces that light around the room, and NPC skin textures are blended so the boundary between body and face texture is not visible.
 
 **Room lighting**
 
-- Interiors only. Fixed lights, such as a window's daylight, are glTF lights in the interior's `shell.glb`. Lamps bring their own lights in their `mesh.glb`. All of them count toward a platform-wide light budget.
+- Interiors only. Fixed lights, such as a window's daylight, are glTF lights in the interior's `mesh.glb`. Lamps bring their own lights in their `mesh.glb`. All of them count toward a platform-wide light budget.
 - Every light is real-time and casts shadows unless its glTF extras turn shadows off. Moving a lamp, opening a door or carrying a lantern changes the lighting at once.
 - Bounce light comes from the engine's real-time global illumination (in Godot, SDFGI), so a character standing in a dark corner is darker than one under a lamp. GI is a renderer setting, not a light source.
 - Viewer walls are hidden from the camera but still take part in lighting and shadows. In Godot this is the shadows-only cast mode on those walls' meshes.
@@ -459,7 +459,7 @@ NPCs act through behaviors: high-level, story-like actions such as "go to marker
 
 **Markers**
 
-Markers are `marker_<name>` empties in a room's `shell.glb`: a point with a facing. A static object's markers, such as `marker_open` on a chest, become room markers wherever it is placed. A static object's category (tables, chests) also works as a tag. A behavior refers to a place by marker name or by tag query, such as "nearest free seat", and never by coordinates. A story written for one room then works in any room that has the same markers.
+Markers are `marker_<name>` empties in a room's `mesh.glb`: a point with a facing. A static object's markers, such as `marker_open` on a chest, become room markers wherever it is placed. A static object's category (tables, chests) also works as a tag. A behavior refers to a place by marker name or by tag query, such as "nearest free seat", and never by coordinates. A story written for one room then works in any room that has the same markers.
 
 **What a behavior declares**
 

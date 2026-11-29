@@ -77,7 +77,10 @@ public sealed class AssetLoader
 
     private void ApplyTextures(Node3D root, string folder, string? variant, Color? tint)
     {
-        var albedo = LoadTexture(folder, variant is null ? "texture.png" : $"texture_{variant}.png");
+        var albedoFile = variant is null ? "texture.png" : $"texture_{variant}.png";
+        var albedo = LoadTexture(folder, albedoFile);
+        if (variant is not null && albedo is null)
+            throw new FileNotFoundException($"variant '{variant}' needs {Path.Combine(folder, albedoFile)}");
         var normal = LoadTexture(folder, "normal.png");
         var roughness = LoadTexture(folder, "roughness.png");
         var ao = LoadTexture(folder, "ao.png");

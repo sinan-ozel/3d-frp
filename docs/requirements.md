@@ -122,8 +122,8 @@ This document lists what NPC World must do. Each requirement has an ID, a priori
 
 | ID | Requirement | Priority | Milestone | Verified by |
 | --- | --- | --- | --- | --- |
-| RN-01 | An interior's shell.glb holds its geometry, collision, fixed lights, camera bookmarks, markers and viewer walls. | MUST | M5 | Lint |
-| RN-02 | Every light source is a glTF light inside a .glb file: the interior's shell or a placed static object. Nothing is baked, and the engine adds no ambient or sky light. | MUST | M1 | Test |
+| RN-01 | An interior's mesh.glb holds its geometry, collision, fixed lights, camera bookmarks, markers and viewer walls. | MUST | M5 | Lint |
+| RN-02 | Every light source is a glTF light inside a .glb file: the interior's mesh.glb or a placed static object's mesh.glb. Nothing is baked, and the engine adds no ambient or sky light. | MUST | M1 | Test |
 | RN-03 | Bounce light comes from the engine's real-time global illumination, and NPCs are lit by it as well as by direct light. | MUST | M5 | Visual |
 | RN-04 | The engine's real-time GI options are compared by mean luminance and brightest and darkest regions per room, and the decision is recorded. | MUST | M5 | Review |
 | RN-05 | Skin palettes come from the group. The NPC's palette is applied in linear colour space. | MUST | M3 | Lint |
@@ -132,7 +132,7 @@ This document lists what NPC World must do. Each requirement has an ID, a priori
 | RN-08 | The CIEDE2000 colour difference across the seam under neutral light stays below 2.0 (proposed) for every skin and face pair in the testbed. | MUST | M3 | Test |
 | RN-09 | A gradient mask at the hairline matches hair root colour to the scalp. | SHOULD | M4 | Visual |
 | RN-10 | Per-room lighting statistics repeat within tolerance across runs. | MUST | M5 | Test |
-| RN-11 | Viewer walls are objects named viewer\_ in a room's shell.glb. A viewer wall between the camera and the room is hidden from the camera but still casts shadows, contributes to lighting and collides. | MUST | M1 | Visual |
+| RN-11 | Viewer walls are objects named viewer\_ in a room's mesh.glb. A viewer wall between the camera and the room is hidden from the camera but still casts shadows, contributes to lighting and collides. | MUST | M1 | Visual |
 | ST-01 | A static object is a folder static/&lt;category&gt;/&lt;name&gt;/ with mesh.glb and texture.png, and optionally texture variants, animations/ and states.yaml. Nothing else is declared. | MUST | M5 | Lint |
 | ST-02 | Final colour is texture times real-time lighting times the placement's tint. | MUST | M5 | Test |
 | ST-03 | Texture variants are texture\_&lt;variant&gt;.png files sharing the mesh and lighting. A placement picks one. | MUST | M5 | Lint |
@@ -175,7 +175,7 @@ The scripting language itself is open question 4. These requirements hold whiche
 | ID | Requirement | Priority | Milestone | Verified by |
 | --- | --- | --- | --- | --- |
 | BH-01 | NPCs act only through behaviors. LLMs, quests, routines and scenarios never call primitives or the engine directly. | MUST | M6 | Test |
-| BH-02 | Markers are marker\_ empties in a room's shell.glb, with a position and a facing. A static object's markers become room markers wherever it is placed, and its category works as a tag. | MUST | M6 | Lint |
+| BH-02 | Markers are marker\_ empties in a room's mesh.glb, with a position and a facing. A static object's markers become room markers wherever it is placed, and its category works as a tag. | MUST | M6 | Lint |
 | BH-03 | Behaviors refer to places by marker name or tag query, never by coordinates. | MUST | M6 | Lint |
 | BH-04 | Each behavior script declares typed parameters, preconditions, outcomes with failure reasons from a core list, and whether and how it can be interrupted. | MUST | M6 | Lint |
 | BH-05 | Behaviors, routines and quests are written in one sandboxed scripting language with no file, network or engine access beyond the primitives. | MUST | M6 | Test |

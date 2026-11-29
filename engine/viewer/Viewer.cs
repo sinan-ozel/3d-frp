@@ -88,7 +88,7 @@ public partial class Viewer : Node3D
             _interior = next;
             AddChild(next.Root);
             GD.Print($"Loaded {_interiorId} in {sw.ElapsedMilliseconds} ms: " +
-                     $"{next.Root.GetChildCount() - 1} placements, {next.ViewerWalls.Count} viewer walls");
+                     $"{next.PlacementCount} placements, {next.ViewerWalls.Count} viewer walls");
             foreach (var n in AssetLoader.Walk(next.Root))
                 if (n is Light3D l)
                     GD.Print($"  light {l.GetPath()}: energy {l.LightEnergy:0.###}, shadows {l.ShadowEnabled}");

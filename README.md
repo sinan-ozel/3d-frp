@@ -9,6 +9,7 @@ Status: design phase. No code yet.
 - [Design](docs/design.md): how the platform works.
 - [Requirements](docs/requirements.md): what it must do, with IDs, milestones and checks.
 - [Folder structure](docs/folder_structure.md): where everything lives.
+- [File formats](docs/formats/): one page per YAML format, starting with [placements.yaml](docs/formats/placements.md).
 - [Architecture decisions](docs/adr/).
 
 ## Host requirements

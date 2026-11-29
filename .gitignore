@@ -31,7 +31,8 @@ __pycache__/
 *.blend2
 
 # Editors and OS
-.vscode/
+.vscode/*
+!.vscode/tasks.json
 .idea/
 .DS_Store
 

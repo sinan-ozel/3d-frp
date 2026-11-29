@@ -218,7 +218,7 @@ packs/core/
 │
 ├── interiors/                          an interior holds one or more rooms
 │   └── tavern/
-│       ├── shell.glb                    walls, floor, -colonly collision, glTF lights,
+│       ├── mesh.glb                    walls, floor, -colonly collision, glTF lights,
 │       │                                cameras (bookmarks), marker_ empties, viewer_ walls
 │       ├── placements.yaml
 │       └── provenance.yaml
@@ -302,7 +302,7 @@ lamp:
   at: [2.0, 3.0, 1.5]
 ```
 
-A working example is `packs/testbed/interiors/test_room/`: one room, one table and one ceiling lamp. NPC placement is not designed yet.
+The full format, with every field, the coordinate system and the error messages, is in [formats/placements.md](formats/placements.md). A working example is `packs/testbed/interiors/test_room/`: one room, one table and one ceiling lamp. NPC placement is not designed yet.
 
 ## Mods
 
