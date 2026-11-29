@@ -17,15 +17,15 @@ Everything else runs in Docker.
 
 | Tool | Version | Used for |
 | --- | --- | --- |
-| Godot, .NET build | see [versions.toml](versions.toml) | the viewer window |
-| .NET SDK | see [versions.toml](versions.toml) | building C# core and engine code |
+| Godot, .NET build | see [versions.yaml](versions.yaml) | the viewer window |
+| .NET SDK | see [versions.yaml](versions.yaml) | building C# core and engine code |
 | Docker with Compose | recent | every script and headless run |
 | NVIDIA container runtime | optional | GPU screenshots in headless runs |
-| Blender | see [versions.toml](versions.toml) | interactive asset authoring |
+| Blender | see [versions.yaml](versions.yaml) | interactive asset authoring |
 | git-lfs | any | large binary assets |
 
 After cloning, run `git lfs install` once.
 
 ## Licence
 
-The code and documents are under the [MIT License](LICENSE). Assets in packs keep their own licences, which are recorded in each asset's `provenance.toml`.
+The code and documents are under the [MIT License](LICENSE). Assets in packs keep their own licences, which are recorded in each asset's provenance entry.

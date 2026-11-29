@@ -1,0 +1,7 @@
+FROM python:3.12-slim
+
+COPY requirements.txt /tmp/requirements.txt
+RUN pip install --no-cache-dir -r /tmp/requirements.txt
+
+WORKDIR /repo
+ENTRYPOINT ["python", "/repo/tools/testbed_assets/generate.py", "/repo"]

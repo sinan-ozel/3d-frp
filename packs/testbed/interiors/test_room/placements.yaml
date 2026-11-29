@@ -1,0 +1,9 @@
+# What stands where. Positions in metres, facing in degrees around the vertical axis.
+table:
+  object: testbed/static/tables/test_table
+  at: [0.0, 0.0, 0.0]
+  facing: 0
+
+lamp:
+  object: testbed/static/lamps/ceiling_lamp
+  at: [0.0, 3.0, 0.0]        # hangs from the ceiling above the table

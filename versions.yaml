@@ -1,12 +1,12 @@
 # Pinned tool versions. Read by the host setup and by every Docker image (NF-02, NF-11).
 # Change only through an architecture decision record in docs/adr/.
 
-[godot]
-version = "4.7.2"
-build = "mono"          # .NET build, required for C#
+godot:
+  version: "4.7.2"
+  build: mono          # .NET build, required for C#
 
-[dotnet]
-sdk = "10.0"
+dotnet:
+  sdk: "10.0"
 
-[blender]
-version = ""            # not chosen yet
+blender:
+  version: ""          # not chosen yet

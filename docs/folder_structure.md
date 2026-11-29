@@ -4,286 +4,360 @@ Nov 28, 2026 · @Sinan
 
 ## Top-level layout
 
-The repository keeps the platform (code and tools), the shared packs and the games apart. A game can change without touching the platform, and a game folder can later move to its own repository.
+The repository keeps the platform (code and tools), the packs and the games apart. A game or a mod can change without touching the platform, and a game folder can later move to its own repository.
 
 ```text
 3d-frp/
 ├── README.md
+├── LICENSE
 ├── run                          thin host wrapper: ./run <tool> → docker compose run <tool>
 ├── compose.yaml                 one service per tool
-├── versions.toml                pinned Godot, .NET and Blender versions, read by host and images
+├── versions.yaml                pinned Godot, .NET and Blender versions, read by host and images
 ├── docker/                      shared base images
 │   ├── python/Dockerfile
 │   ├── blender/Dockerfile       headless Blender for batch exports
 │   └── godot/Dockerfile         headless Godot .NET for scenario runs
 ├── docs/
-│   ├── design.md                design document
-│   ├── requirements.md          requirements document
+│   ├── design.md
+│   ├── requirements.md
 │   ├── folder_structure.md      this document
 │   ├── glossary.md
 │   └── adr/                     architecture decision records
 │
 ├── packs/                       platform packs, cooked and committed
-│   ├── core/                    contracts only: schemas, lists, palettes
-│   ├── shared/                  asset library every game may use
-│   └── testbed/                 smallest pack that exercises every contract
+│   ├── core/                    base pack: platform contracts, the human group, base content
+│   └── testbed/                 mannequins and test room that exercise every contract
+│
+├── mods/                        standalone mods, usable by any game
 │
 ├── source_assets/               authoring files for platform packs, never loaded by the engine
-│   ├── core/                    reference triplet, reference clips
-│   ├── shared/
-│   │   ├── bodies/
-│   │   ├── heads/
-│   │   ├── hair/
-│   │   ├── body_textures/
-│   │   ├── face_textures/
-│   │   └── statics/
+│   ├── core/
 │   ├── testbed/
 │   └── imports/                 raw downloads (NIF, FBX, glTF) before conversion
 │
 ├── games/                       one folder per game
 │   └── example_game/
-│       ├── game.toml            packs to load, versions, start room, settings
+│       ├── game.yaml            packs to load, versions, start room, settings
 │       ├── packs/               this game's own packs
 │       │   └── example_game_main/
-│       ├── source_assets/       authoring files for this game's packs
+│       ├── source_assets/
 │       └── tests/
-│           └── scenarios/       this game's scenarios
+│           └── scenarios/
 │
-├── core/                        engine-independent library
-│   ├── pack_loader/
-│   ├── game_loader/             reads game.toml, resolves pack order and overrides
-│   ├── scenario/                scenario file format and runner logic
-│   ├── control_protocol/        control interface command definitions
-│   ├── behavior_runtime/        sandboxed script runtime for behaviors, routines, quests
-│   ├── quests/                  quest state and events (quest content lives in game packs)
-│   ├── npc_actions/             action schema and queue shared with the NPC service
+├── core/                        C# engine-independent library (not the core pack)
+│   ├── pack_loader/             IDs, groups, replacements, load order
+│   ├── game_loader/             reads game.yaml
+│   ├── scenario/
+│   ├── control_protocol/
+│   ├── behavior_runtime/        sandboxed scripts: behaviors, routines, quests
+│   ├── quests/
+│   ├── npc_actions/
 │   └── state_hash/
 │
-├── engine/                      Godot project
+├── engine/                      Godot .NET project
 │   ├── adapter/                 rendering, physics, animation, skeletons, spring bones
-│   ├── primitives/              engine side of each primitive: navigate, play clip, IK reach
+│   ├── primitives/              engine side of each primitive
 │   ├── shaders/                 skin seam blend, hair, room lighting
 │   ├── testbed_app/             viewer window and headless entry point
 │   ├── viewer/                  free camera, bookmarks, fourth wall, pickers, overlays
-│   ├── hot_reload/              receives changed IDs, swaps assets, session restore
-│   └── control_interface/       server side of the control protocol
+│   ├── hot_reload/
+│   └── control_interface/
 │
-├── tools/                       Python scripts; each tool has its own Dockerfile and requirements.txt
-│   ├── cook/                    source files to cooked assets
-│   ├── lint/                    pack linter
-│   ├── watch/                   file watcher: re-cook, lint, notify the running app
-│   ├── retarget/                body animation retargeting
-│   ├── skin_normalise/          Lab normalisation and seam-band data for skin textures
-│   ├── import/                  converters for outside assets into core contracts
-│   └── iterate/                 one-command build, run and report
+├── tools/                       Python scripts, each with its own Dockerfile and requirements.txt
+│   ├── cook/
+│   ├── lint/
+│   ├── watch/
+│   ├── retarget/
+│   ├── skin_normalise/
+│   ├── import/
+│   └── iterate/
 │
 ├── npc_service/                 MCP server, final phase; tools generated from behaviors
 │
 ├── tests/                       platform tests
 │   ├── unit/
-│   ├── contract/                testbed scenarios: collision, seam, hair, animation, face, behaviors
-│   ├── scenarios/               scenario files, including saved-as-test ones
+│   ├── contract/
+│   ├── scenarios/
 │   ├── fuzz/
-│   ├── golden/                  reference images and hashes
-│   └── llm_cassettes/           recorded model responses
+│   ├── golden/
+│   └── llm_cassettes/
 │
 └── build/                       generated, not committed
-    ├── reports/                 one folder per run
-    └── sessions/                viewer session files for restart and restore
+    ├── reports/
+    └── sessions/
 ```
 
-**Why it is laid out this way**
+`core/` (C# code) and `packs/core/` (the base pack) share a name. Code always refers to the pack by its ID, `core`, so the two don't collide. They can be renamed if the overlap causes confusion.
 
-- **packs/ against games/.** `packs/` holds only what every game shares. Anything one game needs goes in that game's folder, so the platform never collects game-specific content.
-- **core/ against packs/core/.** `core/` is code. `packs/core/` is data: the contracts that code enforces. They have the same name because they are two halves of one idea.
-- **shared/ against core.** Shared is a content library and changes often. Core holds contracts and changes rarely. Keeping them apart lets a new hairstyle ship without a contract version bump.
-- **source_assets/ next to every set of packs.** Platform packs have theirs at the top level, and each game has its own. The cook step always knows which pack a source file feeds.
+## The folder is the class
 
-## Pack internals
+Assets are defined by convention, not by configuration. An asset is a folder, and its files have standard names. What a folder contains, and where it sits, says everything about the asset. There is no manifest listing a folder's own files.
 
-Every pack has a `manifest.toml` at its root. Every asset lives in its own directory with one TOML manifest named after its type, plus a `provenance.toml` recording source, author, licence and changes.
+**Standard file names**
 
-**Core pack (contracts only)**
+| File | Meaning |
+| --- | --- |
+| `mesh.glb` | The mesh, plus its skeleton if it has one, its shape keys and its collision shapes |
+| `texture.png` | The colour texture |
+| `normal.png`, `roughness.png`, `ao.png` | Optional extra maps. If a map is missing, a neutral default is used. |
+| `texture_<variant>.png` | Optional texture variants, such as `texture_worn.png` |
+| `animations/<name>.glb` | One clip per file. The file name is the clip name. |
+| `states.yaml` | Only for objects with states (see Static objects) |
+| `provenance.yaml` | Source, author and licence. Required. |
+
+**What lives inside `mesh.glb`**
+
+Everything that belongs to the mesh is authored in Blender and exported in the one glTF file, so nothing is repeated in YAML:
+
+- **Skeleton and skin weights.** glTF stores the skeleton together with the skinned mesh.
+- **Sliders and expressions.** Shape keys, named after the reference body's or head's shape keys.
+- **Physics weights.** Blender custom properties on bones or objects, exported as glTF extras: `mass`, `joint` (`hinge` or `ball`), `axis`, `limits`. glTF has no ratified physics standard yet; if one settles, it can replace the extras without changing the folder layout.
+- **Light sources.** Point, spot and directional lights, as standard glTF lights (`KHR_lights_punctual`). A lamp carries its own light. Point and spot intensities are in candela, as glTF specifies. The engine converts them to its own units at load, with 1.0 standing for 800 lumens, about one 60 W bulb. Glowing surfaces, such as a lampshade, use an emissive material, because area lights do not export. Shadow settings are custom properties.
+- **Collision shapes.** Child objects whose names end in `-colonly`, which is Godot's import convention. A shape parented to a bone moves with that bone.
+- **Points.** Empties with standard name prefixes: `marker_<action>` (where an NPC stands), `grip_<name>` (where hands go), `socket_<name>`, `hair_<role>` (hair collision volumes).
+
+The linter reads these out of the glTF and checks them. The cook step turns them into the engine's form.
+
+**What still needs YAML**
+
+Only facts that no folder or file can express:
+
+| File | Holds |
+| --- | --- |
+| `pack.yaml` | version, dependencies, replacements |
+| `game.yaml` | packs to load, start room |
+| `npc/<name>.yaml` | which body, head, skin, face and headgear make up an NPC |
+| `states.yaml` | an object's states, and which animation moves between them |
+| `placements.yaml` | what stands where in a room |
+| `provenance.yaml` | where an asset came from |
+
+## Inside a pack
 
 ```text
 packs/core/
-├── manifest.toml
-├── schema/
-│   ├── skeleton_schema.toml     body bone names, hierarchy, axes, units
-│   ├── face_rig_schema.toml     jaw, eye, eyelid bones, expression blend shape names
-│   ├── sockets.toml             head, hands, feet, hair attachment
-│   ├── seam_classes.toml        neck ring classes (S, M, L assumed)
-│   ├── uv_layouts.toml          body and head UV layouts textures must fit
-│   ├── sliders.toml             slider names and ranges
-│   ├── hair_volume_roles.toml   skull, neck, shoulders, upper back
-│   ├── body_animation_list.toml required body clip names
-│   ├── face_animation_list.toml required facial clip names
-│   ├── primitives.toml          primitive names and parameter types scripts may call
-│   ├── failure_reasons.toml     the fixed list of behavior failure reasons
-│   └── marker_tags.toml         standard marker tags: seat, door, counter, spawn
-├── reference/
-│   ├── reference_triplet/       triplet the core body clips are authored against
-│   └── reference_head/          head the core facial clips are authored against
-├── animations/
-│   ├── body/                    reference body clips, retargeted at cook time
-│   └── face/                    reference facial clips
-├── physics/
-│   ├── materials.toml
-│   ├── body_physics_template.toml  which bones take physics shapes, default limits
-│   └── spring_bone_presets.toml
-└── skin/
-    ├── palettes.toml
-    └── reference_tone.toml      neutral tone every skin texture is normalised to
+├── pack.yaml
+│
+├── platform/                            platform-wide definitions
+│   ├── primitives.yaml                  primitive names and parameter types scripts may call
+│   ├── failure_reasons.yaml
+│   └── physics_materials.yaml           wood, metal, cloth, stone
+│
+├── human/                               a group: everything in here fits together
+│   ├── reference/                       the group's contract, by example
+│   │   ├── body/
+│   │   │   ├── mesh.glb                 skeleton, neck ring, body UVs, slider shape keys,
+│   │   │   │                            default physics weights, sockets, hair volumes
+│   │   │   └── animations/              the required body clips: idle.glb, walk.glb, ...
+│   │   ├── head/
+│   │   │   ├── mesh.glb                 face rig, neck ring, head UVs, expression shape keys
+│   │   │   └── animations/              the required facial clips: blink.glb, smile.glb, ...
+│   │   └── skin_palettes.yaml           palettes and the reference skin tone
+│   │
+│   ├── bodies/
+│   │   └── athletic_male/
+│   │       ├── mesh.glb
+│   │       ├── provenance.yaml
+│   │       └── animations/              only clips that replace the retargeted reference ones
+│   │
+│   ├── heads/
+│   │   └── john/
+│   │       ├── mesh.glb
+│   │       ├── provenance.yaml
+│   │       └── animations/              only clips that replace the reference ones
+│   │
+│   ├── skins/                           body textures, one PNG each
+│   │   ├── hirsute.png
+│   │   ├── hirsute.normal.png
+│   │   └── provenance.yaml              one entry per texture
+│   │
+│   ├── faces/                           face textures, one PNG each
+│   │   ├── john.png
+│   │   └── provenance.yaml
+│   │
+│   └── headgear/                        the subfolder is the layer
+│       ├── hair/
+│       │   └── short_messy/
+│       │       ├── mesh.glb             bone chains with physics weights
+│       │       ├── texture.png
+│       │       └── provenance.yaml
+│       └── hats/
+│           └── flat_cap/
+│               ├── mesh.glb
+│               ├── texture.png
+│               └── provenance.yaml
+│
+├── npc/
+│   └── john.yaml
+│
+├── static/                              the subfolder is the category
+│   ├── tables/
+│   │   └── a_usual_table/
+│   │       ├── mesh.glb
+│   │       ├── texture.png
+│   │       └── provenance.yaml
+│   ├── lamps/
+│   │   └── oil_lamp/
+│   │       ├── mesh.glb                 includes a point light and an emissive glass material
+│   │       ├── texture.png
+│   │       └── provenance.yaml
+│   ├── crates/
+│   │   └── pine_crate/
+│   │       ├── mesh.glb                 mass on the root object, so it can be knocked over
+│   │       ├── texture.png
+│   │       ├── texture_worn.png
+│   │       └── provenance.yaml
+│   └── chests/
+│       └── oak_chest/
+│           ├── mesh.glb                 bones base and lid; hinge on lid; marker_open
+│           ├── texture.png
+│           ├── states.yaml
+│           ├── provenance.yaml
+│           └── animations/
+│               ├── open.glb
+│               └── close.glb
+│
+├── interiors/                          an interior holds one or more rooms
+│   └── tavern/
+│       ├── shell.glb                    walls, floor, -colonly collision, glTF lights,
+│       │                                cameras (bookmarks), marker_ empties, viewer_ walls
+│       ├── lighting/                    baked lighting, generated by the cook step
+│       ├── placements.yaml
+│       └── provenance.yaml
+│
+└── behaviors/
+    ├── go_to.lua                        parameters and outcomes declared in the script
+    ├── sit_on.lua
+    └── say.lua
 ```
 
-**Asset directories (shared, testbed and game packs)**
+## Groups
 
-Shared, testbed and game packs all use the same layout. The testbed is shown with its real contents. A pack contains only the asset-type directories it provides.
+A group is defined by its `reference/` folder. The reference body and head **are** the contract. Every body in the group has the reference body's bone names, neck ring, UV layout and slider shape keys. Every head has the reference head's face rig, neck ring and UV layout. The required animations are simply the files in `reference/*/animations/`. There is no separate schema to keep in sync with them.
 
-```text
-packs/testbed/
-├── manifest.toml
-│
-├── bodies/                          body triplets: mesh, skeleton, animations together
-│   ├── mannequin_short/
-│   │   ├── body.toml
-│   │   ├── provenance.toml
-│   │   ├── mesh.glb
-│   │   ├── skeleton.glb
-│   │   ├── physics.toml             physics weights: per-bone mass, shape, joint limits
-│   │   ├── collision.toml           movement capsules, step height
-│   │   ├── hair_volumes.toml        neck, left and right shoulder, upper back
-│   │   ├── morphs/                  one file per slider
-│   │   └── animations/              override clips only; the rest are retargeted
-│   ├── mannequin_medium/
-│   ├── mannequin_tall/
-│   └── mannequin_odd/               long legs, short torso
-│
-├── heads/                           head meshes with their own animations
-│   ├── round_a/
-│   │   ├── head.toml
-│   │   ├── provenance.toml
-│   │   ├── mesh.glb
-│   │   ├── face_rig.glb             jaw, eye, eyelid bones and expression blend shapes
-│   │   ├── animations/              facial clips: blink, visemes, expressions
-│   │   ├── morphs/                  head shape sliders
-│   │   └── hair_volumes.toml        skull
-│   └── narrow_a/
-│
-├── hair/                            separate hair objects
-│   ├── short_a/
-│   │   ├── hair.toml
-│   │   ├── provenance.toml
-│   │   ├── mesh.glb
-│   │   ├── hair_skeleton.glb
-│   │   ├── physics.toml             physics weights: stiffness, drag, gravity, radius
-│   │   └── textures/                albedo with alpha, normal, root-to-tip gradient
-│   └── long_a/
-│
-├── body_textures/                   body skin collection, independent of any body
-│   ├── plain_a/
-│   │   ├── body_texture.toml        UV layout, seam-band statistics
-│   │   ├── provenance.toml
-│   │   ├── albedo.ktx2
-│   │   ├── normal.ktx2
-│   │   ├── roughness.ktx2
-│   │   └── occlusion.ktx2
-│   └── plain_b/
-│
-├── face_textures/                   face skin collection, independent of any head
-│   ├── plain_a/
-│   │   ├── face_texture.toml        UV layout, seam-band statistics
-│   │   ├── provenance.toml
-│   │   ├── albedo.ktx2
-│   │   ├── normal.ktx2
-│   │   ├── roughness.ktx2
-│   │   └── occlusion.ktx2
-│   └── plain_b/
-│
-├── statics/
-│   ├── crate/
-│   │   ├── static.toml              mesh, tint, collision shape, interaction points
-│   │   ├── provenance.toml
-│   │   ├── mesh.glb
-│   │   ├── collision.toml
-│   │   ├── lighting/                baked lighting set
-│   │   └── textures/
-│   │       ├── pine/                one directory per variant
-│   │       ├── painted/
-│   │       └── worn/
-│   ├── table/
-│   └── lamp/
-│
-├── rooms/
-│   └── test_room/
-│       ├── room.toml                light budget, viewer walls
-│       ├── shell.glb                walls, floor, ceiling, door, stairs
-│       ├── collision.toml
-│       ├── lights.toml
-│       ├── probes.toml              reflection and light probes
-│       ├── lighting/                baked lighting
-│       ├── cameras.toml             named camera bookmarks for viewer and harness
-│       ├── markers.toml             named points with facing and tags
-│       └── placements.toml          static objects and NPCs, with positions
-│
-├── behaviors/                       test behaviors; the common catalogue lives in shared
-│   └── walk_square/
-│       ├── behavior.toml            parameters, preconditions, outcomes, interruptible
-│       └── behavior.lua             script body (extension depends on open question 4)
-│
-└── npcs/
-    └── guard_01.toml                body + head + hair + body texture + face texture
+Inside a group, everything fits with everything: any body, any head, any skin, any face, one headgear item per layer.
+
+A pack that has a `human/` folder **without** a `reference/` folder adds to the existing human group. A pack that has a folder **with** a `reference/` folder defines a new group. Defining a group whose name already exists is an error.
+
+**An NPC file**
+
+```yaml
+# packs/core/npc/john.yaml
+body: core/human/bodies/athletic_male
+head: core/human/heads/john
+skin: core/human/skins/hirsute
+face: core/human/faces/john
+headgear: [core/human/headgear/hair/short_messy]
+palette: tone_04
+sliders: { weight: 0.3, muscle: 0.7 }
 ```
 
-The shared pack's `behaviors/` holds the common catalogue: go\_to, look\_at, sit\_on, stand\_up, pick\_up, put\_down, give, use, say, emote, follow, wait and wait\_until.
+## Static objects
 
-**Game packs**
+`static/<category>/<name>/` is one kind of object, such as a table or a chest. The category is free-form, and it doubles as a tag for behaviors ("go to the nearest table").
 
-`games/<game>/packs/<pack>/` uses the same layout. It may also hold asset types only games use, such as `quests/`, and its own behaviors and routines in `behaviors/`. A game pack lists core and, usually, shared as dependencies. It may override shared IDs but not core ones.
+**What the files decide**
+
+| Object | Files | Physics | Lighting |
+| --- | --- | --- | --- |
+| a_usual\_table | mesh.glb, texture.png | no mass, so it never moves | baked |
+| pine\_crate | mesh.glb with mass on the root | can be knocked over, pushed or picked up | light probes |
+| oak\_chest | mesh.glb with bones and joints, animations, states.yaml | parts move by animation or joint | baked base, probes for moving parts |
+
+The physics mode and the lighting follow from what is in the mesh. Nobody declares them.
+
+**`states.yaml`**
+
+Only an object with states has this file. It lists each state and the actions that leave it. An action's name is the name of its animation file, and of its marker in the mesh:
+
+```yaml
+# static/chests/oak_chest/states.yaml
+initial: closed
+closed:
+  open: open      # action "open" plays animations/open.glb and ends in state open
+open:
+  close: closed
+```
+
+A table has no `states.yaml` and no animations: just a mesh and a texture.
+
+**Tint**
+
+The light tint is set per placement in an interior's `placements.yaml`, not on the object, so the same table can sit under a warm lamp in one place and in cool daylight in another. This also settles open question 1: the tint is the colour of the light that reaches the object.
+
+Each placement is keyed by an instance name, which behaviors use to mean that particular object ("the bar chest", not "a chest"). Positions are in metres, with Y up. Facing is in degrees around the vertical axis.
+
+```yaml
+# interiors/tavern/placements.yaml
+bar_table:
+  object: core/static/tables/a_usual_table
+  at: [2.0, 0.0, 1.5]
+  facing: 90
+  tint: [1.0, 0.92, 0.80]
+bar_chest:
+  object: core/static/chests/oak_chest
+  at: [4.0, 0.0, 0.5]
+  facing: 180
+  variant: worn
+lamp:
+  object: core/static/lamps/oil_lamp
+  at: [2.0, 3.0, 1.5]
+```
+
+A working example is `packs/testbed/interiors/test_room/`: one room, one table and one ceiling lamp. NPC placement is not designed yet.
+
+## Mods
+
+A mod is a pack. It lives in `mods/`, or in a game's `packs/` folder if it belongs to one game. It can do four things:
+
+- **Add parts to a group.** It adds a `human/` folder with no `reference/` inside. For example, `mods/more_hair/human/headgear/hair/braids/` creates the ID `more_hair/human/headgear/hair/braids`, and any human NPC can wear it.
+- **Add objects, NPCs, interiors or behaviors.** It drops folders into `static/`, `npc/`, `interiors/` and `behaviors/`.
+- **Replace an asset.** It lists the replacement in `pack.yaml`. Every reference to the old ID then resolves to the new one.
+- **Define a new group.** It adds a folder such as `elf/` with its own `reference/`.
+
+```yaml
+# mods/hd_faces/pack.yaml
+version: 0.1.0
+depends: [core@0.1]
+replaces:
+  core/human/faces/john: hd_faces/human/faces/john
+```
+
+A pack's ID is its folder name, so `pack.yaml` does not repeat it.
 
 ## Conventions
 
-An asset ID maps to a directory by a fixed rule, a pack's location is found through the game being loaded, and everything generated is kept out of source control.
+**IDs are paths**
 
-**ID to path**
+An ID is the asset's path under the pack root, starting with the pack name and without a file extension:
+- `core/static/tables/a_usual_table` is the folder `packs/core/static/tables/a_usual_table/`.
+- `core/human/skins/hirsute` is the file `packs/core/human/skins/hirsute.png`.
+- An entry inside a YAML file adds the entry name: `core/platform/physics_materials/wood`.
 
-Directory and file names use lowercase snake\_case. The ID names the type in the singular, and the directory uses the plural. Pack locations are resolved by the game loader: platform packs from `packs/`, and game packs from `games/<game>/packs/`. So `testbed:body/mannequin_tall` resolves to `packs/testbed/bodies/mannequin_tall/`, and `example_game_main:room/tavern` to `games/example_game/packs/example_game_main/rooms/tavern/`.
-
-| ID type | Directory | Manifest file |
-| --- | --- | --- |
-| body | bodies/ | body.toml |
-| head | heads/ | head.toml |
-| hair | hair/ | hair.toml |
-| body_texture | body_textures/ | body_texture.toml |
-| face_texture | face_textures/ | face_texture.toml |
-| static | statics/ | static.toml |
-| room | rooms/ | room.toml |
-| npc | npcs/ | one TOML file per NPC |
-| behavior | behaviors/ | behavior.toml plus one script file (behaviors and routines) |
-| quest | quests/ | one script file per quest, in the behavior language (game packs only) |
+The loader finds platform packs in `packs/`, standalone mods in `mods/` and game packs in `games/<game>/packs/`. References always use the full ID.
 
 **Committed or generated**
 
 | Path | Committed | Notes |
 | --- | --- | --- |
-| packs/, games/\*/packs/ | Yes | Cooked assets. Large binaries go through an LFS-style mechanism. |
-| source\_assets/, games/\*/source\_assets/ | Yes | Authoring files, never loaded by the engine. Only redistributable licences. |
-| source\_assets/imports/ | No | Raw downloads before conversion. Kept locally, listed in provenance. |
-| core/, engine/, npc\_service/, tools/ | Yes | Code. |
-| tests/, games/\*/tests/ | Yes | Scenarios, reference images and recorded model responses. |
+| packs/, mods/, games/\*/packs/ | Yes | Cooked assets. Large binaries go through Git LFS. |
+| source\_assets/, games/\*/source\_assets/ | Yes | Authoring files. Only redistributable licences. |
+| source\_assets/imports/ | No | Raw downloads before conversion. |
+| packs/local/, mods/local/ | No | Packs holding assets that may not be redistributed. |
+| core/, engine/, npc\_service/, tools/, docker/ | Yes | Code. |
+| tests/, games/\*/tests/ | Yes | Scenarios, reference images, recorded model responses. |
 | docs/ | Yes | Including architecture decision records. |
-| build/ | No | Run reports, viewer sessions and engine build output. Each run writes build/reports/\<run-id>/. |
+| build/ | No | Run reports, viewer sessions and engine build output. |
 
 **Rules**
 
-- Nothing refers to an asset by file path outside a manifest.
-- Every script runs through Docker, started with `./run <tool>`. No tool assumes Python packages on the host.
-- Every asset directory has a provenance.toml. The linter fails an asset without one.
-- Assets whose licence forbids redistribution live only in uncommitted local packs.
-- Every pack, tool and game has a README.md stating its purpose and how to run it.
-- Reference images in tests/golden change only through an explicit update command.
-- A scenario saved from the viewer lands in the loaded game's tests/scenarios/, or in tests/scenarios/ for the testbed. Its name records the date and the part IDs.
-
-**The scaffold**
-
-A scaffold can be generated from this document: every directory above with a README.md in each, manifest.toml files for the core, shared and testbed packs, and a game.toml for example\_game. It has no assets and no engine project.
+- Directory and file names use lowercase snake\_case.
+- An asset folder contains only standard file names. The linter rejects unknown files.
+- Blender exports use one pinned set of glTF export settings, including the lighting unit mode, so light intensities mean the same thing in every pack.
+- YAML only for facts no file or folder can express. A YAML file never lists files that sit next to it.
+- References use full IDs, never file paths or extensions.
+- Every NPC's parts come from one group.
+- A group's reference folder is its contract. A pack can add to a group but never change its reference.
+- Every asset has a `provenance.yaml`. For single-file assets such as skins, one `provenance.yaml` in the folder has an entry per file. The linter fails an asset without one.
+- Assets whose licence forbids redistribution live only in `packs/local/` or `mods/local/`.
+- Every script runs through Docker, started with `./run <tool>`.
+- Every pack, tool, game and mod has a README.md.
