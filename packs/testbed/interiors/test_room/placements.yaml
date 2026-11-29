@@ -5,6 +5,10 @@ table:
   at: [0.0, 0.0, 0.0]
   facing: 0
 
-lamp:
+lamp1:
   object: testbed/static/lamps/ceiling_lamp
-  at: [0.0, 3.0, 0.0]        # hangs from the ceiling above the table
+  at: [-1.0, 3.0, 0.0]        # hangs from the ceiling above the table
+
+lamp2:
+  object: testbed/static/lamps/ceiling_lamp
+  at: [1.0, 3.0, 0.0]        # hangs from the ceiling above the table
