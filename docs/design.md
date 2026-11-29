@@ -125,7 +125,7 @@ The viewer is where most problems are first seen. Whatever is changed, the room 
 
 **What you see**
 
-- One room, viewed from outside through a fourth wall. Viewer walls are the objects in a room's `shell.glb` named `viewer_`. A wall between the camera and the room centre is hidden from the camera only: it still casts shadows, bounces baked light and blocks physics, so what you see is lit as if the room were closed.
+- One room, viewed from outside through a fourth wall. Viewer walls are the objects in a room's `shell.glb` named `viewer_`. A wall between the camera and the room centre is hidden from the camera only: it still casts shadows, bounces light and blocks physics, so what you see is lit as if the room were closed.
 - A free camera: orbit around a target, pan, zoom, and fly mode for getting close. Named camera bookmarks are saved per room, so humans and the harness can return to the same view.
 - Pause, single-step, slow motion and a tick counter.
 - Toggleable overlays: collision shapes, skeleton, per-bone physics shapes, contacts, seam gap heatmap, hair collision volumes, light volumes.
@@ -234,7 +234,7 @@ YAML for the few data files, glTF binary for meshes, skeletons and animations, P
 
 **Authoring to cooked**
 
-Source files (Blender, NIF, glTF, FBX) live outside the packs. A cook step converts each into the cooked form, runs the linter, and writes the result into the pack. Baked room lighting is also produced by the cook step.
+Source files (Blender, NIF, glTF, FBX) live outside the packs. A cook step converts each into the cooked form, runs the linter, and writes the result into the pack. Nothing about lighting is precomputed.
 
 **Where assets come from**
 
@@ -309,15 +309,15 @@ Each body carries movement capsules for walking and the per-bone physics weights
 
 ## Rendering
 
-Rooms use baked lighting plus a few dynamic lights, static objects that never move carry baked lighting, anything that moves uses probes, and NPC skin textures are blended so the boundary between body and face texture is not visible.
+All light comes from glTF lights inside `.glb` files: the interior's `shell.glb` and the static objects placed in it. Nothing is baked, and the engine adds no ambient fill or sky. Real-time global illumination bounces that light around the room, and NPC skin textures are blended so the boundary between body and face texture is not visible.
 
 **Room lighting**
 
-- Interiors only. A room's lights and reflection probes are in its `shell.glb`, within a platform-wide light budget.
-- Static geometry uses baked global illumination (lightmaps). Dynamic lights stay within the light budget.
-- NPCs sample the baked data through light probes, so a character standing in a dark corner is darker than one under a window.
+- Interiors only. Fixed lights, such as a window's daylight, are glTF lights in the interior's `shell.glb`. Lamps bring their own lights in their `mesh.glb`. All of them count toward a platform-wide light budget.
+- Every light is real-time and casts shadows unless its glTF extras turn shadows off. Moving a lamp, opening a door or carrying a lantern changes the lighting at once.
+- Bounce light comes from the engine's real-time global illumination (in Godot, SDFGI), so a character standing in a dark corner is darker than one under a lamp. GI is a renderer setting, not a light source.
 - Viewer walls are hidden from the camera but still take part in lighting and shadows. In Godot this is the shadows-only cast mode on those walls' meshes.
-- The engine's baking options (lightmaps, voxel GI, signed-distance GI) are compared in the testbed by measuring mean luminance and the brightest and darkest regions per room. The choice is a milestone decision, not a design assumption.
+- The engine's real-time GI options are compared in the testbed by measuring mean luminance and the brightest and darkest regions per room. The choice is a milestone decision, not a design assumption.
 
 **Static objects**
 
@@ -325,15 +325,15 @@ A static object is part of a room's furniture: a table, a crate, a chest, a door
 
 What is in the folder decides how the object behaves. Nothing is declared twice:
 
-| Example | What the folder has | Physics | Lighting |
-| --- | --- | --- | --- |
-| a table | `mesh.glb`, `texture.png` | no mass in the mesh, so it never moves | baked |
-| a crate | the same, with mass on the root object | can be knocked over, pushed or picked up | light probes |
-| a chest | bones with joints in the mesh, `animations/`, `states.yaml` | parts move by animation or joint | baked base, probes for moving parts |
+| Example | What the folder has | Physics |
+| --- | --- | --- |
+| a table | `mesh.glb`, `texture.png` | no mass in the mesh, so it never moves |
+| a crate | the same, with mass on the root object | can be knocked over, pushed or picked up |
+| a chest | bones with joints in the mesh, `animations/`, `states.yaml` | parts move by animation or joint |
 
-Baked lighting only works for things that never move, so anything that can move gets its light from probes.
+Every object is lit the same way, by real-time lights, so whether it moves makes no difference to its lighting.
 
-**Light sources** live in the object's `mesh.glb`, so a lamp brings its own light. A light in an object that never moves takes part in the room's bake. A light in an object that can move, such as a carried lantern, is dynamic. Every light counts toward the room's light budget wherever the object is placed.
+**Light sources** live in the object's `mesh.glb`, so a lamp brings its own light, and the light moves with the object. Every light counts toward the interior's light budget wherever the object is placed.
 
 **Physics weights** sit in `mesh.glb` as Blender custom properties: mass, joint type, axis and limits, on the root object or on each bone. Collision shapes are `-colonly` child objects. A missing collision shape falls back to the mesh's convex hull.
 
@@ -349,7 +349,7 @@ open:
 
 A table has no `states.yaml` and no animations.
 
-**Colour.** The final look is the texture, lit by baked lighting or probes, multiplied by a tint:
+**Colour.** The final look is the texture, lit by the real-time lights, multiplied by a tint:
 
 ```latex
 C_{final} = C_{texture} \cdot L \cdot T_{tint}
@@ -369,7 +369,7 @@ Acceptance is a number. The colour difference (CIEDE2000) between samples on opp
 
 **Hair**
 
-Hair uses alpha-tested or alpha-blended cards with the same lighting probes as the NPC. A gradient mask at the hairline matches root colour to the scalp.
+Hair uses alpha-tested or alpha-blended cards, lit by the same real-time lights as the NPC. A gradient mask at the hairline matches root colour to the scalp.
 
 ## Animation and physics
 
@@ -559,11 +559,11 @@ Work proceeds in eight milestones, each with an exit criterion the harness can c
 3. **M2 Animation.** Core body animation list, retargeting, foot IK. Exit: foot sliding and penetration below thresholds on every mannequin.
 4. **M3 Assembly.** Heads with face rigs and facial animations, headgear layers, sliders, seam contract, skins and faces, skin blending. Exit: seam fuzz passes, every skin and face pair is below the seam colour threshold, and facial clips play over body clips.
 5. **M4 Hair and ragdoll.** Spring-bone hair with physics weights and textures, ragdolls from per-bone physics weights. Exit: hair motion and ragdoll tests pass on every pair in the reference set.
-6. **M5 Static objects and lighting.** Static objects, variants, tint, objects with states, baked-lighting comparison, room lighting decision. Exit: lighting statistics are stable between runs and every variant renders.
+6. **M5 Static objects and lighting.** Static objects, variants, tint, objects with states, real-time GI comparison, light budget. Exit: lighting statistics are stable between runs and every variant renders.
 7. **M6 Behaviors, quests and first game.** Scripting runtime, primitives, markers, the core behavior catalogue, quests, and a first game folder using core and its own packs, plus a sample mod. Exit: every core behavior passes its scenarios, the sample mod adds a body to the human group with no core change, and a scripted routine and quest complete headless in that game.
 8. **M7 NPC MCP server.** Tools generated from the behavior catalogue, action queue, record and replay. Exit: schema tests pass and a recorded session replays identically.
 
-A lighting spike may move earlier if the baking choice affects how the testbed room is built. An asset-sourcing spike runs alongside M0 and M1 to check which open-licence bodies, heads and animations fit the core contracts.
+A lighting spike may move earlier if the GI choice affects how the testbed room is built. An asset-sourcing spike runs alongside M0 and M1 to check which open-licence bodies, heads and animations fit the core contracts.
 
 **Risks**
 
@@ -580,7 +580,7 @@ A lighting spike may move earlier if the baking choice affects how the testbed r
 | A mod breaks a group's compatibility | Group contracts are final; the linter checks every part a mod adds against the group |
 | Cooked format choice is wrong | Decide by a small spike in M0, keep the cook step swappable |
 | Light intensities differ between packs because of Blender's light-unit export setting | Pin one set of glTF export settings and have the linter check light units |
-| Lighting bake time or quality disappoints | Compare options numerically in the testbed before committing |
+| Real-time GI quality or cost disappoints | Compare GI options numerically in the testbed, and keep the light budget small |
 | Scope is large | Each milestone has an exit check, and the testbed comes first |
 | LLM output is nondeterministic | Record and replay, with live evals kept apart |
 | Behaviors are too coarse or too fine for an LLM to use well | Start with the core catalogue, measure in recorded sessions, add routines where the LLM chains the same steps repeatedly |

@@ -122,10 +122,10 @@ This document lists what NPC World must do. Each requirement has an ID, a priori
 
 | ID | Requirement | Priority | Milestone | Verified by |
 | --- | --- | --- | --- | --- |
-| RN-01 | A room is an interior volume whose shell.glb holds its geometry, collision, lights, reflection probes, camera bookmarks, markers and viewer walls. | MUST | M5 | Lint |
-| RN-02 | Static geometry uses baked lighting. Dynamic lights stay within the platform-wide light budget. | MUST | M5 | Test |
-| RN-03 | NPCs are lit by probes that sample the room's baked lighting. | MUST | M5 | Visual |
-| RN-04 | The lighting bake options are compared by mean luminance and brightest and darkest regions per room, and the decision is recorded. | MUST | M5 | Review |
+| RN-01 | An interior's shell.glb holds its geometry, collision, fixed lights, camera bookmarks, markers and viewer walls. | MUST | M5 | Lint |
+| RN-02 | Every light source is a glTF light inside a .glb file: the interior's shell or a placed static object. Nothing is baked, and the engine adds no ambient or sky light. | MUST | M1 | Test |
+| RN-03 | Bounce light comes from the engine's real-time global illumination, and NPCs are lit by it as well as by direct light. | MUST | M5 | Visual |
+| RN-04 | The engine's real-time GI options are compared by mean luminance and brightest and darkest regions per room, and the decision is recorded. | MUST | M5 | Review |
 | RN-05 | Skin palettes come from the group. The NPC's palette is applied in linear colour space. | MUST | M3 | Lint |
 | RN-06 | The cook step normalises every skin and face to the group's reference skin tone in Lab space, preserving detail such as freckles, and stores seam-band statistics. | MUST | M3 | Test |
 | RN-07 | A runtime shader blends albedo, normal and roughness across a seam band using a blend-mask vertex attribute, and renormalises normals. | MUST | M3 | Visual |
@@ -134,14 +134,14 @@ This document lists what NPC World must do. Each requirement has an ID, a priori
 | RN-10 | Per-room lighting statistics repeat within tolerance across runs. | MUST | M5 | Test |
 | RN-11 | Viewer walls are objects named viewer\_ in a room's shell.glb. A viewer wall between the camera and the room is hidden from the camera but still casts shadows, contributes to lighting and collides. | MUST | M1 | Visual |
 | ST-01 | A static object is a folder static/&lt;category&gt;/&lt;name&gt;/ with mesh.glb and texture.png, and optionally texture variants, animations/ and states.yaml. Nothing else is declared. | MUST | M5 | Lint |
-| ST-02 | Final colour is texture times lighting (baked or probe) times the placement's tint. | MUST | M5 | Test |
+| ST-02 | Final colour is texture times real-time lighting times the placement's tint. | MUST | M5 | Test |
 | ST-03 | Texture variants are texture\_&lt;variant&gt;.png files sharing the mesh and lighting. A placement picks one. | MUST | M5 | Lint |
 | ST-04 | Physics weights sit in mesh.glb as custom properties: mass, joint type, axis and limits, on the root or per bone. Collision shapes are -colonly objects, falling back to the convex hull. No mass means the object never moves. | MUST | M5 | Lint |
 | ST-05 | states.yaml lists each state and the actions leaving it. An action's name is its animation file name and its marker\_ empty name. | SHOULD | M5 | Lint |
 | ST-06 | Every variant of every testbed static object renders with no missing texture. | MUST | M5 | Visual |
-| ST-07 | Physics mode and lighting follow from the files: no mass means fixed and baked; mass or joints mean probes for everything that moves. | MUST | M5 | Lint |
+| ST-07 | Physics mode follows from the files: no mass means fixed; mass or joints mean the object or its parts can move. | MUST | M5 | Lint |
 | ST-08 | An action on an object with states plays its animation, changes the state, and leaves no bone beyond its joint limits. | MUST | M5 | Test |
-| ST-09 | A static object's light sources are glTF lights in its mesh.glb. Lights in an object that never moves are baked, lights in an object that can move are dynamic, and all count toward the room's light budget. | MUST | M5 | Test |
+| ST-09 | A static object's light sources are glTF lights in its mesh.glb. They move with the object and count toward the interior's light budget. | MUST | M5 | Test |
 
 ## Test harness and viewer (TH)
 
@@ -259,10 +259,10 @@ Eleven open questions affect the requirements above, and every requirement maps 
 | Milestone | Requirements |
 | --- | --- |
 | M0 Harness skeleton | PK-01 to PK-07, PK-09, PK-11 to PK-13, PK-15, PK-17, PH-01, PH-02, TH-01 to TH-03, NF-01, NF-02, NF-05 to NF-08, NF-10 to NF-12 |
-| M1 Live testbed room and collision | PK-08, CH-01 to CH-03, CH-15, PH-03 to PH-05, RN-11, TH-04, TH-05, TH-07, TH-11, TH-12, TH-14, TH-16 to TH-19, NF-04, NF-09 |
+| M1 Live testbed room and collision | PK-08, CH-01 to CH-03, CH-15, PH-03 to PH-05, RN-02, RN-11, TH-04, TH-05, TH-07, TH-11, TH-12, TH-14, TH-16 to TH-19, NF-04, NF-09 |
 | M2 Animation | AN-01 to AN-06 |
 | M3 Assembly | PK-10, PK-16, CH-04 to CH-14, CH-18 to CH-21, AN-07, AN-08, PH-12, RN-05 to RN-08, TH-06, TH-08 to TH-10, TH-13 |
 | M4 Hair and ragdoll | CH-16, CH-17, PH-06 to PH-11, RN-09 |
-| M5 Static objects and lighting | RN-01 to RN-04, RN-10, ST-01 to ST-09, NF-03 |
+| M5 Static objects and lighting | RN-01, RN-03, RN-04, RN-10, ST-01 to ST-09, NF-03 |
 | M6 Behaviors, quests and first game | PK-14, BH-01 to BH-10, QS-01 to QS-04, TH-20 |
 | M7 NPC MCP server | NP-01 to NP-11, TH-15 |

@@ -66,14 +66,14 @@ public partial class Viewer : Node3D
     {
         BackgroundMode = Godot.Environment.BGMode.Color,
         BackgroundColor = new Color(0.07f, 0.07f, 0.08f),
-        AmbientLightSource = Godot.Environment.AmbientSource.Color,
-        AmbientLightColor = new Color(0.55f, 0.6f, 0.7f),
-        AmbientLightEnergy = 0.06f,
+        // All light comes from glTF lights in .glb files. No ambient fill, no sky, no baked lighting.
+        AmbientLightSource = Godot.Environment.AmbientSource.Disabled,
+        ReflectedLightSource = Godot.Environment.ReflectionSource.Disabled,
         TonemapMode = Godot.Environment.ToneMapper.Filmic,
         SsaoEnabled = true,
         SsilEnabled = true,
         GlowEnabled = true,
-        // Real-time global illumination: light bounces off the floor onto walls and ceiling. Nothing is baked.
+        // Real-time global illumination bounces that light around the room. Nothing is baked.
         SdfgiEnabled = true,
         SdfgiUseOcclusion = true,
     };
