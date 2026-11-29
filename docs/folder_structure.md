@@ -262,7 +262,9 @@ sliders: { weight: 0.3, muscle: 0.7 }
 | pine\_crate | mesh.glb with mass on the root | can be knocked over, pushed or picked up |
 | oak\_chest | mesh.glb with bones and joints, animations, states.yaml | parts move by animation or joint |
 
-The physics mode follows from what is in the mesh. Nobody declares it. Lighting is the same for every object: real-time, from the glTF lights in the interior and its objects.
+The physics mode follows from what is in the mesh. Nobody declares it.
+
+A moving object's root node carries glTF extras: `mass` in kilograms, which makes it a rigid body, plus optional `bounce` (0 dead to 1 perfectly elastic, default 0) and `friction` (default 1). Its `-colonly` children are its collision shapes. On a `-colonly` node, the extra `shape: sphere` or `shape: box` asks for an exact primitive fitted to that mesh's bounds; otherwise the shape is the mesh's convex hull. An object with mass and no `-colonly` child collides with the convex hull of its visible meshes. Example: `packs/testbed/static/toys/bouncy_ball/`. Lighting is the same for every object: real-time, from the glTF lights in the interior and its objects.
 
 **`states.yaml`**
 

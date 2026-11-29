@@ -17,6 +17,7 @@ namespace NpcWorld.Viewer;
 ///   --screenshot=path.png   render, save and quit
 ///   --frames=N              frames to wait before the screenshot (default 60)
 ///   --yaw=deg --pitch=deg --distance=m   starting camera
+///   --trace                 print rigid body positions 10 times a second
 /// </summary>
 public partial class Viewer : Node3D
 {
@@ -142,6 +143,19 @@ public partial class Viewer : Node3D
             _screenshot = null;
             GetTree().Quit();
         }
+    }
+
+    private int _physicsTick;
+
+    /// <summary>--trace prints every rigid body's position 10 times a second.</summary>
+    public override void _PhysicsProcess(double delta)
+    {
+        if (_interior is null || !_args.ContainsKey("trace") || _physicsTick++ % 6 != 0)
+            return;
+        foreach (var n in AssetLoader.Walk(_interior.Root))
+            if (n is RigidBody3D b && IsInstanceValid(b))
+                GD.Print($"  t={_physicsTick / 60f:0.0}s {b.GetParent().Name}: y={b.GlobalPosition.Y:0.000} " +
+                         $"vy={b.LinearVelocity.Y:0.00}{(b.Sleeping ? " sleeping" : "")}");
     }
 
     /// <summary>A viewer wall the camera is outside of is hidden but still casts shadows.</summary>

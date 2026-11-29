@@ -4,6 +4,7 @@ Writes, under packs/testbed/:
   interiors/test_room/mesh.glb        5 x 4 m room, 3 m ceiling
   static/tables/test_table/            mesh.glb + texture.png
   static/lamps/ceiling_lamp/           mesh.glb (with point light) + texture.png
+  static/toys/bouncy_ball/             mesh.glb (with mass) + texture.png
 
 Geometry is exact and documented here, so tests can assert against it.
 Run through Docker: ./run testbed_assets
@@ -151,6 +152,30 @@ def ceiling_lamp(folder):
     painted_metal(50).save(folder / "texture.png", optimize=True)
 
 
+def rubber(seed, size=256, color=(0.78, 0.10, 0.08), band=(0.95, 0.85, 0.20)):
+    """Red rubber with a yellow band round the equator, so spin is visible."""
+    r = rng(seed)
+    n = smooth_noise(r, size, size, 24)
+    img = np.ones((size, size, 3)) * np.array(color)
+    v = np.linspace(0, 1, size)[:, None]
+    img = np.where((np.abs(v - 0.5) < 0.06)[..., None], np.array(band), img)
+    return to_image(img * (0.92 + 0.12 * n[..., None]))
+
+
+def bouncy_ball(folder):
+    """Radius 0.1 m, origin at its centre. Mass on the root object makes it a rigid body."""
+    g = Glb()
+    rubber_m = g.material("rubber", roughness=0.35)        # colour from texture.png
+    radius = 0.1
+    mesh = g.node("ball_mesh", mesh=g.mesh("ball", [(sphere(radius, rings=16, segments=32), rubber_m)]), root=False)
+    col = g.node("ball-colonly", mesh=g.mesh("ball_col", [(sphere(radius, rings=6, segments=12), rubber_m)]),
+                 extras={"shape": "sphere"}, root=False)
+    # A 20 cm rubber ball: ~0.2 kg; bounce is restitution, 0 (dead) to 1 (perfectly elastic).
+    g.node("ball", children=[mesh, col], extras={"mass": 0.2, "bounce": 0.8, "friction": 0.9})
+    g.write(folder / "mesh.glb")
+    rubber(60).save(folder / "texture.png", optimize=True)
+
+
 def write(path, text):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text)
@@ -160,12 +185,14 @@ def main():
     room = ROOT / "interiors" / "test_room"
     tbl = ROOT / "static" / "tables" / "test_table"
     lamp = ROOT / "static" / "lamps" / "ceiling_lamp"
-    for d in (room, tbl, lamp):
+    ball = ROOT / "static" / "toys" / "bouncy_ball"
+    for d in (room, tbl, lamp, ball):
         d.mkdir(parents=True, exist_ok=True)
         write(d / "provenance.yaml", PROVENANCE)
     shell(room / "mesh.glb")
     table(tbl)
     ceiling_lamp(lamp)
+    bouncy_ball(ball)
     for f in sorted(ROOT.rglob("*")):
         if f.is_file():
             print(f"{f.stat().st_size:>9}  {f.relative_to(ROOT.parent.parent)}")

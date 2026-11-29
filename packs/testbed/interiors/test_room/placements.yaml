@@ -12,3 +12,7 @@ lamp1:
 lamp2:
   object: testbed/static/lamps/ceiling_lamp
   at: [1.0, 3.0, 0.0]        # hangs from the ceiling above the table
+
+ball:
+  object: testbed/static/toys/bouncy_ball
+  at: [1.4, 2.2, 0.9]         # in midair beside the table; falls when the room loads

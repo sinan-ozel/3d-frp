@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Godot;
 
 namespace NpcWorld.Adapter;
@@ -51,6 +52,12 @@ public sealed class AssetLoader
 
     private static void ApplyNodeConventions(Node3D root)
     {
+        // Mass on an object makes it a rigid body; its "-colonly" children become its shapes.
+        foreach (var node in Walk(root).ToList())
+            if (node != root && GodotObject.IsInstanceValid(node) && node is Node3D n && n.HasMeta("extras") && ReadExtraFloat(n, "mass", 0f) > 0f
+                && !InsideRigidBody(n))
+                MakeRigidBody(n);
+
         var colliders = new List<MeshInstance3D>();
         foreach (var node in Walk(root))
         {
@@ -73,6 +80,87 @@ public sealed class AssetLoader
             parent.RemoveChild(mi);
             mi.Free();
         }
+    }
+
+    /// <summary>
+    /// Replaces <paramref name="node"/> with a RigidBody3D in the same place, holding the node.
+    /// Extras: mass (kg), bounce (0..1), friction (0..1). Collision: the "-colonly" descendants
+    /// (extra shape: sphere or box for an exact primitive, otherwise convex hull), or the convex
+    /// hull of every visible mesh when there are none.
+    /// </summary>
+    private static void MakeRigidBody(Node3D node)
+    {
+        var name = node.Name;
+        node.Name = "visual";
+        var body = new RigidBody3D
+        {
+            Name = name,
+            Transform = node.Transform,
+            Mass = ReadExtraFloat(node, "mass", 1f),
+            PhysicsMaterialOverride = new PhysicsMaterial
+            {
+                Bounce = ReadExtraFloat(node, "bounce", 0f),
+                Friction = ReadExtraFloat(node, "friction", 1f),
+            },
+        };
+        var parent = node.GetParent();
+        parent.AddChild(body);
+        parent.MoveChild(body, node.GetIndex());
+        body.Owner = node.Owner;
+        var owner = node.Owner;
+        var subtree = Walk(node).ToList();
+        foreach (var n in subtree)
+            n.Owner = null;                     // moving a subtree with owners set warns
+        parent.RemoveChild(node);
+        node.Transform = Transform3D.Identity;
+        body.AddChild(node);
+        foreach (var n in subtree)
+            n.Owner = owner;
+
+        var meshes = Walk(node).OfType<MeshInstance3D>().ToList();
+        var colliders = meshes.Where(m => m.Name.ToString().EndsWith("-colonly")).ToList();
+        foreach (var mi in colliders.Count > 0 ? colliders : meshes)
+        {
+            var (shape, offset) = ShapeFor(mi);
+            var cs = new CollisionShape3D { Name = mi.Name.ToString().Replace("-colonly", "_collision"), Shape = shape, Transform = RelativeTo(node, mi) * offset };
+            body.AddChild(cs);
+            cs.Owner = body.Owner;
+        }
+        foreach (var mi in colliders)
+        {
+            mi.GetParent().RemoveChild(mi);
+            mi.Free();
+        }
+    }
+
+    private static bool InsideRigidBody(Node node)
+    {
+        for (var n = node.GetParent(); n is not null; n = n.GetParent())
+            if (n is RigidBody3D)
+                return true;
+        return false;
+    }
+
+    private static (Shape3D, Transform3D) ShapeFor(MeshInstance3D mi)
+    {
+        var aabb = mi.Mesh.GetAabb();
+        var centre = new Transform3D(Basis.Identity, aabb.GetCenter());
+        return ReadExtraString(mi, "shape") switch
+        {
+            "sphere" => (new SphereShape3D { Radius = aabb.Size[(int)aabb.Size.MaxAxisIndex()] / 2 }, centre),
+            "box" => (new BoxShape3D { Size = aabb.Size }, centre),
+            _ => (mi.Mesh.CreateConvexShape(), Transform3D.Identity),
+        };
+    }
+
+    /// <summary>Transform of <paramref name="node"/> in <paramref name="ancestor"/>'s space, outside the scene tree.</summary>
+    private static Transform3D RelativeTo(Node ancestor, Node3D node)
+    {
+        var t = Transform3D.Identity;
+        for (Node? n = node; n is not null && n != ancestor; n = n.GetParent())
+            if (n is Node3D n3)
+                t = n3.Transform * t;
+        return t;
     }
 
     private void ApplyTextures(Node3D root, string folder, string? variant, Color? tint)
@@ -139,6 +227,14 @@ public sealed class AssetLoader
             return fallback;
         var extras = node.GetMeta("extras").AsGodotDictionary();
         return extras.ContainsKey(key) ? (float)extras[key].AsDouble() : fallback;
+    }
+
+    private static string? ReadExtraString(Node node, string key)
+    {
+        if (!node.HasMeta("extras"))
+            return null;
+        var extras = node.GetMeta("extras").AsGodotDictionary();
+        return extras.ContainsKey(key) ? extras[key].AsString() : null;
     }
 
     public static IEnumerable<Node> Walk(Node root)
