@@ -15,8 +15,10 @@ NPC World is a pack-driven 3D platform for lit interior rooms. It is meant to ho
   - a body triplet: mesh, skeleton and animations, with physics weights on the skeleton
   - a head: mesh and its own facial animations
   - headgear (hair, a hat or a helmet): mesh, optional bone chains with physics weights, and textures
-  - a skin (body texture) and a face texture, chosen separately and blended seamlessly
-  - all from one group, such as human, whose parts are guaranteed to fit together
+  - a skin (body texture) and a face texture, chosen separately and blended seamlessly. Eyebrows are painted into the face texture.
+  - eyes: an eyeball mesh with an eye texture, turning to look at things
+  - all from one group, whose parts are guaranteed to fit together. A group is one character or a family of characters on one base mesh.
+- One body animation library and one facial animation library for every character on the platform, through standard bone names (Godot's humanoid profile) and standard facial blend-shape names (ARKit 52).
 - Static objects (tables, crates, chests, doors): a mesh and a texture, with physics weights, and sometimes a skeleton, animations and states.
 - Several games on one platform, and deep moddability. The core pack is available to every game. Each game, and any mod, brings its own packs, which can add parts, replace assets or define new groups.
 - Open-licence assets where possible. Assets we build ourselves only where nothing suitable exists.
@@ -29,6 +31,7 @@ NPC World is a pack-driven 3D platform for lit interior rooms. It is meant to ho
 - Open worlds, outdoor terrain, multiplayer.
 - A height or skeleton-scale slider. Height belongs to the body triplet.
 - Runtime dependence on any third-party asset format. NIF, glTF and FBX are import formats only.
+- Skyrim compatibility beyond importing: no tint masks, no model-space normal maps at runtime, no HKX animations (ADR 0004).
 
 **Guiding principles**
 
@@ -46,13 +49,16 @@ NPC World is a pack-driven 3D platform for lit interior rooms. It is meant to ho
 | --- | --- |
 | Body triplet | One mesh, one skeleton with physics weights, and one animation list, authored together at true size |
 | Physics weights | Per-bone physics data. On a body: mass, collision shape and joint limits. On hair: stiffness, drag, gravity and collision radius. |
-| Head | A head mesh with its own face rig and facial animations. It attaches to a body at the neck seam. |
-| Group | A folder such as human whose contract guarantees that all its bodies, heads, skins, faces and headgear fit together |
+| Head | The mesh holding the face, with the ARKit 52 shape keys. In a group that swaps heads it is a separate mesh joined at the neck seam; otherwise it is part of the body mesh. |
+| Group | One or more characters that share a mesh topology, UV layout and skeleton, so all their bodies, heads, skins, faces and headgear fit together. A single character is a group of one. |
+| Body animation contract | Godot's `SkeletonProfileHumanoid` bone names. Every skeleton maps onto them, so one body clip plays on every character (ADR 0005). |
+| Facial animation contract | The ARKit 52 blend-shape names, plus the `Jaw`, `LeftEye` and `RightEye` bones. Every face has them, so one facial clip plays on every character (ADR 0005). |
 | Headgear | Hair, a hat or a helmet: mesh, optional bone chains with physics weights, and textures, attached to a head. Each item occupies one layer, such as hair or hat. |
 | Skin | A body texture: a PNG plus optional normal, roughness and occlusion maps |
-| Face | A face texture, made the same way as a skin |
+| Face | A face texture, made the same way as a skin. Eyebrows are part of it. |
+| Eyes | An eye texture on the group's eyeball mesh, which turns with the `LeftEye` and `RightEye` bones |
 | Slider | A morph weight from 0 to 1 that changes mesh shape only, never bones |
-| NPC | A YAML file naming a body, a head, headgear, a skin and a face from one group, with a skin palette and slider values |
+| NPC | A YAML file naming a body, a head, headgear, a skin, a face and eyes from one group, with a skin palette and slider values |
 | Interior | A place made of one or more rooms: a mesh for the architecture, plus placed static objects. Starts with one room. |
 | Static object | Room furniture: a folder with a mesh and a texture, and sometimes animations and a states file |
 | Marker | A named point in a room with a facing and tags such as seat, door or counter |
@@ -163,9 +169,10 @@ All content lives in packs, and packs are built to be modded. Assets are defined
 | Asset | Folder | Contents |
 | --- | --- | --- |
 | body | `<group>/bodies/<name>/` | `mesh.glb` (skinned, with skeleton, slider shape keys and physics weights), `animations/` for override clips only |
-| head | `<group>/heads/<name>/` | `mesh.glb` (with face rig and expression shape keys), `animations/` for override clips only |
+| head | `<group>/heads/<name>/` | `mesh.glb` (with the ARKit 52 shape keys), `animations/` for override clips only. Only in groups that split heads from bodies. |
 | skin | `<group>/skins/<name>.png` | one PNG, optional `<name>.normal.png` and others |
 | face | `<group>/faces/<name>.png` | the same as a skin |
+| eyes | `<group>/eyes/<name>.png` | one PNG on the reference eyeball's UV layout, optional `<name>.normal.png` |
 | headgear | `<group>/headgear/<layer>/<name>/` | `mesh.glb` (with bone chains and physics weights), `texture.png`. The subfolder is the layer, such as hair or hats. |
 | static object | `static/<category>/<name>/` | `mesh.glb`, `texture.png`, optional `texture_<variant>.png`, `animations/`, `states.yaml` |
 | interior | `interiors/<name>/` | `mesh.glb` (walls, floor, ceiling, collision, fixed lights, cameras, markers), `placements.yaml` |
@@ -193,11 +200,24 @@ The linter reads these from the glTF and checks them, so the mesh file is the si
 
 **Groups**
 
-A group, such as `core/human/`, is defined by its `reference/` folder. The reference body and head **are** the contract. Every body in the group has the reference body's bone names, neck ring, UV layout and slider shape keys. Every head has the reference head's face rig, neck ring and UV layout. The required animations are the files in `reference/body/animations/` and `reference/head/animations/`. Skin palettes sit next to them.
+A group is one or more characters that share a mesh topology, UV layout and skeleton. It can be a single character, such as one imported film character with its own outfits, or a family of characters on one base mesh, such as a MakeHuman crowd. Characters come from many sources (ADR 0004), and each source with its own mesh becomes its own group.
 
-Inside a group, any body works with any head, skin, face and headgear. Very different necks or proportions, such as children's, belong in a separate group.
+A group is defined by its `reference/` folder. The reference body and head **are** the group's contract. Every body in the group has the reference body's skeleton, UV layout and slider shape keys. If the group splits heads from bodies, every head has the reference head's neck ring and UV layout, and every body has the same neck ring. The group's eyeball mesh is `reference/eyes/mesh.glb`. Skin palettes sit next to them.
 
-A pack with a `human/` folder and no `reference/` inside adds parts to the human group. A pack with a folder that has its own `reference/` defines a new group.
+Inside a group, any body works with any head, skin, face, eyes and headgear. Across groups, parts and textures do not transfer. What does transfer is animation: every group follows the same two name standards, below.
+
+A pack with a folder of an existing group's name and no `reference/` inside adds parts to that group. A pack with a folder that has its own `reference/` defines a new group.
+
+**The two animation contracts**
+
+All groups share two name standards (ADR 0005). They are the only contract between characters and animations. Meshes, UVs, proportions and extra bones stay free.
+
+| Contract | Standard | What it guarantees |
+| --- | --- | --- |
+| Body animation | Godot's `SkeletonProfileHumanoid` bone names: `Hips`, `Spine`, `Chest`, `Neck`, `Head`, arms, legs, and optionally fingers, toes, `Jaw` and the eyes | Any body clip plays on any character. Extra bones, such as twist bones, are allowed and are not driven by shared clips. |
+| Facial animation | The ARKit 52 blend-shape names (`eyeBlinkLeft`, `jawOpen`, `mouthSmileLeft`, ...), on the mesh holding the face, plus the `Jaw`, `LeftEye` and `RightEye` bones | Any facial clip plays on any face. Visemes and expressions are clips built from these shapes. |
+
+A source character rarely uses these names. The cook step renames its bones and shape keys from a bone map and a shape map kept with the source, so cooked `mesh.glb` files always carry the standard names. A character whose source has no ARKit shapes needs them authored once.
 
 **Games**
 
@@ -223,6 +243,7 @@ body: core/human/bodies/athletic_male
 head: core/human/heads/john
 skin: core/human/skins/hirsute
 face: core/human/faces/john
+eyes: core/human/eyes/grey_blue
 headgear: [core/human/headgear/hair/short_messy]
 palette: tone_04
 sliders: { weight: 0.3, muscle: 0.7 }
@@ -238,33 +259,57 @@ Source files (Blender, NIF, glTF, FBX) live outside the packs. A cook step conve
 
 **Where assets come from**
 
-Open-licence assets come first, and we build our own only to fill gaps. These candidates need checking for licence terms and contract fit:
+Open-licence assets come first, and we build our own only to fill gaps. Each candidate is judged on its own for licence terms and quality:
 
-| Need | Candidate sources (unverified) |
+| Need | Sources |
 | --- | --- |
-| Human bodies and heads | MakeHuman / MPFB for Blender, whose exported models are reported to be CC0 |
-| Stylised characters and animations | Quaternius and similar CC0 libraries |
+| Hero characters | Blender Studio's character library (CC-BY): film and training rigs such as Snow, Rain, Einar and Ellie. High quality; Blender rigs that need converting. |
+| More characters | Sketchfab models under CC-BY or CC0, from their original authors only. Quality varies; judge each one. |
+| Crowds and background characters | MakeHuman through MPFB2 for Blender: bundled assets CC0, add-on code GPLv3. Some extra asset packs are CC-BY. One optional group (ADR 0004). |
+| Body animations | Quaternius Universal Animation Library 1 and 2, free Standard versions, CC0. Chosen as the starting set (ADR 0004). |
 | Motion capture for body animations | CMU Graphics Lab Motion Capture Database |
 | Furniture and room pieces | Kenney, Poly Haven (CC0) |
 | Textures and lighting references | Poly Haven, ambientCG (CC0) |
 
 Free-to-download libraries whose terms forbid redistribution may be used only in local, uncommitted packs.
 
+Not accepted, whatever licence label an upload carries: fan-made copies of characters from games, films and other owned properties, and characters made with tools whose terms forbid redistributing their output in raw form, such as Reallusion Character Creator, Daz 3D content and MetaHuman.
+
+**Imported community assets**
+
+The Skyrim modding community has a large inventory of skins, eyes and hair with physics. They come in through import tools, one per asset type, each a Docker tool that writes ordinary pack assets:
+
+| Asset | Import |
+| --- | --- |
+| Eye textures | Remapped from the source eyeball's UVs to the reference eyeball's |
+| Hair | NIF converted to glTF, fitted to a group's reference head, HDT-SMP or CBPC physics translated to spring-bone physics weights |
+| Skin and face textures | Re-baked from the source body's UV layout onto a group's by projecting between the two meshes. Colour and normals carry over; tint masks do not. |
+
+Body meshes, skeletons and HKX animations are not imported. Each imported asset keeps its source, author and licence in `provenance.yaml`. That record decides where it goes: a committed pack of its own if the licence allows redistribution, otherwise `packs/local/`, which git ignores.
+
 ## Characters
 
-An NPC's look is three parts and two textures, all from one group: a body, a head and headgear, plus a skin and a face texture, shaped by sliders and tinted by a skin palette. Each joint between parts is part of the group's contract, and the linter and a fuzz test check it.
+An NPC's look is up to three parts and three textures, all from one group: a body, a head and headgear, plus a skin, a face and eyes, shaped by sliders and tinted by a skin palette. Each joint between parts is part of the group's contract, and the linter and a fuzz test check it. Animation is not part of any group: it plays through the two animation contracts shared by all groups.
 
 **Body**
 
-Mesh, skeleton and animations are authored together at true size and live in one folder. Height and proportions belong to the body, so there is no height slider and no bone scaling anywhere. The skeleton must match the group's reference body. Proportions may differ freely within that structure.
+Mesh, skeleton and animations are authored together at true size and live in one folder. Height and proportions belong to the body, so there is no height slider and no bone scaling anywhere. The skeleton must match the group's reference body and carry the standard humanoid bone names. Proportions may differ freely within that structure.
 
 The skeleton carries **physics weights**: for each bone in the group's physics template, a mass, a collision shape and joint limits. They come from the body, not from a global template, so a heavy-set body falls differently from a slight one.
 
 **Head**
 
-A head is a separate mesh with its own **face rig** and **facial animations**. The face rig matches the group's reference head. The required facial clips are the files in the reference head's `animations/` (for example blink, talk visemes, smile, frown, look-at). A head inherits them all and adds its own files only to override one.
+The head is the mesh that holds the face. Its expressions are the ARKit 52 shape keys, plus the `Jaw`, `LeftEye` and `RightEye` bones. Facial clips (blink, speech visemes, smile, frown, look-at) are platform-wide and animate only those, so every clip plays on every face. A character may add its own clip files to override one.
 
-Head and body animations are layered. The body skeleton drives the neck and head bones, so the head follows body motion. Facial clips drive only the face rig, so a talking or blinking head plays over any body animation. Whether expressions are bones, blend shapes or both is open question 9.
+A head does not have to be a separate mesh. Shape keys work on any mesh, so a character imported as one piece keeps its face on its body mesh. A group splits heads from bodies only when it wants to swap them; then each head is its own mesh, joined at the group's neck seam.
+
+Head and body animations are layered. The body skeleton drives the neck and head bones, so the head follows body motion. Facial clips drive only the facial shapes and the jaw and eye bones, so a talking or blinking head plays over any body animation.
+
+**Eyes**
+
+Eyes are separate meshes, because they turn. Each eyeball is attached to the `LeftEye` or `RightEye` bone of the humanoid profile. The group's eyeball mesh is the same for every head in the group, and an eye texture chosen in the NPC file covers both. Looking at something turns the eye bones with a look-at modifier, driven by behaviors and facial clips; the `eyeLook*` shapes move the lids along.
+
+Eyebrows are painted into the face texture: no separate brow meshes. Separate eyelashes may be added later as a headgear-style layer if close-ups need them.
 
 **Headgear**
 
@@ -278,7 +323,7 @@ Sliders are morph targets with weights from 0 to 1, applied to the rest mesh bef
 
 **Seam contract**
 
-Every body and head in a group shares the group's neck seam ring. At the ring:
+This applies only to groups that split heads from bodies. Every body and head in such a group shares the group's neck seam ring. At the ring:
 
 - Vertex count, position, normal, UV and skin weights are identical between head and body.
 - Every slider morph has zero displacement on the ring and tapers outward from it.
@@ -288,7 +333,7 @@ This turns geometric seam correctness into an exact check, not a judgement call.
 
 **Skins and faces**
 
-Skins (body textures) and faces (face textures) are separate from bodies and heads. Every skin fits the group's body UV layout, and every face fits its head UV layout. Any skin works on any body in the group, and any face on any head. A new freckled face or tattooed torso is added once and works on every part in the group.
+Skins (body textures), faces (face textures) and eye textures are separate from bodies and heads. Every skin fits the group's body UV layout, every face fits its head UV layout, and every eye texture fits the reference eyeball. A skin or face is a colour PNG with optional normal, roughness and occlusion maps, tinted by one RGB multiply from the skin palette. There are no tint masks. Any skin works on any body in the group, and any face on any head. A new freckled face or tattooed torso is added once and works on every part in the group.
 
 **Collision**
 
@@ -299,10 +344,12 @@ Each body carries movement capsules for walking and the per-bone physics weights
 | Rule | Checked by |
 | --- | --- |
 | Every part an NPC uses is in the same group, or in a group that extends it | Linter, and at load time |
-| Body skeleton and head face rig match the group's reference body and head | Linter |
+| Body skeleton matches the group's reference body | Linter |
+| Bones carry the standard humanoid names, with every required bone present | Linter |
+| The face mesh has the ARKit 52 shape keys; a missing one is a warning | Linter |
 | Body and head seam rings match the group's ring | Linter, then fuzz test over slider vectors |
-| Body clips cover the group's body animation list | Linter, then animation tests |
-| Head clips cover the group's facial animation list, with no ring displacement | Linter, then expression test |
+| Every platform body clip retargets onto every body without foot sliding or penetration beyond tolerance | Animation tests |
+| Every platform facial clip plays on every face, with no ring displacement in split groups | Expression test |
 | Skins and faces fit the group's UV layouts | Linter |
 | Headgear chains fit the skull volume, and every hair collision role is present across head and body | Linter, then hair motion test |
 | An NPC wears at most one headgear item per layer | Linter |
@@ -373,19 +420,20 @@ Hair uses alpha-tested or alpha-blended cards, lit by the same real-time lights 
 
 ## Animation and physics
 
-Body animations are authored once against a reference triplet and retargeted to every other triplet at cook time, with runtime foot IK. Facial animations are authored against the core face rig. Physics covers movement collision, ragdolls and hair, all on a fixed tick so runs can be replayed exactly.
+Body animations are authored or imported once against the humanoid profile and retargeted to every body at cook time, with runtime foot IK. Facial animations are authored once against the ARKit 52 shapes and play on every face unchanged. Physics covers movement collision, ragdolls and hair, all on a fixed tick so runs can be replayed exactly.
 
 **Animation lists**
 
-Core defines two named lists. The body list holds clips such as idle, walk, run, turn, sit and fall. The facial list holds clips such as blink, visemes for speech, and basic expressions. Every body covers every body name, and every head covers every facial name. Each body entry is either retargeted from the reference clip or a per-triplet override authored by hand.
+Core defines two named lists, for the whole platform. Each list is simply the files in `core/animations/body/` and `core/animations/face/`. The body list holds clips such as idle, walk, run, turn, sit and fall. The facial list holds clips such as blink, visemes for speech, and basic expressions. Every body plays every body clip, retargeted or overridden by a clip of its own. Every face plays every facial clip.
 
 **Retargeting**
 
-- Local rotations copy across by bone name, which the group's reference skeleton guarantees.
-- Translations (root motion, hip height) scale by the ratio of leg lengths between the triplet and the reference.
+- Bone names follow Godot's `SkeletonProfileHumanoid`. A source animation on any humanoid rig, such as Quaternius's, is mapped onto the group through that profile in the cook step.
+- Local rotations copy across by bone name, which the humanoid profile guarantees.
+- Translations (root motion, hip height) scale by the ratio of hip heights between the body and the clip's source skeleton.
 - Runtime foot IK plants feet when scaling alone is not enough.
 - The harness measures foot sliding, ground penetration and self-penetration for every clip on every triplet. A failing pair gets a hand-authored override.
-- Godot ships a bone-mapping retargeting system. How well it handles differing proportions is unverified and is a milestone-two investigation.
+- Godot's retargeting options run in its editor import, and the viewer loads `.glb` files at runtime, so the mapping is applied by the cook step. How well it handles differing proportions is a milestone-two measurement.
 
 **Movement collision**
 
@@ -412,7 +460,7 @@ The live viewer is for finding problems, and the headless harness is for keeping
 
 **Four layers**
 
-1. **Pack validation, no engine.** A linter checks that every ID resolves, textures exist, every NPC's parts are in one group, skeletons and face rigs match the group schemas, meshes are skinned only to their own skeleton, textures fit the group's UV layouts, scale is in metres, physics weights, collision shapes and sockets are present, and provenance is recorded.
+1. **Pack validation, no engine.** A linter checks that every ID resolves, textures exist, every NPC's parts are in one group, skeletons match the group's reference and carry the standard bone names, faces carry the ARKit 52 shapes, meshes are skinned only to their own skeleton, textures fit the group's UV layouts, scale is in metres, physics weights, collision shapes and sockets are present, and provenance is recorded.
 2. **Contract tests on the testbed pack.** Headless runs of collision, ragdoll, seam, hair, facial and body animation scenarios on known geometry.
 3. **Game tests.** Each game folder carries its own scenarios, run with the same harness against that game's packs.
 4. **Live visual QA.** The viewer, described in The live QA loop.
@@ -557,7 +605,7 @@ Work proceeds in eight milestones, each with an exit criterion the harness can c
 1. **M0 Harness skeleton.** Simulation core, fixed tick, state dump, pack and game loaders, scenario runner, linter shell, the one-command iteration script. Exit: a scripted scenario runs headless and writes a result folder.
 2. **M1 Live testbed room and collision.** Viewer window with fourth-wall room, free camera and bookmarks, file watcher and hot reload, three mannequins, capsule collision, debug overlays. Exit: all collision scenarios pass, and editing a pack file updates the running room.
 3. **M2 Animation.** Core body animation list, retargeting, foot IK. Exit: foot sliding and penetration below thresholds on every mannequin.
-4. **M3 Assembly.** Heads with face rigs and facial animations, headgear layers, sliders, seam contract, skins and faces, skin blending. Exit: seam fuzz passes, every skin and face pair is below the seam colour threshold, and facial clips play over body clips.
+4. **M3 Assembly.** Heads with ARKit shapes and facial animations, headgear layers, sliders, seam contract, skins and faces, skin blending. Exit: seam fuzz passes, every skin and face pair is below the seam colour threshold, and facial clips play over body clips.
 5. **M4 Hair and ragdoll.** Spring-bone hair with physics weights and textures, ragdolls from per-bone physics weights. Exit: hair motion and ragdoll tests pass on every pair in the reference set.
 6. **M5 Static objects and lighting.** Static objects, variants, tint, objects with states, real-time GI comparison, light budget. Exit: lighting statistics are stable between runs and every variant renders.
 7. **M6 Behaviors, quests and first game.** Scripting runtime, primitives, markers, the core behavior catalogue, quests, and a first game folder using core and its own packs, plus a sample mod. Exit: every core behavior passes its scenarios, the sample mod adds a body to the human group with no core change, and a scripted routine and quest complete headless in that game.
@@ -572,9 +620,10 @@ A lighting spike may move earlier if the GI choice affects how the testbed room 
 | Engine features differ by version (physics integration, spring bones) | Pin one engine version and confirm each feature in M0 |
 | Hot reload is unreliable for some asset types | Fall back to the restart-and-restore path, which keeps camera and scene |
 | No open-licence assets fit the skeleton or seam contracts | Sourcing spike in M0 and M1; adapt the best candidate with a cook-time conversion, or build our own |
-| Retargeting looks poor across very different proportions | Measure in M2, allow per-triplet override clips |
+| Retargeting looks poor across very different proportions | Measure in M2, allow per-body override clips |
+| A good source character has no ARKit shapes | Author them once per character by posing its facial rig; an import tool can help |
 | Seam artefacts appear under extreme slider values or texture pairs | Pin the ring, fuzz the slider space, measure every texture pair |
-| Facial animation conflicts with body animation at the neck | Body owns neck and head bones; face clips touch only the face rig |
+| Facial animation conflicts with body animation at the neck | Body owns neck and head bones; face clips touch only facial shapes and the jaw and eye bones |
 | Hair behaves badly on some bodies | Role-based collision volumes, motion tests per pair |
 | Games and mods fork core assets | Mods replace core IDs through their manifest instead of editing core |
 | A mod breaks a group's compatibility | Group contracts are final; the linter checks every part a mod adds against the group |
@@ -593,9 +642,9 @@ A lighting spike may move earlier if the GI choice affects how the testbed room 
 3. ~~Which language is the simulation core written in?~~ Decided 2026-11-28: C# for core and the engine adapter, using Godot's .NET build. Python for offline tools. Lua is the leading candidate for behavior scripts (question 4).
 4. Which scripting language do behaviors, routines and quests use: Lua, a purpose-built language, or YAML step lists?
 5. Which cooked format? Proposed: glTF binary with physics and points in glTF extras and named empties, PNG textures, and YAML only where files can't express a fact.
-6. Are body animations retargeted by default with per-triplet overrides, or authored separately for each triplet?
+6. ~~Are body animations retargeted by default with per-triplet overrides, or authored separately for each triplet?~~ Resolved (ADR 0005): retargeted by default through the humanoid profile, with per-body overrides.
 7. What are the target hardware and the frame budget for the testbed room?
 8. Which engine and exact version? Pinned to Godot 4.7.2 (.NET) for now in versions.yaml (ADR 0001). Revisit when 4.8 is stable.
-9. Are facial expressions driven by bones, blend shapes, or both?
+9. ~~Are facial expressions driven by bones, blend shapes, or both?~~ Resolved (ADR 0005): the ARKit 52 blend shapes, plus the jaw and eye bones.
 10. ~~How many UV layouts should core define?~~ Replaced by groups: one body and one head UV layout per group.
 11. Does a hat hide the hair under it, swap it for a flattened variant, or compress it with a morph?

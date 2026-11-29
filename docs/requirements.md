@@ -55,6 +55,8 @@ This document lists what NPC World must do. Each requirement has an ID, a priori
 | PK-04 | A missing or duplicate ID fails the load with a message naming the pack and the asset. | MUST | M0 | Test |
 | PK-05 | The engine loads only cooked assets, never authoring files. | MUST | M0 | Test |
 | PK-06 | The cook step converts glTF into the cooked form and runs the linter. Import of NIF and FBX is optional. | MUST for glTF, MAY for others | M0 | Test |
+| PK-18 | Import tools bring in community assets by type: eye textures (UV remap), hair (NIF to glTF, fitted to the reference head, physics translated to spring-bone weights) and skin and face textures (UV re-bake). HKX animations, tint masks and body meshes are not imported. | MAY | M4 | Test |
+| PK-19 | An imported asset whose provenance licence does not allow redistribution can only be written to packs/local/. The linter fails a committed pack that contains one. | MUST | M4 | Lint |
 | PK-07 | The core pack provides platform contracts (primitives, failure reasons, marker tags, physics materials) and the human group with its contract, reference parts and base content. | MUST | M0 | Lint |
 | PK-08 | The testbed pack provides at least three mannequin triplets of different sizes plus one odd proportion, two heads, three headgear items (two hair, one hat), two skins, two faces, all in the human group, three static objects (a table that never moves, a crate that can fall, a chest with states), one room and NPC definitions. | MUST | M1 | Lint |
 | PK-09 | The linter reports every violation with pack, asset, rule and offending value, and exits non-zero on any failure. | MUST | M0 | Test |
@@ -63,7 +65,7 @@ This document lists what NPC World must do. Each requirement has an ID, a priori
 | PK-12 | A game loads core first, then its listed packs and mods in order. Group contracts and platform contracts are final. | MUST | M0 | Test |
 | PK-13 | Every asset directory contains a provenance file recording source, author, licence and changes. | MUST | M0 | Lint |
 | PK-14 | A mod is a pack, kept in mods/ or in a game's packs/. It can add parts to a group, replace assets, add NPCs, static objects, rooms and behaviors, or define a new group. | MUST | M6 | Test |
-| PK-15 | A group is defined by its reference/ folder. The reference body and head are the contract: bone names, face rig, neck ring, UV layouts, slider shape keys, physics defaults, and the required animations as files. | MUST | M0 | Lint |
+| PK-15 | A group is one or more characters sharing a mesh topology, UV layout and skeleton, defined by its reference/ folder. The reference body and head are the contract: skeleton, neck ring (in groups that split heads), UV layouts, slider shape keys, physics defaults and the eyeball mesh. Animations are not part of a group. | MUST | M0 | Lint |
 | PK-16 | A pack adds parts to a group with a same-named folder that has no reference/ inside. It cannot change the reference. Defining a group whose name already exists is an error. | MUST | M3 | Test |
 | PK-17 | Assets are defined by convention: an asset is a folder of standard file names, YAML holds only facts no file or folder can express, and no YAML file lists the files next to it. Unknown files in an asset folder fail the linter. | MUST | M0 | Lint |
 
@@ -88,23 +90,28 @@ This document lists what NPC World must do. Each requirement has an ID, a priori
 | CH-15 | Each body's mesh.glb holds its movement capsules, with step height as a custom property, and physics weights (mass, collision shape, joint limits) on its bones, defaulting to the reference body's values. | MUST | M1 | Lint |
 | CH-16 | Hair collision volumes are collision shapes named by role: hair\_skull on the head, and hair\_neck, hair\_left\_shoulder, hair\_right\_shoulder and hair\_upper\_back on the body. | MUST | M4 | Lint |
 | CH-17 | Headgear (hair, hats, helmets) is a separate asset: mesh.glb with optional bone chains and physics weights (stiffness, drag, gravity, collision radius) as custom properties, plus texture.png. Its layer is the subfolder it sits in. It attaches at the head's hair socket. | MUST | M4 | Lint |
-| CH-18 | An NPC is a YAML file naming a body, head, headgear list, skin, face, skin palette and slider values. All parts come from one group or groups extending it, with at most one headgear item per layer. Loading fails otherwise. | MUST | M3 | Test |
+| CH-18 | An NPC is a YAML file naming a body, head, headgear list, skin, face, eyes, skin palette and slider values. All parts come from one group or groups extending it, with at most one headgear item per layer. Loading fails otherwise. | MUST | M3 | Test |
 | CH-19 | Each new part or texture is tested against reference parts for the other slots. A full cross-product sweep runs on demand and reports only failures. | MUST | M3 | Test |
-| CH-20 | A head's face rig and expression shape keys match the group's reference head. | MUST | M3 | Lint |
-| CH-21 | Skins (body textures) and faces (face textures) are separate from bodies and heads. Each is a PNG with optional normal, roughness and occlusion maps, and fits every body or head in its group. | MUST | M3 | Lint |
+| CH-20 | The mesh holding a character's face has shape keys with the ARKit 52 names. A missing shape is a lint warning; facial clips still play without it. | MUST | M3 | Lint |
+| CH-21 | Skins (body textures) and faces (face textures) are separate from bodies and heads. Each is a PNG with optional normal, roughness and occlusion maps, and fits every body or head in its group. Tint is one RGB multiply; there are no tint masks. Eyebrows are painted into the face texture. | MUST | M3 | Lint |
+| CH-22 | Eyeballs are separate meshes attached to the LeftEye and RightEye bones. A group has one eyeball mesh; the eye texture named in the NPC file fits its UV layout. | MUST | M3 | Lint |
+| CH-23 | Eyes turn toward a target given by a behavior or a facial clip, within the eye rotation limits in the group's reference head. | SHOULD | M3 | Test |
+| CH-24 | Every skeleton carries Godot's SkeletonProfileHumanoid bone names, with the required bones present (torso, neck, head, arms, hands, legs, feet). Extra bones are allowed. The cook step renames source bones from a bone map kept with the source. | MUST | M1 | Lint |
+| CH-25 | A head is a separate mesh only in a group that swaps heads. Otherwise the face, with its shape keys, is part of the body mesh. | MUST | M3 | Lint |
+| CH-26 | The cook step renames source shape keys to the ARKit 52 names from a shape map kept with the source. | MUST | M3 | Test |
 
 ## Animation and physics (AN, PH)
 
 | ID | Requirement | Priority | Milestone | Verified by |
 | --- | --- | --- | --- | --- |
-| AN-01 | Core defines a named body animation list. Every body's list covers every name. | MUST | M2 | Lint |
-| AN-02 | Core body clips are authored against a reference triplet and retargeted at cook time: local rotations copy by bone name, translations scale by leg-length ratio. | MUST | M2 | Test |
+| AN-01 | Core defines the platform body animation list as the files in core/animations/body/. Every body in every group plays every clip, retargeted or overridden. | MUST | M2 | Lint |
+| AN-02 | Core body clips use the humanoid profile's bone names and are retargeted to each body at cook time: local rotations copy by bone name, translations scale by hip-height ratio. | MUST | M2 | Test |
 | AN-03 | A per-triplet override clip may replace any retargeted clip and takes precedence. | MUST | M2 | Lint |
 | AN-04 | Runtime foot IK plants feet on the ground. | SHOULD | M2 | Test |
 | AN-05 | Foot sliding stays below 2 cm (proposed) per step cycle for every clip on every testbed triplet. | MUST | M2 | Test |
 | AN-06 | Feet penetrate the ground by less than 1 cm (proposed), and self-penetration stays within tolerance, for every clip on every testbed triplet. | MUST | M2 | Test |
-| AN-07 | Core defines a named facial animation list. Every head's clips cover every name. | MUST | M3 | Lint |
-| AN-08 | Facial clips play over any body clip. The body drives the neck and head bones, and facial clips drive only the face rig. | MUST | M3 | Test |
+| AN-07 | Core defines the platform facial animation list as the files in core/animations/face/. Facial clips animate only the ARKit 52 shapes and the Jaw, LeftEye and RightEye bones, and play on every face in every group. | MUST | M3 | Lint |
+| AN-08 | Facial clips play over any body clip. The body drives the neck and head bones, and facial clips drive only the ARKit shapes and the jaw and eye bones. | MUST | M3 | Test |
 | PH-01 | The simulation runs on a fixed tick, proposed at 60 Hz, independent of frame rate. | MUST | M0 | Test |
 | PH-02 | One seeded random generator per run. The same seed and inputs give the same state hashes on the same binary and platform. | MUST | M0 | Test |
 | PH-03 | An NPC cannot pass through static solids and stops within 2 cm (proposed) of a wall. | MUST | M1 | Test |
@@ -247,10 +254,10 @@ Eleven open questions affect the requirements above, and every requirement maps 
 | 3 | Which language is the simulation core written in? GDScript would tie core to the engine. | PK-03, PH-01, PH-02, TH-01, TH-18 |
 | 4 | Which scripting language do behaviors, routines and quests use? | BH-05 to BH-07, QS-01 to QS-04 |
 | 5 | Which cooked format is used? | PK-05, PK-06, TH-17 |
-| 6 | Are body animations retargeted by default, or authored per triplet? | AN-02, AN-03 |
+| 6 | Resolved (ADR 0005): retargeted by default through the humanoid profile, with per-body overrides. | AN-02, AN-03 |
 | 7 | What are the target hardware and frame budget? | NF-03, NF-04, TH-16 to TH-18 |
 | 8 | Which exact engine version is pinned? | NF-02, PH-01 to PH-12 |
-| 9 | Are facial expressions driven by bones, blend shapes, or both? | CH-11, CH-20, AN-07, AN-08 |
+| 9 | Resolved (ADR 0005): the ARKit 52 blend shapes, plus the jaw and eye bones. | CH-11, CH-20, AN-07, AN-08 |
 | 10 | Resolved: one body and one head UV layout per group. | CH-21, RN-06, RN-08 |
 | 11 | Does a hat hide, swap or compress the hair under it? | CH-17, CH-18 |
 
@@ -259,10 +266,10 @@ Eleven open questions affect the requirements above, and every requirement maps 
 | Milestone | Requirements |
 | --- | --- |
 | M0 Harness skeleton | PK-01 to PK-07, PK-09, PK-11 to PK-13, PK-15, PK-17, PH-01, PH-02, TH-01 to TH-03, NF-01, NF-02, NF-05 to NF-08, NF-10 to NF-12 |
-| M1 Live testbed room and collision | PK-08, CH-01 to CH-03, CH-15, PH-03 to PH-05, RN-02, RN-11, TH-04, TH-05, TH-07, TH-11, TH-12, TH-14, TH-16 to TH-19, NF-04, NF-09 |
+| M1 Live testbed room and collision | PK-08, CH-01 to CH-03, CH-15, CH-24, PH-03 to PH-05, RN-02, RN-11, TH-04, TH-05, TH-07, TH-11, TH-12, TH-14, TH-16 to TH-19, NF-04, NF-09 |
 | M2 Animation | AN-01 to AN-06 |
-| M3 Assembly | PK-10, PK-16, CH-04 to CH-14, CH-18 to CH-21, AN-07, AN-08, PH-12, RN-05 to RN-08, TH-06, TH-08 to TH-10, TH-13 |
-| M4 Hair and ragdoll | CH-16, CH-17, PH-06 to PH-11, RN-09 |
+| M3 Assembly | PK-10, PK-16, CH-04 to CH-14, CH-18 to CH-23, CH-25, CH-26, AN-07, AN-08, PH-12, RN-05 to RN-08, TH-06, TH-08 to TH-10, TH-13 |
+| M4 Hair and ragdoll | PK-18, PK-19, CH-16, CH-17, PH-06 to PH-11, RN-09 |
 | M5 Static objects and lighting | RN-01, RN-03, RN-04, RN-10, ST-01 to ST-09, NF-03 |
 | M6 Behaviors, quests and first game | PK-14, BH-01 to BH-10, QS-01 to QS-04, TH-20 |
 | M7 NPC MCP server | NP-01 to NP-11, TH-15 |

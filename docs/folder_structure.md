@@ -33,7 +33,7 @@ The repository keeps the platform (code and tools), the packs and the games apar
 ├── source_assets/               authoring files for platform packs, never loaded by the engine
 │   ├── core/
 │   ├── testbed/
-│   └── imports/                 raw downloads (NIF, FBX, glTF) before conversion
+│   └── imports/                 raw downloads (NIF, FBX, glTF, DDS) before an import tool converts them
 │
 ├── games/                       one folder per game
 │   └── example_game/
@@ -110,7 +110,8 @@ Assets are defined by convention, not by configuration. An asset is a folder, an
 Everything that belongs to the mesh is authored in Blender and exported in the one glTF file, so nothing is repeated in YAML:
 
 - **Skeleton and skin weights.** glTF stores the skeleton together with the skinned mesh.
-- **Sliders and expressions.** Shape keys, named after the reference body's or head's shape keys.
+- **Sliders and expressions.** Shape keys. Sliders are named after the group's reference body's shape keys. Expressions use the ARKit 52 names (ADR 0005).
+- **Standard bone names.** Bones carry Godot's humanoid profile names (`Hips`, `Spine`, `Head`, `LeftEye`, ...). The cook step renames source bones to them.
 - **Physics weights.** Blender custom properties on bones or objects, exported as glTF extras: `mass`, `joint` (`hinge` or `ball`), `axis`, `limits`. glTF has no ratified physics standard yet; if one settles, it can replace the extras without changing the folder layout.
 - **Light sources.** Point, spot and directional lights, as standard glTF lights (`KHR_lights_punctual`). A lamp carries its own light. Point and spot intensities are in candela, as glTF specifies. The engine converts them to its own units at load, with 1.0 standing for 800 lumens, about one 60 W bulb. Glowing surfaces, such as a lampshade, use an emissive material, because area lights do not export. Shadow settings are custom properties.
 - **Collision shapes.** Child objects whose names end in `-colonly`, which is Godot's import convention. A shape parented to a bone moves with that bone.
@@ -126,7 +127,7 @@ Only facts that no folder or file can express:
 | --- | --- |
 | `pack.yaml` | version, dependencies, replacements |
 | `game.yaml` | packs to load, start room |
-| `npc/<name>.yaml` | which body, head, skin, face and headgear make up an NPC |
+| `npc/<name>.yaml` | which body, head, skin, face, eyes and headgear make up an NPC |
 | `states.yaml` | an object's states, and which animation moves between them |
 | `placements.yaml` | what stands where in a room |
 | `provenance.yaml` | where an asset came from |
@@ -142,36 +143,45 @@ packs/core/
 │   ├── failure_reasons.yaml
 │   └── physics_materials.yaml           wood, metal, cloth, stone
 │
-├── human/                               a group: everything in here fits together
+├── animations/                          platform-wide clips: play on every character in every group
+│   ├── body/                            humanoid bone names: idle.glb, walk.glb, sit.glb, ...
+│   └── face/                            ARKit 52 shapes, jaw and eye bones: blink.glb, smile.glb, ...
+│
+├── human/                               a group: one or more characters sharing mesh, UVs, skeleton
 │   ├── reference/                       the group's contract, by example
 │   │   ├── body/
-│   │   │   ├── mesh.glb                 skeleton, neck ring, body UVs, slider shape keys,
+│   │   │   ├── mesh.glb                 skeleton with humanoid bone names, neck ring, body UVs, slider shape keys,
 │   │   │   │                            default physics weights, sockets, hair volumes
-│   │   │   └── animations/              the required body clips: idle.glb, walk.glb, ...
 │   │   ├── head/
-│   │   │   ├── mesh.glb                 face rig, neck ring, head UVs, expression shape keys
-│   │   │   └── animations/              the required facial clips: blink.glb, smile.glb, ...
+│   │   │   ├── mesh.glb                 neck ring, head UVs, ARKit 52 shape keys,
+│   │   │   │                            Jaw, LeftEye and RightEye bones
+│   │   ├── eyes/
+│   │   │   └── mesh.glb                 the eyeball every head in the group uses
 │   │   └── skin_palettes.yaml           palettes and the reference skin tone
 │   │
 │   ├── bodies/
 │   │   └── athletic_male/
 │   │       ├── mesh.glb
 │   │       ├── provenance.yaml
-│   │       └── animations/              only clips that replace the retargeted reference ones
+│   │       └── animations/              only clips that replace platform clips for this body
 │   │
 │   ├── heads/
 │   │   └── john/
 │   │       ├── mesh.glb
 │   │       ├── provenance.yaml
-│   │       └── animations/              only clips that replace the reference ones
+│   │       └── animations/              only clips that replace platform facial clips for this head
 │   │
 │   ├── skins/                           body textures, one PNG each
 │   │   ├── hirsute.png
 │   │   ├── hirsute.normal.png
 │   │   └── provenance.yaml              one entry per texture
 │   │
-│   ├── faces/                           face textures, one PNG each
+│   ├── faces/                           face textures, one PNG each, eyebrows painted in
 │   │   ├── john.png
+│   │   └── provenance.yaml
+│   │
+│   ├── eyes/                            eye textures, one PNG each
+│   │   ├── grey_blue.png
 │   │   └── provenance.yaml
 │   │
 │   └── headgear/                        the subfolder is the layer
@@ -231,9 +241,11 @@ packs/core/
 
 ## Groups
 
-A group is defined by its `reference/` folder. The reference body and head **are** the contract. Every body in the group has the reference body's bone names, neck ring, UV layout and slider shape keys. Every head has the reference head's face rig, neck ring and UV layout. The required animations are simply the files in `reference/*/animations/`. There is no separate schema to keep in sync with them.
+A group is one or more characters that share a mesh topology, UV layout and skeleton: a single imported character with its outfits, or a family of characters on one base mesh. A group is defined by its `reference/` folder. The reference body and head **are** the contract. Every body in the group has the reference body's skeleton, UV layout and slider shape keys. In a group that splits heads from bodies, every head and body shares the reference neck ring and every head has the reference head's UV layout. Every head uses the group's eyeball. There is no separate schema to keep in sync.
 
-Inside a group, everything fits with everything: any body, any head, any skin, any face, one headgear item per layer.
+Inside a group, everything fits with everything: any body, any head, any skin, any face, any eyes, one headgear item per layer. Across groups, parts and textures do not transfer.
+
+Animations are not part of a group. The clips in `core/animations/` play on every character, because every group follows two name standards (ADR 0005): Godot's humanoid bone names for body clips and the ARKit 52 blend-shape names for facial clips. A group whose characters are single meshes has no `heads/` folder; the face shapes are on the body mesh.
 
 A pack that has a `human/` folder **without** a `reference/` folder adds to the existing human group. A pack that has a folder **with** a `reference/` folder defines a new group. Defining a group whose name already exists is an error.
 
@@ -245,6 +257,7 @@ body: core/human/bodies/athletic_male
 head: core/human/heads/john
 skin: core/human/skins/hirsute
 face: core/human/faces/john
+eyes: core/human/eyes/grey_blue
 headgear: [core/human/headgear/hair/short_messy]
 palette: tone_04
 sliders: { weight: 0.3, muscle: 0.7 }
