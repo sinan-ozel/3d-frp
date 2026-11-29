@@ -69,13 +69,15 @@ public partial class Viewer : Node3D
         // All light comes from glTF lights in .glb files. No ambient fill, no sky, no baked lighting.
         AmbientLightSource = Godot.Environment.AmbientSource.Disabled,
         ReflectedLightSource = Godot.Environment.ReflectionSource.Disabled,
-        TonemapMode = Godot.Environment.ToneMapper.Filmic,
+        TonemapMode = Godot.Environment.ToneMapper.Agx,
         SsaoEnabled = true,
         SsilEnabled = true,
         GlowEnabled = true,
         // Real-time global illumination bounces that light around the room. Nothing is baked.
         SdfgiEnabled = true,
         SdfgiUseOcclusion = true,
+        SdfgiBounceFeedback = 0.9f,       // light keeps bouncing between walls, floor and ceiling
+        SdfgiEnergy = 1.3f,
     };
 
     private void LoadInterior()
@@ -136,7 +138,7 @@ public partial class Viewer : Node3D
             var path = Path.GetFullPath(Path.Combine(_repoRoot, _screenshot));
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             GetViewport().GetTexture().GetImage().SavePng(path);
-            GD.Print($"Screenshot: {path}");
+            GD.Print($"Screenshot: {path} (camera at {_camera.GlobalPosition}, looking at {_target})");
             _screenshot = null;
             GetTree().Quit();
         }
@@ -166,6 +168,8 @@ public partial class Viewer : Node3D
 
     public override void _UnhandledInput(InputEvent e)
     {
+        if (_screenshot is not null)
+            return;                         // a scripted capture must not follow the desktop mouse
         switch (e)
         {
             case InputEventMouseMotion m when (m.ButtonMask & MouseButtonMask.Left) != 0:

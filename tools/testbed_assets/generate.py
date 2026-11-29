@@ -146,7 +146,7 @@ def ceiling_lamp(folder):
     g.node("bulb", mesh=g.mesh("bulb", [(sphere(0.045, (0, -0.83, 0)), bulb_m)]))
     # About a 60 W incandescent bulb: ~800 lm / 4 pi sr = ~64 cd, warm white.
     light = g.point_light("bulb_light", (1.0, 0.82, 0.62), intensity_cd=64.0, range_m=10.0)
-    g.node("light_bulb", translation=(0, -0.83, 0), light=light, extras={"shadows": True, "size": 0.045})
+    g.node("light_bulb", translation=(0, -0.83, 0), light=light, extras={"shadows": True, "size": 0.12})  # soft shadows; larger leaks light above the shade
     g.write(folder / "mesh.glb")
     painted_metal(50).save(folder / "texture.png", optimize=True)
 
