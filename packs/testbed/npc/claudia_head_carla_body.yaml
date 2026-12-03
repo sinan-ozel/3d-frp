@@ -1,5 +1,5 @@
 # Seam test: claudia's head on carla's body.
-body: core/woman/bodies/carla
-head: core/woman/heads/claudia
-skin: core/woman/skins/carla
-face: core/woman/faces/claudia
+body: core/groups/woman/bodies/carla
+head: core/groups/woman/heads/claudia
+skin: core/groups/woman/skins/carla
+face: core/groups/woman/faces/claudia

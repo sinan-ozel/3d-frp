@@ -1,6 +1,6 @@
 # ADR 0005: Standard bone names and facial blend-shape names across all groups
 
-Date: 2026-11-28 · Status: accepted
+Date: 2026-11-28 · Status: accepted; partly superseded by ADR 0006 (group skeleton and animations)
 
 ## Context
 

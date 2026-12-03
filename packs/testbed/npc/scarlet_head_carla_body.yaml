@@ -1,5 +1,5 @@
 # Seam test: the scarlet head (an unrigged scan) on carla's body.
-body: core/woman/bodies/carla
-head: core/woman/heads/scarlet
-skin: core/woman/skins/carla
-face: core/woman/faces/scarlet
+body: core/groups/woman/bodies/carla
+head: core/groups/woman/heads/scarlet
+skin: core/groups/woman/skins/carla
+face: core/groups/woman/faces/scarlet

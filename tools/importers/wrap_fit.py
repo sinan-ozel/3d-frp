@@ -6,7 +6,7 @@ Build the human group: one reference mesh, then every source fitted onto it.
   ./run human_group reference SOURCE --bonemap B --eyes-from SOURCE2 --eyes-bonemap B2
   ./run human_group fit SOURCE --bonemap B --name NAME
 
-GROUP defaults to packs/core/woman. See docs/folder_structure.md (Groups) and docs/design.md
+GROUP defaults to packs/core/groups/woman. See docs/folder_structure.md (Groups) and docs/design.md
 (Characters, Seam contract).
 
 reference: cuts SOURCE at a plane across the middle of the neck into the reference head and
@@ -45,7 +45,7 @@ from character import (Character, components, load_character, submesh, weld,
 from meshio import dilate, face_tangents, orthonormal_frame, sample, save_texture, load_texture
 from uv_transfer import rasterize
 
-GROUP = Path("packs/core/woman")
+GROUP = Path("packs/core/groups/woman")
 TEX = 2048
 RING_FREE = 0.04            # metres either side of the ring where the fit ignores the source surface
 EYES = ("LeftEye", "RightEye")

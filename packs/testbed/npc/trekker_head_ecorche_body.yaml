@@ -1,5 +1,5 @@
 # Seam test (man group): the trekker head on the ecorche body.
-body: core/man/bodies/ecorche
-head: core/man/heads/trekker
-skin: core/man/skins/ecorche
-face: core/man/faces/trekker
+body: core/groups/man/bodies/ecorche
+head: core/groups/man/heads/trekker
+skin: core/groups/man/skins/ecorche
+face: core/groups/man/faces/trekker

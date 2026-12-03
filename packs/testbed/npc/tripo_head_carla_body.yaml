@@ -1,5 +1,5 @@
 # Seam test: the tripo head (an unrigged, AI-made head) on carla's body.
-body: core/woman/bodies/carla
-head: core/woman/heads/tripo
-skin: core/woman/skins/carla
-face: core/woman/faces/tripo
+body: core/groups/woman/bodies/carla
+head: core/groups/woman/heads/tripo
+skin: core/groups/woman/skins/carla
+face: core/groups/woman/faces/tripo

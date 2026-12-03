@@ -1,0 +1,18 @@
+UAL1_Standard.provenance.yaml:
+  source: UAL1_Standard.glb
+  title: Universal Animation Library[Standard]
+  author: '@Quaternius'
+  licence: CC0-1.0
+  licence_url: https://creativecommons.org/publicdomain/zero/1.0/
+  attribution: null
+  fetched: '2026-12-03'
+  changes: retargeted onto the group's skeleton (directions copied per bone, hips scaled by hip height) from UAL1_Standard.glb
+UAL2_Standard.provenance.yaml:
+  source: UAL2_Standard.glb
+  title: Universal Animation Library 2[Standard]
+  author: '@Quaternius'
+  licence: CC0-1.0
+  licence_url: https://creativecommons.org/publicdomain/zero/1.0/
+  attribution: null
+  fetched: '2026-12-03'
+  changes: retargeted onto the group's skeleton (directions copied per bone, hips scaled by hip height) from UAL2_Standard.glb

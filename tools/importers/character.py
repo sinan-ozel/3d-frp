@@ -229,9 +229,10 @@ def face_normals_to_vertex(verts, faces):
 
 # ---- output ------------------------------------------------------------------------------------
 
-def write_glb(path, c, bones=None, material=None, name="mesh", extras=None):
+def write_glb(path, c, bones=None, material=None, name="mesh", extras=None, animations=()):
     """One skinned mesh with the given bones (indices into c.names; default all). Bones outside the
-    set must carry no weight. Bone transforms are written as rest poses (local TRS)."""
+    set must carry no weight. Bone transforms are written as rest poses (local TRS).
+    animations: [(name, times, {bone index: {"rotation": (T, 4) xyzw, "translation": (T, 3)}})]."""
     bones = list(range(len(c.names))) if bones is None else list(bones)
     slot = {b: k for k, b in enumerate(bones)}
     w = GlbWriter()
@@ -265,5 +266,17 @@ def write_glb(path, c, bones=None, material=None, name="mesh", extras=None):
     if extras:
         mesh_node["extras"] = extras
     w.json["scenes"][0]["nodes"] = [roots[0], w.add("nodes", mesh_node)]
+    for anim_name, times, tracks in animations:
+        t_acc = w.accessor(np.asarray(times, np.float32).reshape(-1, 1), "SCALAR", bounds=True)
+        samplers, channels = [], []
+        for b, paths in tracks.items():
+            if b not in slot:
+                continue
+            for p, values in paths.items():
+                kind = "VEC4" if p == "rotation" else "VEC3"
+                samplers.append({"input": t_acc, "output": w.accessor(np.asarray(values, np.float32), kind),
+                                 "interpolation": "LINEAR"})
+                channels.append({"sampler": len(samplers) - 1, "target": {"node": node_of[b], "path": p}})
+        w.add("animations", {"name": anim_name, "samplers": samplers, "channels": channels})
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     w.save(path)

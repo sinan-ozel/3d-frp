@@ -1,6 +1,6 @@
 # Agent instructions: recover a head (or body) and fit it to the neck contract
 
-You are adding a character's head, or body, from a downloaded model to a group: `packs/core/woman` or `packs/core/man`. Add `--group packs/core/man` to every `human_group` command for the second; it is left out below. The result must join every other head or body in the group seamlessly at the neck. You do this with one tool, `human_group`, and you judge the result by its numbers and by screenshots.
+You are adding a character's head, or body, from a downloaded model to a group: `packs/core/groups/woman` or `packs/core/groups/man`. Add `--group packs/core/groups/man` to every `human_group` command for the second; it is left out below. The result must join every other head or body in the group seamlessly at the neck. You do this with one tool, `human_group`, and you judge the result by its numbers and by screenshots.
 
 Read first: `docs/formats/neck_contract.md` (what the contract is), `docs/folder_structure.md` (Groups).
 
@@ -30,7 +30,7 @@ Read first: `docs/formats/neck_contract.md` (what the contract is), `docs/folder
 
 You need, from the output and the model:
 
-- **A skin** (`skin 0: N bones`) or none. Without one, use the unrigged form of step 2. An unrigged body gets a minimal skeleton (Hips, Neck, Head): it carries a head but cannot animate. Say so in your report.
+- **A skin** (`skin 0: N bones`) or none. Without one, use the unrigged form of step 2. An unrigged body gets the group's skeleton and weights: the reference body is fitted onto it (docs/formats/group_skeleton.md). Check the weight log line and a walking screenshot.
 - **Neck, Head, LeftEye and RightEye bones** under some names. Find the rig in `bonemaps/`: Renderpeople rigs have `neck_06`, `head_07`, `eye_l_011`; Mixamo rigs have `mixamorig:Neck`. If no bone map fits, write one (copy `renderpeople.yaml`; it maps source names to the standard names in ADR 0005). Then run `./run importers_selftest`.
 - **A bare neck.** Look at a screenshot or the texture. A high collar, a scarf, a hood or long hair lying on the neck at about 12.5 cm below the eyes will be measured as the neck. See "When it fails".
 - **The licence line.** It goes into `packs/core/README.md`.
@@ -95,10 +95,10 @@ Add an NPC that puts the new head on an existing body, and one with an existing 
 
 ```yaml
 # packs/testbed/npc/<name>_head_carla_body.yaml
-body: core/woman/bodies/carla
-head: core/woman/heads/<name>
-skin: core/woman/skins/carla
-face: core/woman/faces/<name>
+body: core/groups/woman/bodies/carla
+head: core/groups/woman/heads/<name>
+skin: core/groups/woman/skins/carla
+face: core/groups/woman/faces/<name>
 ```
 
 Add it to the row of NPCs at the front of the room in `packs/testbed/interiors/test_room/placements.yaml` (format: `docs/formats/placements.md`). The viewer prints the NPCs' numbers when it loads. Take close-ups of the neck from the front, the side and the back:
@@ -122,7 +122,7 @@ The viewer prints `neck ring colour, face …, skin …` per NPC. A head on its 
 ### 6. Record it
 
 - `packs/core/README.md`: a row in the sources table, the rebuild command, and the credit line from `license.txt`.
-- `docs/asset_sources.md`: mark the model as in `core/woman` or `core/man`.
+- `docs/asset_sources.md`: mark the model as in `core/groups/woman` or `core/groups/man`.
 
 ## When it fails
 

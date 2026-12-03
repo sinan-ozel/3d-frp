@@ -14,6 +14,8 @@ public sealed class NpcSpec
     public string? Skin { get; set; }
     public string? Face { get; set; }
     public string? Eyes { get; set; }
+    /// <summary>The clip to play, a file name in &lt;group&gt;/animations without .glb. Default: idle_loop.</summary>
+    public string? Animation { get; set; }
 }
 
 /// <summary>
@@ -76,7 +78,57 @@ public static class Npc
         }
         if (spec.Eyes is not null)
             AttachEyes(loader, skeleton, spec, eyeScale);
+        Animate(loader, root, skeleton, spec, id);
         return root;
+    }
+
+    private static string GroupOf(NpcSpec spec) => string.Join("/", spec.Body.Split("/")[..^2]);   // <group>/bodies/<name>
+
+    /// <summary>
+    /// The group's animations (&lt;group&gt;/animations/*.glb, docs/formats/group_skeleton.md), all
+    /// on the group's skeleton, which every body and head in the group shares: an AnimationPlayer
+    /// with one clip per file, re-aimed at this NPC's skeleton. Plays the NPC's `animation`, from a
+    /// random point so that a room of NPCs does not move in step.
+    /// </summary>
+    private static void Animate(AssetLoader loader, Node3D root, Skeleton3D skeleton, NpcSpec spec, string id)
+    {
+        var folder = Path.Combine(loader.Folder(GroupOf(spec)), "animations");
+        if (!Directory.Exists(folder))
+            return;
+        var library = new AnimationLibrary();
+        var target = root.GetPathTo(skeleton).ToString();
+        foreach (var file in Directory.GetFiles(folder, "*.glb").OrderBy(f => f))
+        {
+            var scene = loader.LoadGlb(file);
+            var source = AssetLoader.Walk(scene).OfType<AnimationPlayer>().FirstOrDefault();
+            foreach (var name in source?.GetAnimationList() ?? System.Array.Empty<string>())
+            {
+                var clip = (Animation)source!.GetAnimation(name).Duplicate();
+                for (int t = clip.GetTrackCount() - 1; t >= 0; t--)
+                {
+                    var bone = clip.TrackGetPath(t).GetConcatenatedSubNames();
+                    if (string.IsNullOrEmpty(bone) || skeleton.FindBone(bone) < 0)
+                        clip.RemoveTrack(t);
+                    else
+                        clip.TrackSetPath(t, new NodePath($"{target}:{bone}"));
+                }
+                if (name.EndsWith("_loop"))
+                    clip.LoopMode = Godot.Animation.LoopModeEnum.Linear;
+                library.AddAnimation(Path.GetFileNameWithoutExtension(file), clip);
+            }
+            scene.Free();
+        }
+        var player = new AnimationPlayer { Name = "AnimationPlayer" };
+        player.AddAnimationLibrary("", library);
+        root.AddChild(player);
+        var play = spec.Animation ?? "idle_talkingphone_loop";
+        if (!library.HasAnimation(play))
+        {
+            GD.PushWarning($"{id}: no animation '{play}' in {folder}");
+            return;
+        }
+        player.Play(play);
+        player.Seek(GD.Randf() * library.GetAnimation(play).Length, true);
     }
 
     private static Skeleton3D SkeletonOf(Node root, string id) =>
@@ -256,8 +308,7 @@ public static class Npc
     /// <summary>The group's eyeballs: &lt;group&gt;/reference/eyes/mesh.glb, on the eye bones.</summary>
     private static void AttachEyes(AssetLoader loader, Skeleton3D skeleton, NpcSpec spec, float scale)
     {
-        var group = string.Join("/", spec.Body.Split("/")[..^2]);       // <group>/bodies/<name>
-        var eyes = loader.LoadGlb(Path.Combine(loader.Folder(group), "reference", "eyes", "mesh.glb"));
+        var eyes = loader.LoadGlb(Path.Combine(loader.Folder(GroupOf(spec)), "reference", "eyes", "mesh.glb"));
         AssetLoader.ApplyTextureSet(eyes, loader.Folder(spec.Eyes!));
         foreach (var side in new[] { "LeftEye", "RightEye" })
         {

@@ -1,6 +1,6 @@
 # ADR 0004: Character groups from many sources; community assets by import
 
-Date: 2026-11-28 · Status: accepted
+Date: 2026-11-28 · Status: accepted; partly superseded by ADR 0006 (group skeleton and animations)
 
 ## Context
 

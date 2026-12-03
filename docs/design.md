@@ -18,7 +18,7 @@ NPC World is a pack-driven 3D platform for lit interior rooms. It is meant to ho
   - a skin (body texture) and a face texture, chosen separately and blended seamlessly. Eyebrows are painted into the face texture.
   - eyes: an eyeball mesh with an eye texture, turning to look at things
   - all from one group, whose parts are guaranteed to fit together. A group is one character or a family of characters on one base mesh.
-- One body animation library and one facial animation library for every character on the platform, through standard bone names (Godot's humanoid profile) and standard facial blend-shape names (ARKit 52).
+- One body animation library per group, converted onto the group's shared skeleton from sources with standard bone names (Godot's humanoid profile), and one facial animation library for every character on the platform, through standard facial blend-shape names (ARKit 52).
 - Static objects (tables, crates, chests, doors): a mesh and a texture, with physics weights, and sometimes a skeleton, animations and states.
 - Several games on one platform, and deep moddability. The core pack is available to every game. Each game, and any mod, brings its own packs, which can add parts, replace assets or define new groups.
 - Open-licence assets where possible. Assets we build ourselves only where nothing suitable exists.
@@ -233,18 +233,18 @@ start_interior: example_game_main/interiors/tavern
 
 **IDs and replacing assets**
 
-An asset's ID is its path under `packs/` without the extension, such as `core/human/bodies/athletic_male` or `core/static/tables/a_usual_table`. A pack replaces another pack's asset by listing it under `replaces:` in `pack.yaml`. A group's reference can't be replaced.
+An asset's ID is its path under `packs/` without the extension, such as `core/groups/human/bodies/athletic_male` or `core/static/tables/a_usual_table`. A pack replaces another pack's asset by listing it under `replaces:` in `pack.yaml`. A group's reference can't be replaced.
 
 **An NPC**
 
 ```yaml
 # packs/core/npc/john.yaml
-body: core/human/bodies/athletic_male
-head: core/human/heads/john
-skin: core/human/skins/hirsute
-face: core/human/faces/john
-eyes: core/human/eyes/grey_blue
-headgear: [core/human/headgear/hair/short_messy]
+body: core/groups/human/bodies/athletic_male
+head: core/groups/human/heads/john
+skin: core/groups/human/skins/hirsute
+face: core/groups/human/faces/john
+eyes: core/groups/human/eyes/grey_blue
+headgear: [core/groups/human/headgear/hair/short_messy]
 palette: tone_04
 sliders: { weight: 0.3, muscle: 0.7 }
 ```
@@ -289,7 +289,7 @@ Body meshes, skeletons and HKX animations are not imported. Each imported asset 
 
 ## Characters
 
-An NPC's look is up to three parts and three textures, all from one group: a body, a head and headgear, plus a skin, a face and eyes, shaped by sliders and tinted by a skin palette. Each joint between parts is part of the group's contract, and the linter and a fuzz test check it. Animation is not part of any group: it plays through the two animation contracts shared by all groups.
+An NPC's look is up to three parts and three textures, all from one group: a body, a head and headgear, plus a skin, a face and eyes, shaped by sliders and tinted by a skin palette. Each joint between parts is part of the group's contract, and the linter and a fuzz test check it. Body animation belongs to the group: its clips are converted onto the group's skeleton and play on every NPC in it (docs/formats/group_skeleton.md). The standard bone names let one source clip be converted onto every group.
 
 **Body**
 
@@ -350,7 +350,7 @@ Each body carries movement capsules for walking and the per-bone physics weights
 | Bones carry the standard humanoid names, with every required bone present | Linter |
 | The face mesh has the ARKit 52 shape keys; a missing one is a warning | Linter |
 | Body and head seam rings match the group's ring | Linter, then fuzz test over slider vectors |
-| Every platform body clip retargets onto every body without foot sliding or penetration beyond tolerance | Animation tests |
+| Every group body clip plays on every body in the group without foot sliding or penetration beyond tolerance | Animation tests |
 | Every platform facial clip plays on every face, with no ring displacement in split groups | Expression test |
 | Skins and faces fit the group's UV layouts | Linter |
 | Headgear chains fit the skull volume, and every hair collision role is present across head and body | Linter, then hair motion test |
@@ -424,20 +424,20 @@ Hair uses alpha-tested or alpha-blended cards, lit by the same real-time lights 
 
 ## Animation and physics
 
-Body animations are authored or imported once against the humanoid profile and retargeted to every body at cook time, with runtime foot IK. Facial animations are authored once against the ARKit 52 shapes and play on every face unchanged. Physics covers movement collision, ragdolls and hair, all on a fixed tick so runs can be replayed exactly.
+Body animations are converted once onto each group's skeleton and play on every NPC of the group, with runtime foot IK (ADR 0006). Facial animations are authored once against the ARKit 52 shapes and play on every face unchanged. Physics covers movement collision, ragdolls and hair, all on a fixed tick so runs can be replayed exactly.
 
 **Animation lists**
 
-Core defines two named lists, for the whole platform. Each list is simply the files in `core/animations/body/` and `core/animations/face/`. The body list holds clips such as idle, walk, run, turn, sit and fall. The facial list holds clips such as blink, visemes for speech, and basic expressions. Every body plays every body clip, retargeted or overridden by a clip of its own. Every face plays every facial clip.
+Each group's body list is the files in its `animations/` folder, such as `core/groups/man/animations/`. It holds clips such as idle, walk, run, sit and fall. Every NPC in the group plays every clip, unless its body has an override clip of its own. The facial list is the files in `core/animations/face/`, for the whole platform. It holds clips such as blink, visemes for speech, and basic expressions. Every face plays every facial clip.
 
-**Retargeting**
+**Converting clips onto a group**
 
-- Bone names follow Godot's `SkeletonProfileHumanoid`. A source animation on any humanoid rig, such as Quaternius's, is mapped onto the group through that profile in the cook step.
-- Local rotations copy across by bone name, which the humanoid profile guarantees.
-- Translations (root motion, hip height) scale by the ratio of hip heights between the body and the clip's source skeleton.
+- Bone names follow Godot's `SkeletonProfileHumanoid`. A source animation on any humanoid rig, such as Quaternius's, is renamed through a bone map and converted with `./run animations` (docs/formats/group_skeleton.md).
+- Bone directions, not raw rotations, are copied frame by frame. So a T-pose source plays correctly on an A-pose group.
+- Hip translation scales by the ratio of hip heights between the group's skeleton and the clip's source skeleton.
+- Every body and head in the group is fitted onto the group's skeleton, so the clip needs no further retargeting at runtime.
 - Runtime foot IK plants feet when scaling alone is not enough.
-- The harness measures foot sliding, ground penetration and self-penetration for every clip on every triplet. A failing pair gets a hand-authored override.
-- Godot's retargeting options run in its editor import, and the viewer loads `.glb` files at runtime, so the mapping is applied by the cook step. How well it handles differing proportions is a milestone-two measurement.
+- The harness measures foot sliding, ground penetration and self-penetration for every clip on every group. A failing clip gets a hand-authored override.
 
 **Movement collision**
 
@@ -608,7 +608,7 @@ Work proceeds in eight milestones, each with an exit criterion the harness can c
 
 1. **M0 Harness skeleton.** Simulation core, fixed tick, state dump, pack and game loaders, scenario runner, linter shell, the one-command iteration script. Exit: a scripted scenario runs headless and writes a result folder.
 2. **M1 Live testbed room and collision.** Viewer window with fourth-wall room, free camera and bookmarks, file watcher and hot reload, three mannequins, capsule collision, debug overlays. Exit: all collision scenarios pass, and editing a pack file updates the running room.
-3. **M2 Animation.** Core body animation list, retargeting, foot IK. Exit: foot sliding and penetration below thresholds on every mannequin.
+3. **M2 Animation.** Group body animation lists, conversion onto group skeletons, foot IK. Exit: foot sliding and penetration below thresholds on every mannequin.
 4. **M3 Assembly.** Heads with ARKit shapes and facial animations, headgear layers, sliders, seam contract, skins and faces, skin blending. Exit: seam fuzz passes, every skin and face pair is below the seam colour threshold, and facial clips play over body clips.
 5. **M4 Hair and ragdoll.** Spring-bone hair with physics weights and textures, ragdolls from per-bone physics weights. Exit: hair motion and ragdoll tests pass on every pair in the reference set.
 6. **M5 Static objects and lighting.** Static objects, variants, tint, objects with states, real-time GI comparison, light budget. Exit: lighting statistics are stable between runs and every variant renders.
@@ -646,7 +646,7 @@ A lighting spike may move earlier if the GI choice affects how the testbed room 
 3. ~~Which language is the simulation core written in?~~ Decided 2026-11-28: C# for core and the engine adapter, using Godot's .NET build. Python for offline tools. Lua is the leading candidate for behavior scripts (question 4).
 4. Which scripting language do behaviors, routines and quests use: Lua, a purpose-built language, or YAML step lists?
 5. Which cooked format? Proposed: glTF binary with physics and points in glTF extras and named empties, PNG textures, and YAML only where files can't express a fact.
-6. ~~Are body animations retargeted by default with per-triplet overrides, or authored separately for each triplet?~~ Resolved (ADR 0005): retargeted by default through the humanoid profile, with per-body overrides.
+6. ~~Are body animations retargeted by default with per-triplet overrides, or authored separately for each triplet?~~ Resolved (ADR 0005, revised by ADR 0006): converted once onto each group's skeleton through the humanoid profile, with per-body overrides.
 7. What are the target hardware and the frame budget for the testbed room?
 8. Which engine and exact version? Pinned to Godot 4.7.2 (.NET) for now in versions.yaml (ADR 0001). Revisit when 4.8 is stable.
 9. ~~Are facial expressions driven by bones, blend shapes, or both?~~ Resolved (ADR 0005): the ARKit 52 blend shapes, plus the jaw and eye bones.

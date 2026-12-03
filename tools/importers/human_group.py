@@ -5,7 +5,7 @@
   ./run human_group body SOURCE --bonemap B --name NAME  recover SOURCE's body, fitted to the contract
   ./run human_group check NAME                           check heads/NAME and bodies/NAME against it
 
-GROUP defaults to packs/core/woman (the other group: packs/core/man). Agents: docs/agents/recover_head.md.
+GROUP defaults to packs/core/groups/woman (the other group: packs/core/groups/man). Agents: docs/agents/recover_head.md.
 
 The contract is a short tube around the neck, in the Neck bone's frame: RINGS rings of ANGLES
 points each, SPACING apart, the middle ring being the seam. A head is the source above the seam;
@@ -29,12 +29,13 @@ import yaml
 from PIL import Image, ImageDraw
 from scipy.ndimage import binary_dilation
 
+import rig as rigmod
 import wrap as wrapmod
 from character import Character, Part, components, load_character, submesh, weld, write_glb, FORWARD
 from gltfio import Gltf, GlbWriter
 
 Image.MAX_IMAGE_PIXELS = None
-GROUP = Path("packs/core/woman")
+GROUP = Path("packs/core/groups/woman")
 ANGLES = 32                  # points per ring
 RINGS = 5                    # rings in the contract; the middle one is the seam
 SPACING = 0.005              # metres between rings
@@ -262,25 +263,42 @@ def place_neck_unrigged(c, k, facing_deg=0.0, scale=None, head_only=False, pitch
             + (f", {pitch:+.0f} from --pitch)" if pitch else ")"))
 
 
-def add_hips(c):
-    """An unrigged body's skeleton: a Hips bone at the pelvis as the root, Neck and Head below
-    it. Only enough for the engine to put a head on the body; it does not animate. Returns a
-    description for the log."""
-    v = c.verts
-    floor, top = v[:, 1].min(), v[:, 1].max()
-    neck = c.rest[c.bone("Neck")]
-    y = floor + 0.53 * (top - floor)                        # about where the hip joints are
-    s = v[(np.abs(v[:, 1] - y) < 0.02) & (np.abs(v[:, 0] - neck[0, 3]) < 0.15)]
-    p = np.array([np.median(s[:, 0]), y, np.median(s[:, 2])])
-    up = neck[:3, 3] - p
-    hips = np.eye(4)
-    hips[:3, :3] = upright(up / np.linalg.norm(up), neck[:3, 2])
-    hips[:3, 3] = p
-    c.names = ["Hips"] + list(c.names)
-    c.parents = np.r_[-1, np.where(c.parents < 0, 0, c.parents + 1)]
-    c.rest = np.concatenate([hips[None], c.rest])
-    c.joints = c.joints + 1
-    return f"no rig: built Hips -> Neck -> Head (Hips {p[1]:.2f} m up); the body does not animate yet"
+# ---- the group's skeleton ----------------------------------------------------------------------
+
+SKELETON = "skeleton/mesh.glb"
+REQUIRED = ["Hips", "Spine", "Chest", "Neck", "Head"] + [f"{s}{b}" for s in ("Left", "Right") for b in (
+    "UpperArm", "LowerArm", "Hand", "UpperLeg", "LowerLeg", "Foot")]
+
+
+def load_group_skeleton(group):
+    """The group's skeleton, with the reference body it is weighted on (docs/formats/group_skeleton.md)."""
+    path = Path(group) / SKELETON
+    if not path.exists():
+        raise SystemExit(f"{path}: no group skeleton; run `human_group contract` first")
+    return load_character(path, "standard")
+
+
+def save_group_skeleton(c, group):
+    missing = [b for b in REQUIRED if c.bone(b) is None]
+    if missing:
+        raise SystemExit(f"the contract's source lacks the humanoid bones {missing}: it cannot give the group a skeleton")
+    out = Path(group) / SKELETON
+    write_glb(out, c, name="reference body", extras={"skeleton_of": str(group)})
+    return out
+
+
+def head_skeleton(c, ref):
+    """A head takes the group's bones. Neck and Head sit relative to its seam as in the group's
+    skeleton; face bones the head has (Jaw, eyes, lids) stay where its face has them; the rest of
+    the group's bones are placed as in the group's skeleton, relative to the Neck."""
+    rel = c.rest[c.bone("Neck")] @ np.linalg.inv(ref.rest[ref.bone("Neck")])
+    rest = np.array([rel @ m for m in ref.rest])
+    for i, name in enumerate(ref.names):
+        if name not in ("Neck", "Head") and c.bone(name) is not None:
+            rest[i] = c.rest[c.bone(name)]
+    dense = rigmod.dense_weights(rigmod.group_bone(c, ref)[c.joints], c.weights, len(ref.names))
+    c.joints, c.weights = rigmod.top4(dense)
+    c.names, c.parents, c.rest = list(ref.names), ref.parents.copy(), rest
 
 
 def seam_frame(c):
@@ -556,6 +574,7 @@ def cmd_contract(args):
     k = Contract(pts, RINGS // 2, args.eyes_to_seam, float((seam_world - narrow) @ neck_y),
                  float(c.verts[:, 1].max() - narrow_y), centre, tilt)
     out = k.save(args.group)
+    skel = save_group_skeleton(c, args.group)
     r = np.linalg.norm((pts[RINGS // 2] - centre)[:, [0, 2]], axis=1)
     print(f"Neck contract from {args.source}")
     print(f"  seam {args.eyes_to_seam * 100:.1f} cm below the eyes, following the jaw (rising {JAW_LIFT_SIDE * 100:.1f} cm to under the ears, "
@@ -568,6 +587,9 @@ def cmd_contract(args):
           f"{k.head_above_narrowest * 100:.1f} cm above that; the neck leans {tilt:.1f} degrees forward")
     print(f"  wrote {out}")
     write_provenance(out.parent, provenance(args.source), "measured from the source's neck surface in its Neck bone frame")
+    print(f"  group skeleton: {len(c.names)} bones, with the source's body and weights; wrote {skel}")
+    write_provenance(skel.parent, provenance(args.source), "the source's skeleton (standard names, canonical rests) "
+                     "and its body with skin weights, untextured: the group's skeleton and weights")
 
 
 # ---- cutting -----------------------------------------------------------------------------------
@@ -881,16 +903,25 @@ def piece(args, side):
     print(f"Recovering the {what} of {args.source}")
     seam_h = float(k.heights[k.seam])
     rigged = args.bonemap is not None
+    ref = load_group_skeleton(group)
     if rigged:
         moved_neck = place_neck(c, seam_h, k.eyes_to_seam)
         print(f"  seam {k.eyes_to_seam * 100:.1f} cm below the eyes; Neck bone moved {moved_neck * 100:+.1f} cm along "
               f"the neck to put it {seam_h * 100:.1f} cm above Neck, as in the contract")
     else:
         print(f"  unrigged: {place_neck_unrigged(c, k, args.facing, args.scale, args.head_only, args.pitch)}")
-        if side < 0:
-            if args.head_only:
-                raise SystemExit("a body cannot come from a head-only source")
-            print(f"  {add_hips(c)}")
+        if side < 0 and args.head_only:
+            raise SystemExit("a body cannot come from a head-only source")
+    if side < 0:                        # every body takes the group's skeleton, in its rest pose
+        if rigged:
+            c, moved = rigmod.conform(c, ref)
+            print(f"  put on the group's skeleton: joints moved up to {moved * 100:.1f} cm")
+        else:
+            print("  no rig: the group's reference body is fitted onto it for the skeleton and weights")
+            c = rigmod.rig(c, ref, log=lambda s: print(s))
+            rigged = True
+    else:
+        head_skeleton(c, ref)
     local = to_neck(c, c.verts)
     if side > 0:                                            # only the head and neck matter
         c, used = submesh(c, (local[c.faces][:, :, 1] > seam_h - 0.06).any(1))
@@ -960,13 +991,9 @@ def piece(args, side):
     seam_mask[band_v[:cols]] = True
     report_seam(local, seam_mask, k)
 
-    if not rigged:      # a head turns on Head above the neck; a body hangs on Hips below it
-        if side > 0:
-            far, near = c.bone("Head"), c.bone("Neck")
-            t = 1 - smoothstep((local[:, 1] - seam_h - 0.02) / 0.04)
-        else:
-            far, near = c.bone("Hips"), c.bone("Neck")
-            t = smoothstep((local[:, 1] - seam_h + 0.06) / 0.04)
+    if not rigged:      # an unrigged head turns on Head above the neck
+        far, near = c.bone("Head"), c.bone("Neck")
+        t = 1 - smoothstep((local[:, 1] - seam_h - 0.02) / 0.04)
         c.joints = np.tile([near, far, 0, 0], (len(local), 1))
         c.weights = np.c_[t, 1 - t, np.zeros((len(local), 2))]
     c.joints[seam_mask] = [c.bone("Neck"), 0, 0, 0]

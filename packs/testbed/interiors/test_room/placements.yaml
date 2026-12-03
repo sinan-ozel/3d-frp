@@ -1,20 +1,20 @@
 # Format: docs/formats/placements.md
 # What stands where. Positions in metres, facing in degrees around the vertical axis.
 table:
-  object: testbed/static/tables/test_table
+  object: core/static/tables/test_table
   at: [0.0, 0.0, 0.0]
   facing: 0
 
 lamp1:
-  object: testbed/static/lamps/ceiling_lamp
+  object: core/static/lamps/ceiling_lamp
   at: [-0.9, 3.0, 2.0]        # hangs in front of the NPC row, lighting their faces
 
 lamp2:
-  object: testbed/static/lamps/ceiling_lamp
+  object: core/static/lamps/ceiling_lamp
   at: [0.9, 3.0, 2.0]        # hangs in front of the NPC row, lighting their faces
 
 ball:
-  object: testbed/static/toys/bouncy_ball
+  object: core/static/toys/bouncy_ball
   at: [1.4, 2.2, 0.9]         # in midair beside the table; falls when the room loads
 
 # Seam test: five heads on carla's body, in a row at the front of the room, facing the viewer.
@@ -42,11 +42,11 @@ tripo_on_carla:
 # Seam test, man group: five heads on the ecorche body, in a row behind the table.
 # In the viewer, keys 6 to 9 and 0 look at each one.
 lamp3:
-  object: testbed/static/lamps/ceiling_lamp
+  object: core/static/lamps/ceiling_lamp
   at: [-1.0, 3.0, -0.2]       # hangs in front of the back row
 
 lamp4:
-  object: testbed/static/lamps/ceiling_lamp
+  object: core/static/lamps/ceiling_lamp
   at: [1.0, 3.0, -0.2]
 
 eric_on_ecorche:

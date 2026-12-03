@@ -17,12 +17,12 @@ The testbed room, `packs/testbed/interiors/test_room/placements.yaml`:
 
 ```yaml
 table:
-  object: testbed/static/tables/test_table
+  object: core/static/tables/test_table
   at: [0.0, 0.0, 0.0]
   facing: 0
 
 lamp:
-  object: testbed/static/lamps/ceiling_lamp
+  object: core/static/lamps/ceiling_lamp
   at: [0.0, 3.0, 0.0]        # hangs from the ceiling above the table
 ```
 
@@ -49,7 +49,7 @@ The file is a map. Each key is an **instance name**, and its value describes one
 
 | Field | Required | Type | Default | Meaning |
 | --- | --- | --- | --- | --- |
-| `object` | one of `object`, `npc` | ID | | The static object to place: its path under `packs/` without extension, such as `testbed/static/tables/test_table`. Its folder must contain `mesh.glb`. |
+| `object` | one of `object`, `npc` | ID | | The static object to place: its path under `packs/` without extension, such as `core/static/tables/test_table`. Its folder must contain `mesh.glb`. |
 | `npc` | one of `object`, `npc` | ID | | The NPC to place: an NPC file's ID, such as `core/npc/john` for `packs/core/npc/john.yaml`. The character's feet are at `at`, and `facing: 0` faces +Z. `tint` and `variant` do not apply. |
 | `at` | no | 3 numbers | `[0, 0, 0]` | Position in metres: `[x, y, z]`, see Coordinates. |
 | `facing` | no | number | `0` | Rotation in degrees around the vertical axis. Positive turns counter-clockwise, seen from above. |

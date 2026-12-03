@@ -1,10 +1,10 @@
 """Generate the testbed pack's procedural assets.
 
-Writes, under packs/testbed/:
-  interiors/test_room/mesh.glb        5 x 4 m room, 3 m ceiling
-  static/tables/test_table/            mesh.glb + texture.png
-  static/lamps/ceiling_lamp/           mesh.glb (with point light) + texture.png
-  static/toys/bouncy_ball/             mesh.glb (with mass) + texture.png
+Writes, under packs/:
+  testbed/interiors/test_room/mesh.glb      5 x 4 m room, 3 m ceiling
+  core/static/tables/test_table/       mesh.glb + texture.png
+  core/static/lamps/ceiling_lamp/      mesh.glb (with point light) + texture.png
+  core/static/toys/bouncy_ball/        mesh.glb (with mass) + texture.png
 
 Geometry is exact and documented here, so tests can assert against it.
 Run through Docker: ./run testbed_assets
@@ -19,7 +19,9 @@ from PIL import Image
 from glb import Glb
 from shapes import box, cylinder, frustum, merge, sphere
 
-ROOT = Path(sys.argv[1] if len(sys.argv) > 1 else ".") / "packs" / "testbed"
+PACKS = Path(sys.argv[1] if len(sys.argv) > 1 else ".") / "packs"
+ROOT = PACKS / "testbed"
+STATIC = PACKS / "core" / "static"
 
 # Room interior: x in [-2.5, 2.5], z in [-2.0, 2.0], y in [0, 3.0]
 ROOM_X, ROOM_Z, ROOM_H, WALL = 5.0, 4.0, 3.0, 0.1
@@ -183,9 +185,9 @@ def write(path, text):
 
 def main():
     room = ROOT / "interiors" / "test_room"
-    tbl = ROOT / "static" / "tables" / "test_table"
-    lamp = ROOT / "static" / "lamps" / "ceiling_lamp"
-    ball = ROOT / "static" / "toys" / "bouncy_ball"
+    tbl = STATIC / "tables" / "test_table"
+    lamp = STATIC / "lamps" / "ceiling_lamp"
+    ball = STATIC / "toys" / "bouncy_ball"
     for d in (room, tbl, lamp, ball):
         d.mkdir(parents=True, exist_ok=True)
         write(d / "provenance.yaml", PROVENANCE)
@@ -193,9 +195,9 @@ def main():
     table(tbl)
     ceiling_lamp(lamp)
     bouncy_ball(ball)
-    for f in sorted(ROOT.rglob("*")):
+    for f in sorted([*ROOT.rglob("*"), *STATIC.rglob("*")]):
         if f.is_file():
-            print(f"{f.stat().st_size:>9}  {f.relative_to(ROOT.parent.parent)}")
+            print(f"{f.stat().st_size:>9}  {f.relative_to(PACKS.parent)}")
 
 
 if __name__ == "__main__":

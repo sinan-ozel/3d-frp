@@ -51,7 +51,7 @@ Heads and bodies do not cross between `woman` and `man`.
 
 | Name | Head | Body | Source |
 | --- | --- | --- | --- |
-| `ecorche` | | yes | VeryCrunchyTaco, Ecorche - Body (unrigged, painted). The tool builds a Hips, Neck and Head skeleton for it: enough to carry a head, not to animate. Its shorts are a flat colour, kept as a tile in the skin texture. |
+| `ecorche` | | yes | VeryCrunchyTaco, Ecorche - Body (unrigged, painted). The tool fits Eric's weighted body onto it for the group's skeleton and weights, so it animates. Its shorts are a flat colour, kept as a tile in the skin texture. |
 | `eric` | yes | | Renderpeople, Eric Rigged 001. Also the source of the neck contract. |
 | `trekker` | yes | | restore50, Casual Trekker (unrigged scan) |
 | `black_tee` | yes | | restore50, Casual Portrait Of A Man In A Black T-Shirt (unrigged scan) |
@@ -61,7 +61,7 @@ Heads and bodies do not cross between `woman` and `man`.
 ### Rebuild
 
 ```bash
-G="--group packs/core/man"
+G="--group packs/core/groups/man"
 ./run human_group contract downloaded/eric_rigged_001_-_rigged_3d_business_man/scene.gltf --bonemap renderpeople --eyes-to-seam 0.13 $G
 ./run human_group body downloaded/ecorche_-_body/scene.gltf --name ecorche $G
 ./run human_group head downloaded/eric_rigged_001_-_rigged_3d_business_man/scene.gltf --bonemap renderpeople --name eric $G
@@ -71,9 +71,31 @@ G="--group packs/core/man"
 ./run human_group head downloaded/casual_portrait_in_a_white_t-shirt/scene.gltf --name white_tee $G
 ```
 
+## Skeleton and animations
+
+Each group has one skeleton, one set of skin weights and one set of animations, shared by every
+NPC in it (docs/formats/group_skeleton.md). `skeleton/mesh.glb` is the contract source's skeleton
+and weighted body: Carla's for `woman`, Eric's for `man`. `contract` writes it, and `body` and
+`head` fit every piece onto it, so rebuild the contract first.
+
+`animations/` holds 84 clips per group, converted from Quaternius's Universal Animation Library 1
+and 2 (CC0). Rebuild them after the heads and bodies (downloaded from
+[quaternius.com](https://quaternius.com/packs/universalanimationlibrary.html), Standard version):
+
+```bash
+for g in woman man; do
+  for f in "downloaded/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb" \
+           "downloaded/Universal Animation Library 2[Standard]/Unreal-Godot/UAL2_Standard.glb"; do
+    ./run animations "$f" --bonemap quaternius --group packs/core/$g
+  done
+done
+```
+
+An NPC plays `idle_loop` unless its file names another clip with `animation:`.
+
 ## Credits
 
-All character assets are CC-BY 4.0. Each folder's `provenance.yaml` records the source and the
+All character assets are CC-BY 4.0; the animations are CC0 (Universal Animation Library 1 and 2 by Quaternius, credited with thanks though not required). Each folder's `provenance.yaml` records the source and the
 changes made.
 
 - This work is based on "Carla Rigged 001 - Rigged 3D Business Women" (https://sketchfab.com/3d-models/carla-rigged-001-rigged-3d-business-women-acf520f450d14dd799f98a6fede3edf5) by Renderpeople (https://sketchfab.com/renderpeople) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

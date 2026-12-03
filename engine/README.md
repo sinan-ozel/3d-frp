@@ -2,7 +2,7 @@
 
 The Godot .NET project: the viewer and the engine adapter.
 
-- `adapter/`: loads cooked assets by ID and applies the folder conventions (texture.png by name, `-colonly` collision, glTF lights converted from candela, rigid bodies from `mass`). `Npc.cs` builds an NPC from its file: body, skin texture, and eyeballs attached to the eye bones.
+- `adapter/`: loads cooked assets by ID and applies the folder conventions (texture.png by name, `-colonly` collision, glTF lights converted from candela, rigid bodies from `mass`). `Npc.cs` builds an NPC from its file: body, skin texture, eyeballs attached to the eye bones, and an AnimationPlayer with the group's clips (`<group>/animations/`), playing `idle_loop` or the clip named by `animation:`.
 - `viewer/`: shows one interior through a fourth wall, with an orbit camera and live reload.
 
 ## Run

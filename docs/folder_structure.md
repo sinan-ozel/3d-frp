@@ -144,11 +144,13 @@ packs/core/
 │   ├── failure_reasons.yaml
 │   └── physics_materials.yaml           wood, metal, cloth, stone
 │
-├── animations/                          platform-wide clips: play on every character in every group
-│   ├── body/                            humanoid bone names: idle.glb, walk.glb, sit.glb, ...
-│   └── face/                            ARKit 52 shapes, jaw and eye bones: blink.glb, smile.glb, ...
+├── animations/
+│   └── face/                            platform-wide facial clips, ARKit 52 shapes only: blink.glb, smile.glb, ...
 │
-├── human/                               a group: one or more characters sharing mesh, UVs, skeleton
+├── groups/human/                        a group: one or more characters sharing mesh, UVs, skeleton
+│   ├── skeleton/
+│   │   └── mesh.glb                     the group's skeleton and skin weights, on an untextured body (docs/formats/group_skeleton.md)
+│   ├── animations/                      the group's body clips, converted onto its skeleton: idle_loop.glb, walk_loop.glb, ...
 │   ├── reference/                       the group's contract, by example
 │   │   ├── neck/
 │   │   │   └── mesh.glb                 the neck contract: rings of points every head and body meets
@@ -166,7 +168,7 @@ packs/core/
 │   │   └── athletic_male/
 │   │       ├── mesh.glb
 │   │       ├── provenance.yaml
-│   │       └── animations/              only clips that replace platform clips for this body
+│   │       └── animations/              only clips that replace the group's clips for this body
 │   │
 │   ├── heads/
 │   │   └── john/
@@ -254,20 +256,20 @@ All bones in the group have canonical rest orientations: each bone's Y axis poin
 
 Inside a group, everything fits with everything: any body, any head, any skin, any face, any eyes, one headgear item per layer. Across groups, parts and textures do not transfer.
 
-Animations are not part of a group. The clips in `core/animations/` play on every character, because every group follows two name standards (ADR 0005): Godot's humanoid bone names for body clips and the ARKit 52 blend-shape names for facial clips. A group whose characters are single meshes has no `heads/` folder; the face shapes are on the body mesh.
+Every NPC in a group shares the group's skeleton (`skeleton/mesh.glb`), skin weights and body animations (`animations/`); docs/formats/group_skeleton.md. Clips reach every group by conversion: each group follows Godot's humanoid bone names (ADR 0005), so one source clip converts onto any group. A group whose characters are single meshes has no `heads/` folder; the face shapes are on the body mesh.
 
-A pack that has a `human/` folder **without** a `reference/` folder adds to the existing human group. A pack that has a folder **with** a `reference/` folder defines a new group. Defining a group whose name already exists is an error.
+A pack that has a `groups/human/` folder **without** a `reference/` folder adds to the existing human group. A pack that has a folder **with** a `reference/` folder defines a new group. Defining a group whose name already exists is an error.
 
 **An NPC file**
 
 ```yaml
 # packs/core/npc/john.yaml
-body: core/human/bodies/athletic_male
-head: core/human/heads/john
-skin: core/human/skins/hirsute
-face: core/human/faces/john
-eyes: core/human/eyes/grey_blue
-headgear: [core/human/headgear/hair/short_messy]
+body: core/groups/human/bodies/athletic_male
+head: core/groups/human/heads/john
+skin: core/groups/human/skins/hirsute
+face: core/groups/human/faces/john
+eyes: core/groups/human/eyes/grey_blue
+headgear: [core/groups/human/headgear/hair/short_messy]
 palette: tone_04
 sliders: { weight: 0.3, muscle: 0.7 }
 ```
@@ -286,7 +288,7 @@ sliders: { weight: 0.3, muscle: 0.7 }
 
 The physics mode follows from what is in the mesh. Nobody declares it.
 
-A moving object's root node carries glTF extras: `mass` in kilograms, which makes it a rigid body, plus optional `bounce` (0 dead to 1 perfectly elastic, default 0) and `friction` (default 1). Its `-colonly` children are its collision shapes. On a `-colonly` node, the extra `shape: sphere` or `shape: box` asks for an exact primitive fitted to that mesh's bounds; otherwise the shape is the mesh's convex hull. An object with mass and no `-colonly` child collides with the convex hull of its visible meshes. Example: `packs/testbed/static/toys/bouncy_ball/`. Lighting is the same for every object: real-time, from the glTF lights in the interior and its objects.
+A moving object's root node carries glTF extras: `mass` in kilograms, which makes it a rigid body, plus optional `bounce` (0 dead to 1 perfectly elastic, default 0) and `friction` (default 1). Its `-colonly` children are its collision shapes. On a `-colonly` node, the extra `shape: sphere` or `shape: box` asks for an exact primitive fitted to that mesh's bounds; otherwise the shape is the mesh's convex hull. An object with mass and no `-colonly` child collides with the convex hull of its visible meshes. Example: `packs/core/static/toys/bouncy_ball/`. Lighting is the same for every object: real-time, from the glTF lights in the interior and its objects.
 
 **`states.yaml`**
 
@@ -332,7 +334,7 @@ The full format, with every field, the coordinate system and the error messages,
 
 A mod is a pack. It lives in `mods/`, or in a game's `packs/` folder if it belongs to one game. It can do four things:
 
-- **Add parts to a group.** It adds a `human/` folder with no `reference/` inside. For example, `mods/more_hair/human/headgear/hair/braids/` creates the ID `more_hair/human/headgear/hair/braids`, and any human NPC can wear it.
+- **Add parts to a group.** It adds a `groups/human/` folder with no `reference/` inside. For example, `mods/more_hair/groups/human/headgear/hair/braids/` creates the ID `more_hair/groups/human/headgear/hair/braids`, and any human NPC can wear it.
 - **Add objects, NPCs, interiors or behaviors.** It drops folders into `static/`, `npc/`, `interiors/` and `behaviors/`.
 - **Replace an asset.** It lists the replacement in `pack.yaml`. Every reference to the old ID then resolves to the new one.
 - **Define a new group.** It adds a folder such as `elf/` with its own `reference/`.
@@ -342,7 +344,7 @@ A mod is a pack. It lives in `mods/`, or in a game's `packs/` folder if it belon
 version: 0.1.0
 depends: [core@0.1]
 replaces:
-  core/human/faces/john: hd_faces/human/faces/john
+  core/groups/human/faces/john: hd_faces/groups/human/faces/john
 ```
 
 A pack's ID is its folder name, so `pack.yaml` does not repeat it.
@@ -353,7 +355,7 @@ A pack's ID is its folder name, so `pack.yaml` does not repeat it.
 
 An ID is the asset's path under the pack root, starting with the pack name and without a file extension:
 - `core/static/tables/a_usual_table` is the folder `packs/core/static/tables/a_usual_table/`.
-- `core/human/skins/hirsute` is the file `packs/core/human/skins/hirsute.png`.
+- `core/groups/human/skins/hirsute` is the file `packs/core/groups/human/skins/hirsute.png`.
 - An entry inside a YAML file adds the entry name: `core/platform/physics_materials/wood`.
 
 The loader finds platform packs in `packs/`, standalone mods in `mods/` and game packs in `games/<game>/packs/`. References always use the full ID.

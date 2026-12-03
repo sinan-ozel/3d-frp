@@ -50,7 +50,7 @@ This document lists what NPC World must do. Each requirement has an ID, a priori
 | ID | Requirement | Priority | Milestone | Verified by |
 | --- | --- | --- | --- | --- |
 | PK-01 | Content is organised as packs. A pack's ID is its folder name. Its pack.yaml holds only version, dependencies and replacements. | MUST | M0 | Lint |
-| PK-02 | An asset's ID is its path under the pack root, starting with the pack name and without extension, such as core/human/bodies/athletic\_male. References use full IDs only; a file path or extension in a reference is rejected. | MUST | M0 | Lint |
+| PK-02 | An asset's ID is its path under the pack root, starting with the pack name and without extension, such as core/groups/human/bodies/athletic\_male. References use full IDs only; a file path or extension in a reference is rejected. | MUST | M0 | Lint |
 | PK-03 | Packs load in dependency order. A pack replaces another pack's asset only by listing it under replaces in pack.yaml, unless that asset is marked final. | MUST | M0 | Test |
 | PK-04 | A missing or duplicate ID fails the load with a message naming the pack and the asset. | MUST | M0 | Test |
 | PK-05 | The engine loads only cooked assets, never authoring files. | MUST | M0 | Test |
@@ -65,7 +65,7 @@ This document lists what NPC World must do. Each requirement has an ID, a priori
 | PK-12 | A game loads core first, then its listed packs and mods in order. Group contracts and platform contracts are final. | MUST | M0 | Test |
 | PK-13 | Every asset directory contains a provenance file recording source, author, licence and changes. | MUST | M0 | Lint |
 | PK-14 | A mod is a pack, kept in mods/ or in a game's packs/. It can add parts to a group, replace assets, add NPCs, static objects, rooms and behaviors, or define a new group. | MUST | M6 | Test |
-| PK-15 | A group is one or more characters sharing a mesh topology, UV layout and skeleton, defined by its reference/ folder. The reference body and head are the contract: skeleton, neck ring (in groups that split heads), UV layouts, slider shape keys, physics defaults and the eyeball mesh. Animations are not part of a group. | MUST | M0 | Lint |
+| PK-15 | A group is one or more characters sharing a mesh topology, UV layout and skeleton, defined by its reference/ folder. The reference body and head are the contract: skeleton, neck ring (in groups that split heads), UV layouts, slider shape keys, physics defaults and the eyeball mesh. It also has one skeleton with skin weights (skeleton/), shared by every body and head, and its body animations (animations/), converted onto that skeleton (ADR 0006). | MUST | M0 | Lint |
 | PK-16 | A pack adds parts to a group with a same-named folder that has no reference/ inside. It cannot change the reference. Defining a group whose name already exists is an error. | MUST | M3 | Test |
 | PK-17 | Assets are defined by convention: an asset is a folder of standard file names, YAML holds only facts no file or folder can express, and no YAML file lists the files next to it. Unknown files in an asset folder fail the linter. | MUST | M0 | Lint |
 
@@ -104,9 +104,9 @@ This document lists what NPC World must do. Each requirement has an ID, a priori
 
 | ID | Requirement | Priority | Milestone | Verified by |
 | --- | --- | --- | --- | --- |
-| AN-01 | Core defines the platform body animation list as the files in core/animations/body/. Every body in every group plays every clip, retargeted or overridden. | MUST | M2 | Lint |
-| AN-02 | Core body clips use the humanoid profile's bone names and are retargeted to each body at cook time: local rotations copy by bone name, translations scale by hip-height ratio. | MUST | M2 | Test |
-| AN-03 | A per-triplet override clip may replace any retargeted clip and takes precedence. | MUST | M2 | Lint |
+| AN-01 | A group's body animation list is the files in its animations/ folder, converted onto the group's skeleton. Every NPC in the group plays every clip unchanged (ADR 0006). | MUST | M2 | Lint |
+| AN-02 | Source clips are converted onto each group's skeleton by the humanoid profile's bone names: world bone directions are copied frame by frame, and hip translation scales by the ratio of hip heights (docs/formats/group_skeleton.md). | MUST | M2 | Test |
+| AN-03 | A per-body override clip may replace any group clip and takes precedence. | MUST | M2 | Lint |
 | AN-04 | Runtime foot IK plants feet on the ground. | SHOULD | M2 | Test |
 | AN-05 | Foot sliding stays below 2 cm (proposed) per step cycle for every clip on every testbed triplet. | MUST | M2 | Test |
 | AN-06 | Feet penetrate the ground by less than 1 cm (proposed), and self-penetration stays within tolerance, for every clip on every testbed triplet. | MUST | M2 | Test |
@@ -239,7 +239,7 @@ Eleven open questions affect the requirements above, and every requirement maps 
 
 - The core pack ships one group, human. Other groups, including non-human ones, come from mods with their own contracts.
 - Godot 4.x is the engine, with Jolt for physics and spring bones for hair. Godot 4.4 is believed to be the first release with both; this is unconfirmed.
-- Body animations are retargeted by default with per-triplet overrides.
+- Body animations are converted onto each group's skeleton, with per-body overrides (ADR 0006).
 - A static object's tint is set per placement and stands for the light that reaches it.
 - Behaviors, routines and quests share one scripting language and one runtime, which is a pure library, not part of the engine. Quest content belongs to games.
 - Suitable open-licence bodies, heads and animations exist or can be adapted. This is checked by a sourcing spike in M0 and M1.
@@ -254,7 +254,7 @@ Eleven open questions affect the requirements above, and every requirement maps 
 | 3 | Which language is the simulation core written in? GDScript would tie core to the engine. | PK-03, PH-01, PH-02, TH-01, TH-18 |
 | 4 | Which scripting language do behaviors, routines and quests use? | BH-05 to BH-07, QS-01 to QS-04 |
 | 5 | Which cooked format is used? | PK-05, PK-06, TH-17 |
-| 6 | Resolved (ADR 0005): retargeted by default through the humanoid profile, with per-body overrides. | AN-02, AN-03 |
+| 6 | Resolved (ADR 0005, revised by ADR 0006): converted onto each group's skeleton through the humanoid profile, with per-body overrides. | AN-02, AN-03 |
 | 7 | What are the target hardware and frame budget? | NF-03, NF-04, TH-16 to TH-18 |
 | 8 | Which exact engine version is pinned? | NF-02, PH-01 to PH-12 |
 | 9 | Resolved (ADR 0005): the ARKit 52 blend shapes, plus the jaw and eye bones. | CH-11, CH-20, AN-07, AN-08 |

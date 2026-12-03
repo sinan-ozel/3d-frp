@@ -47,3 +47,16 @@ services:
     build: tools/importers
     entrypoint: [python, /repo/tools/importers/human_group.py]
     network_mode: none
+
+  animations:
+    <<: *tool
+    build: tools/importers
+    entrypoint: [python, /repo/tools/importers/animations.py]
+    network_mode: none
+
+  # NIF (Gamebryo, Skyrim) reader. tools/nif.
+  nif_info:
+    <<: *tool
+    build: tools/nif
+    entrypoint: [python, /repo/tools/nif/nif_info.py]
+    network_mode: none
