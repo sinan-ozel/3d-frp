@@ -1,8 +1,49 @@
 # One service per tool. Start with ./run <service>, never directly on the host.
+x-tool: &tool
+  user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+  volumes:
+    - .:/repo
+
 services:
   testbed_assets:
+    <<: *tool
     build: tools/testbed_assets
-    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
-    volumes:
-      - .:/repo
+    network_mode: none
+
+  # Asset importers (tools/importers). Paths are relative to the repository root.
+  sketchfab:
+    <<: *tool
+    build: tools/importers
+    entrypoint: [python, /repo/tools/importers/sketchfab.py]
+    environment:
+      - SKETCHFAB_API_TOKEN
+
+  uv_transfer:
+    <<: *tool
+    build: tools/importers
+    entrypoint: [python, /repo/tools/importers/uv_transfer.py]
+    network_mode: none
+
+  eye_remap:
+    <<: *tool
+    build: tools/importers
+    entrypoint: [python, /repo/tools/importers/eye_remap.py]
+    network_mode: none
+
+  importers_selftest:
+    <<: *tool
+    build: tools/importers
+    entrypoint: [python, /repo/tools/importers/selftest.py]
+    network_mode: none
+
+  inspect_gltf:
+    <<: *tool
+    build: tools/importers
+    entrypoint: [python, /repo/tools/importers/inspect_gltf.py]
+    network_mode: none
+
+  human_group:
+    <<: *tool
+    build: tools/importers
+    entrypoint: [python, /repo/tools/importers/human_group.py]
     network_mode: none

@@ -1,0 +1,66 @@
+eric.png:
+  source: https://sketchfab.com/3d-models/eric-rigged-001-rigged-3d-business-man-a46bc9f67aaa415bb4f3241eef900e7f
+  title: Eric Rigged 001 - Rigged 3D Business Man
+  author: Renderpeople
+  author_url: https://sketchfab.com/renderpeople
+  licence: CC-BY-4.0
+  licence_url: http://creativecommons.org/licenses/by/4.0/
+  attribution: This work is based on "Eric Rigged 001 - Rigged 3D Business Man" (https://sketchfab.com/3d-models/eric-rigged-001-rigged-3d-business-man-a46bc9f67aaa415bb4f3241eef900e7f)
+    by Renderpeople (https://sketchfab.com/renderpeople) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  fetched: '2026-12-03'
+  changes: cropped from the source texture to the head's UVs, with a strip for the neck band sampled from it
+eric.normal.png:
+  source: https://sketchfab.com/3d-models/eric-rigged-001-rigged-3d-business-man-a46bc9f67aaa415bb4f3241eef900e7f
+  title: Eric Rigged 001 - Rigged 3D Business Man
+  author: Renderpeople
+  author_url: https://sketchfab.com/renderpeople
+  licence: CC-BY-4.0
+  licence_url: http://creativecommons.org/licenses/by/4.0/
+  attribution: This work is based on "Eric Rigged 001 - Rigged 3D Business Man" (https://sketchfab.com/3d-models/eric-rigged-001-rigged-3d-business-man-a46bc9f67aaa415bb4f3241eef900e7f)
+    by Renderpeople (https://sketchfab.com/renderpeople) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  fetched: '2026-12-03'
+  changes: cropped from the source texture to the head's UVs, with a strip for the neck band sampled from it
+trekker.png:
+  source: https://sketchfab.com/3d-models/casual-trekker-dc0371679e0b4d2c92662a0e1ec6600a
+  title: Casual Trekker
+  author: restore50
+  author_url: https://sketchfab.com/restore50
+  licence: CC-BY-4.0
+  licence_url: http://creativecommons.org/licenses/by/4.0/
+  attribution: This work is based on "Casual Trekker" (https://sketchfab.com/3d-models/casual-trekker-dc0371679e0b4d2c92662a0e1ec6600a)
+    by restore50 (https://sketchfab.com/restore50) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  fetched: '2026-12-03'
+  changes: cropped from the source texture to the head's UVs, with a strip for the neck band sampled from it
+black_tee.png:
+  source: https://sketchfab.com/3d-models/casual-portrait-of-a-man-in-a-black-t-shirt-dd550cb5a06a4c4d8c5655a288914030
+  title: Casual Portrait Of A Man In A Black T-Shirt
+  author: restore50
+  author_url: https://sketchfab.com/restore50
+  licence: CC-BY-4.0
+  licence_url: http://creativecommons.org/licenses/by/4.0/
+  attribution: This work is based on "Casual Portrait Of A Man In A Black T-Shirt" (https://sketchfab.com/3d-models/casual-portrait-of-a-man-in-a-black-t-shirt-dd550cb5a06a4c4d8c5655a288914030)
+    by restore50 (https://sketchfab.com/restore50) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  fetched: '2026-12-03'
+  changes: cropped from the source texture to the head's UVs, with a strip for the neck band sampled from it
+bearded_black_tee.png:
+  source: https://sketchfab.com/3d-models/casual-portrait-in-black-t-shirt-d5ca4924d52f43a4b013a9a8a32bcca4
+  title: Casual Portrait In Black T-Shirt
+  author: restore50
+  author_url: https://sketchfab.com/restore50
+  licence: CC-BY-4.0
+  licence_url: http://creativecommons.org/licenses/by/4.0/
+  attribution: This work is based on "Casual Portrait In Black T-Shirt" (https://sketchfab.com/3d-models/casual-portrait-in-black-t-shirt-d5ca4924d52f43a4b013a9a8a32bcca4)
+    by restore50 (https://sketchfab.com/restore50) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  fetched: '2026-12-03'
+  changes: cropped from the source texture to the head's UVs, with a strip for the neck band sampled from it
+white_tee.png:
+  source: https://sketchfab.com/3d-models/casual-portrait-in-a-white-t-shirt-1892c624b9c84cca83e306e60d44b3c6
+  title: Casual Portrait In A White T-Shirt
+  author: restore50
+  author_url: https://sketchfab.com/restore50
+  licence: CC-BY-4.0
+  licence_url: http://creativecommons.org/licenses/by/4.0/
+  attribution: This work is based on "Casual Portrait In A White T-Shirt" (https://sketchfab.com/3d-models/casual-portrait-in-a-white-t-shirt-1892c624b9c84cca83e306e60d44b3c6)
+    by restore50 (https://sketchfab.com/restore50) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  fetched: '2026-12-03'
+  changes: cropped from the source texture to the head's UVs, with a strip for the neck band sampled from it

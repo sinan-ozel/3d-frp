@@ -32,7 +32,7 @@ The file is a map. Each key is an **instance name**, and its value describes one
 
 ```yaml
 <instance name>:
-  object: <static object ID>
+  object: <static object ID>     # or npc: <NPC ID>, never both
   at: [x, y, z]
   facing: <degrees>
   tint: [r, g, b]
@@ -49,7 +49,8 @@ The file is a map. Each key is an **instance name**, and its value describes one
 
 | Field | Required | Type | Default | Meaning |
 | --- | --- | --- | --- | --- |
-| `object` | yes | ID | | The static object to place: its path under `packs/` without extension, such as `testbed/static/tables/test_table`. Its folder must contain `mesh.glb`. |
+| `object` | one of `object`, `npc` | ID | | The static object to place: its path under `packs/` without extension, such as `testbed/static/tables/test_table`. Its folder must contain `mesh.glb`. |
+| `npc` | one of `object`, `npc` | ID | | The NPC to place: an NPC file's ID, such as `core/npc/john` for `packs/core/npc/john.yaml`. The character's feet are at `at`, and `facing: 0` faces +Z. `tint` and `variant` do not apply. |
 | `at` | no | 3 numbers | `[0, 0, 0]` | Position in metres: `[x, y, z]`, see Coordinates. |
 | `facing` | no | number | `0` | Rotation in degrees around the vertical axis. Positive turns counter-clockwise, seen from above. |
 | `tint` | no | 3 numbers | none | Multiplies the object's surface colour: `[1, 1, 1]` changes nothing, `[1.0, 0.9, 0.8]` warms it. Emissive surfaces, such as a lamp's bulb, are not tinted. |
@@ -89,7 +90,7 @@ The viewer reloads the interior whenever this file is saved. If the file is wron
 | --- | --- |
 | Misspelled key | `placements.yaml line 7: Property 'colour' not found ...` |
 | Broken YAML | `placements.yaml line 1: ...` |
-| `object` missing | `placements.yaml: 'table' has no object` |
+| Neither or both of `object` and `npc` | `placements.yaml: 'table' needs exactly one of object or npc` |
 | Object folder or mesh missing | `placements.yaml: 'table': Missing asset file: .../mesh.glb` |
 | `at` without 3 numbers | `placements.yaml: 'table': at needs 3 numbers [x, y, z], got 2` |
 | `tint` without 3 numbers | `placements.yaml: 'table': tint needs 3 numbers [r, g, b], got 4` |
@@ -101,5 +102,5 @@ These are designed but not built. The loader rejects them as unknown keys for no
 
 - `state`: the starting state of an object with a `states.yaml`, such as a chest that starts open.
 - `on`: placing an object on another placement's top surface, such as a mug on the table, without working out its height.
-- NPC placements.
+- NPC behaviour: a placed NPC stands in its rest pose (a T-pose) until animation is built.
 - Mods adding placements to another pack's interior.

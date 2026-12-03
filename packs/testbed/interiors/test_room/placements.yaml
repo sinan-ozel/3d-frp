@@ -7,12 +7,64 @@ table:
 
 lamp1:
   object: testbed/static/lamps/ceiling_lamp
-  at: [-1.0, 3.0, 0.0]        # hangs from the ceiling above the table
+  at: [-0.9, 3.0, 2.0]        # hangs in front of the NPC row, lighting their faces
 
 lamp2:
   object: testbed/static/lamps/ceiling_lamp
-  at: [1.0, 3.0, 0.0]        # hangs from the ceiling above the table
+  at: [0.9, 3.0, 2.0]        # hangs in front of the NPC row, lighting their faces
 
 ball:
   object: testbed/static/toys/bouncy_ball
   at: [1.4, 2.2, 0.9]         # in midair beside the table; falls when the room loads
+
+# Seam test: five heads on carla's body, in a row at the front of the room, facing the viewer.
+# In the viewer, keys 1 to 5 look at each one's neck and face.
+carla:
+  npc: testbed/npc/carla
+  at: [-1.8, 0.0, 1.3]
+
+claudia_on_carla:
+  npc: testbed/npc/claudia_head_carla_body
+  at: [-0.9, 0.0, 1.3]
+
+scarlet_on_carla:
+  npc: testbed/npc/scarlet_head_carla_body
+  at: [0.0, 0.0, 1.3]
+
+polished_on_carla:
+  npc: testbed/npc/polished_head_carla_body
+  at: [0.9, 0.0, 1.3]
+
+tripo_on_carla:
+  npc: testbed/npc/tripo_head_carla_body
+  at: [1.8, 0.0, 1.3]
+
+# Seam test, man group: five heads on the ecorche body, in a row behind the table.
+# In the viewer, keys 6 to 9 and 0 look at each one.
+lamp3:
+  object: testbed/static/lamps/ceiling_lamp
+  at: [-1.0, 3.0, -0.2]       # hangs in front of the back row
+
+lamp4:
+  object: testbed/static/lamps/ceiling_lamp
+  at: [1.0, 3.0, -0.2]
+
+eric_on_ecorche:
+  npc: testbed/npc/eric_head_ecorche_body
+  at: [-1.6, 0.0, -1.1]
+
+trekker_on_ecorche:
+  npc: testbed/npc/trekker_head_ecorche_body
+  at: [-0.8, 0.0, -1.1]
+
+black_tee_on_ecorche:
+  npc: testbed/npc/black_tee_head_ecorche_body
+  at: [0.0, 0.0, -1.1]
+
+bearded_black_tee_on_ecorche:
+  npc: testbed/npc/bearded_black_tee_head_ecorche_body
+  at: [0.8, 0.0, -1.1]
+
+white_tee_on_ecorche:
+  npc: testbed/npc/white_tee_head_ecorche_body
+  at: [1.6, 0.0, -1.1]

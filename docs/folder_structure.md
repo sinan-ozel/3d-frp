@@ -69,7 +69,8 @@ The repository keeps the platform (code and tools), the packs and the games apar
 │   ├── watch/
 │   ├── retarget/
 │   ├── skin_normalise/
-│   ├── import/
+│   ├── importers/               sketchfab, human_group, inspect_gltf, uv_transfer, eye_remap (docs/asset_sources.md)
+│   ├── testbed_assets/          generates the testbed pack's procedural assets
 │   └── iterate/
 │
 ├── npc_service/                 MCP server, final phase; tools generated from behaviors
@@ -149,6 +150,8 @@ packs/core/
 │
 ├── human/                               a group: one or more characters sharing mesh, UVs, skeleton
 │   ├── reference/                       the group's contract, by example
+│   │   ├── neck/
+│   │   │   └── mesh.glb                 the neck contract: rings of points every head and body meets
 │   │   ├── body/
 │   │   │   ├── mesh.glb                 skeleton with humanoid bone names, neck ring, body UVs, slider shape keys,
 │   │   │   │                            default physics weights, sockets, hair volumes
@@ -242,6 +245,12 @@ packs/core/
 ## Groups
 
 A group is one or more characters that share a mesh topology, UV layout and skeleton: a single imported character with its outfits, or a family of characters on one base mesh. A group is defined by its `reference/` folder. The reference body and head **are** the contract. Every body in the group has the reference body's skeleton, UV layout and slider shape keys. In a group that splits heads from bodies, every head and body shares the reference neck ring and every head has the reference head's UV layout. Every head uses the group's eyeball. There is no separate schema to keep in sync.
+
+The eyeball mesh, `reference/eyes/mesh.glb`, holds two meshes named `LeftEye` and `RightEye`, each in its bone's space: the engine attaches each to the bone of the same name. Their UVs cover the eye texture, 0 to 1. Eyes differ in size between people, so a head's mesh carries one glTF extra, `eye_scale`, and the engine scales the eyeballs (meshes, not bones) by it.
+
+**The woman and man groups today** work differently from the above, as a first step. Their heads and bodies come from different scans, each with its own mesh, UVs and texture. What a group's heads and bodies share is its neck contract, `reference/neck/mesh.glb` (docs/formats/neck_contract.md): next to the seam, every head and body has its neck rebuilt as a band that passes through the contract's rings and ends in its exact seam points, so any head joins any body without a gap or a crease. Until heads share one UV layout, a face texture goes only with its own head and a skin only with its own body, and heads keep their own eyeballs; an NPC file then has no `eyes` entry. How the groups are built from downloads is in `packs/core/README.md`; adding a head or body, step by step, is in `docs/agents/recover_head.md`. Each group has its own contract (`woman` measured from Carla's neck, `man` from Eric's); heads and bodies do not mix between them.
+
+All bones in the group have canonical rest orientations: each bone's Y axis points at its main child and Z to the front; the eye bones are world-aligned. Each head and body also has its Neck bone moved along the neck so the seam sits at a fixed distance below the eyes. So the neck's frame means the same thing on every skeleton, which is what lets any head sit on any body.
 
 Inside a group, everything fits with everything: any body, any head, any skin, any face, any eyes, one headgear item per layer. Across groups, parts and textures do not transfer.
 

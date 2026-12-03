@@ -1,8 +1,8 @@
 # NPC World (3d-frp)
 
-A pack-driven 3D platform for games set in lit interior rooms. NPCs are assembled from swappable parts: a body triplet, a head with its own animations, a hair set, and body and face textures. They act through story-like scripted behaviors that an LLM can choose from.
+A pack-driven 3D platform for games set in lit interior rooms. NPCs come from character groups (one character or a family on one base mesh) and share one body and one facial animation library through standard bone and blend-shape names. They act through story-like scripted behaviors that an LLM can choose from.
 
-Status: design phase. No code yet.
+Status: early. A Godot viewer shows the testbed room live, with real-time lighting and physics; asset importers are in `tools/importers/`.
 
 ## Documents
 
@@ -11,6 +11,7 @@ Status: design phase. No code yet.
 - [Folder structure](docs/folder_structure.md): where everything lives.
 - [File formats](docs/formats/): one page per YAML format, starting with [placements.yaml](docs/formats/placements.md).
 - [Architecture decisions](docs/adr/).
+- [Asset sources](docs/asset_sources.md): candidate characters, animations and textures with links, rejected uploads, and how to import each.
 
 ## Host requirements
 

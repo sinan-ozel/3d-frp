@@ -1,0 +1,89 @@
+# core pack
+
+The platform's base pack. For now it holds two groups, `woman` and `man` (docs/folder_structure.md, Groups).
+
+## woman
+
+Heads and bodies are recovered from their sources with their own meshes, UVs and textures. They
+meet at the group's neck contract, `reference/neck/mesh.glb` (docs/formats/neck_contract.md):
+next to the seam, every head and body has its neck rebuilt as a band that passes through the
+contract's rings and ends in its exact seam points, so any head goes on any body. The seam follows the jawline: just under
+the chin at the front, rising under the ears. A face texture belongs to its own head, and a skin to its own body;
+the engine blends their colours across the seam when it loads an NPC. Heads keep their own eyes.
+
+| Name | Head | Body | Source |
+| --- | --- | --- | --- |
+| `carla` | yes | yes | Renderpeople, Carla Rigged 001. Also the source of the neck contract. |
+| `claudia` | yes | | Renderpeople, Claudia Rigged 002 |
+| `scarlet` | yes | | Grauwolf, Scarlet Stride (unrigged scan) |
+| `polished` | yes | | Grauwolf, Polished City Stroll (unrigged scan) |
+| `tripo` | yes | | iRahulRajput, Character head 3d model free (unrigged, made with Tripo) |
+
+Bodies keep the clothes their source was scanned in; the group has no separate outfits yet.
+
+### Rebuild
+
+Download each model's glTF from Sketchfab into `downloaded/<folder>/` (the folder names below are
+Sketchfab's), then:
+
+```bash
+C=downloaded/carla_rigged_001_-_rigged_3d_business_women/scene.gltf
+L=downloaded/claudia_rigged_002_-_3d_rigged_business_women/scene.gltf
+./run human_group contract $C --bonemap renderpeople
+./run human_group body $C --bonemap renderpeople --name carla
+./run human_group head $C --bonemap renderpeople --name carla
+./run human_group head $L --bonemap renderpeople --name claudia
+./run human_group head downloaded/scarlet_stride/scene.gltf --name scarlet
+./run human_group head downloaded/polished_city_stroll/scene.gltf --name polished
+./run human_group head downloaded/character_head_3d_model_free/scene.gltf --name tripo --head-only --facing 90
+./run human_group check carla
+./run human_group check claudia
+```
+
+Rebuilding the contract changes the group's neck: every head and body must be fitted again.
+Adding a head or body step by step: docs/agents/recover_head.md.
+
+## man
+
+Built the same way as `woman`, with its own neck contract measured from Eric's neck, 13 cm
+below the eyes (a man's face is longer: at 12 cm the contract's upper rings touched the chin).
+Heads and bodies do not cross between `woman` and `man`.
+
+| Name | Head | Body | Source |
+| --- | --- | --- | --- |
+| `ecorche` | | yes | VeryCrunchyTaco, Ecorche - Body (unrigged, painted). The tool builds a Hips, Neck and Head skeleton for it: enough to carry a head, not to animate. Its shorts are a flat colour, kept as a tile in the skin texture. |
+| `eric` | yes | | Renderpeople, Eric Rigged 001. Also the source of the neck contract. |
+| `trekker` | yes | | restore50, Casual Trekker (unrigged scan) |
+| `black_tee` | yes | | restore50, Casual Portrait Of A Man In A Black T-Shirt (unrigged scan) |
+| `bearded_black_tee` | yes | | restore50, Casual Portrait In Black T-Shirt (unrigged scan) |
+| `white_tee` | yes | | restore50, Casual Portrait In A White T-Shirt (unrigged scan) |
+
+### Rebuild
+
+```bash
+G="--group packs/core/man"
+./run human_group contract downloaded/eric_rigged_001_-_rigged_3d_business_man/scene.gltf --bonemap renderpeople --eyes-to-seam 0.13 $G
+./run human_group body downloaded/ecorche_-_body/scene.gltf --name ecorche $G
+./run human_group head downloaded/eric_rigged_001_-_rigged_3d_business_man/scene.gltf --bonemap renderpeople --name eric $G
+./run human_group head downloaded/casual_trekker/scene.gltf --name trekker $G
+./run human_group head downloaded/casual_portrait_of_a_man_in_a_black_t-shirt/scene.gltf --name black_tee $G
+./run human_group head downloaded/casual_portrait_in_black_t-shirt/scene.gltf --name bearded_black_tee $G
+./run human_group head downloaded/casual_portrait_in_a_white_t-shirt/scene.gltf --name white_tee $G
+```
+
+## Credits
+
+All character assets are CC-BY 4.0. Each folder's `provenance.yaml` records the source and the
+changes made.
+
+- This work is based on "Carla Rigged 001 - Rigged 3D Business Women" (https://sketchfab.com/3d-models/carla-rigged-001-rigged-3d-business-women-acf520f450d14dd799f98a6fede3edf5) by Renderpeople (https://sketchfab.com/renderpeople) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+- This work is based on "Claudia Rigged 002 - 3D Rigged Business Women" (https://sketchfab.com/3d-models/claudia-rigged-002-3d-rigged-business-women-c659bd0accab47c6bbe390cf822a2b92) by Renderpeople (https://sketchfab.com/renderpeople) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+- This work is based on "Scarlet Stride" (https://sketchfab.com/3d-models/scarlet-stride-12bec63086774c23943d85905f95c60a) by Grauwolf (https://sketchfab.com/Grauwolf) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+- This work is based on "Polished City Stroll" (https://sketchfab.com/3d-models/polished-city-stroll-36a8adae1bff49aeb3c25a7aa1af5f49) by Grauwolf (https://sketchfab.com/Grauwolf) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+- This work is based on "Character head 3d model free" (https://sketchfab.com/3d-models/character-head-3d-model-free-1d0ea8f5c0fe49fd85ed61855afee552) by iRahulRajput (https://sketchfab.com/rt699448) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+- This work is based on "Ecorche - Body" (https://sketchfab.com/3d-models/ecorche-body-c1e6dec953b64c66bde06d90f7664428) by VeryCrunchyTaco (https://sketchfab.com/VeryCrunchyTaco) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+- This work is based on "Eric Rigged 001 - Rigged 3D Business Man" (https://sketchfab.com/3d-models/eric-rigged-001-rigged-3d-business-man-a46bc9f67aaa415bb4f3241eef900e7f) by Renderpeople (https://sketchfab.com/renderpeople) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+- This work is based on "Casual Trekker" (https://sketchfab.com/3d-models/casual-trekker-dc0371679e0b4d2c92662a0e1ec6600a) by restore50 (https://sketchfab.com/restore50) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+- This work is based on "Casual Portrait Of A Man In A Black T-Shirt" (https://sketchfab.com/3d-models/casual-portrait-of-a-man-in-a-black-t-shirt-dd550cb5a06a4c4d8c5655a288914030) by restore50 (https://sketchfab.com/restore50) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+- This work is based on "Casual Portrait In Black T-Shirt" (https://sketchfab.com/3d-models/casual-portrait-in-black-t-shirt-d5ca4924d52f43a4b013a9a8a32bcca4) by restore50 (https://sketchfab.com/restore50) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+- This work is based on "Casual Portrait In A White T-Shirt" (https://sketchfab.com/3d-models/casual-portrait-in-a-white-t-shirt-1892c624b9c84cca83e306e60d44b3c6) by restore50 (https://sketchfab.com/restore50) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

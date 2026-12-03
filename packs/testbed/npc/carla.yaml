@@ -1,0 +1,5 @@
+# Seam test: carla's head on her own body.
+body: core/woman/bodies/carla
+head: core/woman/heads/carla
+skin: core/woman/skins/carla
+face: core/woman/faces/carla

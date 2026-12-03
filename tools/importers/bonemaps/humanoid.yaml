@@ -1,0 +1,16 @@
+# Godot SkeletonProfileHumanoid bone names (ADR 0005). required: the body animation contract.
+required: [Hips, Spine, Chest, Neck, Head,
+           LeftShoulder, LeftUpperArm, LeftLowerArm, LeftHand,
+           RightShoulder, RightUpperArm, RightLowerArm, RightHand,
+           LeftUpperLeg, LeftLowerLeg, LeftFoot, RightUpperLeg, RightLowerLeg, RightFoot]
+optional: [Root, UpperChest, Jaw, LeftEye, RightEye, LeftToes, RightToes,
+           LeftThumbMetacarpal, LeftThumbProximal, LeftThumbDistal,
+           LeftIndexProximal, LeftIndexIntermediate, LeftIndexDistal,
+           LeftMiddleProximal, LeftMiddleIntermediate, LeftMiddleDistal,
+           LeftRingProximal, LeftRingIntermediate, LeftRingDistal,
+           LeftLittleProximal, LeftLittleIntermediate, LeftLittleDistal,
+           RightThumbMetacarpal, RightThumbProximal, RightThumbDistal,
+           RightIndexProximal, RightIndexIntermediate, RightIndexDistal,
+           RightMiddleProximal, RightMiddleIntermediate, RightMiddleDistal,
+           RightRingProximal, RightRingIntermediate, RightRingDistal,
+           RightLittleProximal, RightLittleIntermediate, RightLittleDistal]

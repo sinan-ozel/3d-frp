@@ -1,0 +1,3 @@
+# Already standard: names are kept. Used to read back GLBs the importers wrote.
+prefix: ""
+bones: {}

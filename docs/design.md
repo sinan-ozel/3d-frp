@@ -259,7 +259,7 @@ Source files (Blender, NIF, glTF, FBX) live outside the packs. A cook step conve
 
 **Where assets come from**
 
-Open-licence assets come first, and we build our own only to fill gaps. Each candidate is judged on its own for licence terms and quality:
+Open-licence assets come first, and we build our own only to fill gaps. Each candidate is judged on its own for licence terms and quality. The full list, with links, rejected uploads and import steps, is in [asset_sources.md](asset_sources.md):
 
 | Need | Sources |
 | --- | --- |
@@ -281,9 +281,9 @@ The Skyrim modding community has a large inventory of skins, eyes and hair with 
 
 | Asset | Import |
 | --- | --- |
-| Eye textures | Remapped from the source eyeball's UVs to the reference eyeball's |
+| Eye textures | Remapped from the source iris layout to the group's (`./run eye_remap`) |
 | Hair | NIF converted to glTF, fitted to a group's reference head, HDT-SMP or CBPC physics translated to spring-bone physics weights |
-| Skin and face textures | Re-baked from the source body's UV layout onto a group's by projecting between the two meshes. Colour and normals carry over; tint masks do not. |
+| Skin and face textures | Re-baked from the source body's UV layout onto a group's by projecting between the two meshes (`./run uv_transfer`). Colour and normals carry over; tint masks do not. |
 
 Body meshes, skeletons and HKX animations are not imported. Each imported asset keeps its source, author and licence in `provenance.yaml`. That record decides where it goes: a committed pack of its own if the licence allows redistribution, otherwise `packs/local/`, which git ignores.
 
@@ -330,6 +330,8 @@ This applies only to groups that split heads from bodies. Every body and head in
 - Facial expressions have zero displacement on the ring.
 
 This turns geometric seam correctness into an exact check, not a judgement call. Texture continuity is covered under Rendering.
+
+The woman and man groups meet this with a neck contract each (docs/formats/neck_contract.md): a few rings of points around the neck either side of the seam. Heads and bodies end in the contract's exact seam points, weighted fully to Neck and with its normals, and pass through its rings on their side, so the surface keeps its slope across the seam. Their UVs are their own, not shared.
 
 **Skins and faces**
 
@@ -411,6 +413,8 @@ Because skins and faces are chosen independently, any skin must meet any face in
 1. **Neutral authoring and palette.** Every skin texture is normalised at cook time to the group's reference tone in Lab space, so all skins and faces agree before tinting. The NPC's skin palette then sets the final tone, applied in linear colour space. Freckles, scars and make-up survive normalisation because only the base tone statistics are matched.
 2. **Seam-band data.** Each texture carries the colour, normal and roughness statistics of its seam band, a narrow strip next to the neck ring.
 3. **Runtime seam blend.** A shader blends albedo, normal and roughness over a short band on each side of the seam, driven by a blend-mask vertex attribute that is 0 away from the ring and 1 at it. Normals are blended and renormalised.
+
+Built so far, in `engine/adapter/Npc.cs`: a simpler form of step 3. When an NPC is assembled, the face texture's and the skin texture's colours next to the seam are read from the textures, at the vertices 0.5 to 2 cm from the seam on each side, as a median per sector, around the neck in 24 sectors. The seam is found from each piece's glTF extras (seam_tilt, seam_height; docs/formats/neck_contract.md). The body's vertices within 6 cm below the seam are tinted, with vertex colours, so the skin's ring colour becomes the face's. Colour only; normals and roughness are not blended yet, and there is no palette or normalisation (step 1). Hands and other visible skin away from the neck keep the skin texture's own tone.
 
 Acceptance is a number. The colour difference (CIEDE2000) between samples on opposite sides of the seam, under neutral light, must stay below a threshold. The proposed starting value is 2.0 and will be tuned in the testbed. The harness measures every skin against every face in the testbed, and new textures against reference ones, so the algorithm can be replaced freely.
 

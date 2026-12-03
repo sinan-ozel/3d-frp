@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using Godot;
 using NpcWorld.Adapter;
@@ -11,12 +12,19 @@ namespace NpcWorld.Viewer;
 /// <summary>
 /// The viewer: one interior seen through a fourth wall, with an orbit camera and live reload.
 ///
-/// Mouse: left-drag orbits, right- or middle-drag pans, wheel zooms. R resets the camera.
+/// Mouse: left- or right-drag turns the camera around what it looks at, middle-drag pans, wheel
+/// zooms. Arrow keys turn it too. R resets the camera. C toggles clay view (NPCs untextured).
+/// Keys 1 to 9 and 0 (10) look at that NPC's neck and face, from the front (numbered as printed
+/// on load); with Shift, NPC 11 to 20.
 /// User arguments (after "--"):
 ///   --interior=testbed/interiors/test_room
 ///   --screenshot=path.png   render, save and quit
 ///   --frames=N              frames to wait before the screenshot (default 60)
 ///   --yaw=deg --pitch=deg --distance=m   starting camera
+///   --target=x,y,z          point the camera looks at (default 0,1.2,0)
+///   --focus=N               look at NPC N's neck and face, as key N does; --yaw is then relative
+///                           to the NPC's front (0 front, 90 its left side, 180 back)
+///   --clay                  start in clay view
 ///   --trace                 print rigid body positions 10 times a second
 /// </summary>
 public partial class Viewer : Node3D
@@ -50,6 +58,7 @@ public partial class Viewer : Node3D
         if (_args.TryGetValue("yaw", out var y)) _yaw = Mathf.DegToRad(float.Parse(y));
         if (_args.TryGetValue("pitch", out var p)) _pitch = Mathf.DegToRad(float.Parse(p));
         if (_args.TryGetValue("distance", out var d)) _distance = float.Parse(d);
+        if (_args.TryGetValue("target", out var t)) { var xyz = Array.ConvertAll(t.Split(","), float.Parse); _target = new Vector3(xyz[0], xyz[1], xyz[2]); }
         _screenshot = _args.GetValueOrDefault("screenshot");
         _framesLeft = int.Parse(_args.GetValueOrDefault("frames", "60"));
 
@@ -58,7 +67,11 @@ public partial class Viewer : Node3D
         AddChild(_camera);
         UpdateCamera();
 
+        _clay = _args.ContainsKey("clay");
         LoadInterior();
+        if (_args.TryGetValue("focus", out var f))
+            Focus(int.Parse(f), _args.ContainsKey("yaw") ? _yaw : 0f,
+                  _args.ContainsKey("distance") ? _distance : 0.45f, _args.ContainsKey("pitch") ? _pitch : 0f);
         if (_screenshot is null)
             WatchPacks();
     }
@@ -92,6 +105,10 @@ public partial class Viewer : Node3D
             AddChild(next.Root);
             GD.Print($"Loaded {_interiorId} in {sw.ElapsedMilliseconds} ms: " +
                      $"{next.PlacementCount} placements, {next.ViewerWalls.Count} viewer walls");
+            var npcs = Npcs();
+            ApplyClay();
+            for (int i = 0; i < npcs.Count; i++)
+                GD.Print($"  NPC {i + 1}: {npcs[i].GetParent().Name} (key {(i >= 10 ? "Shift+" : "")}{(i + 1) % 10})");
             foreach (var n in AssetLoader.Walk(next.Root))
                 if (n is Light3D l)
                     GD.Print($"  light {l.GetPath()}: energy {l.LightEnergy:0.###}, shadows {l.ShadowEnabled}");
@@ -122,6 +139,18 @@ public partial class Viewer : Node3D
         _watcher.EnableRaisingEvents = true;
     }
 
+    /// <summary>The watcher's thread can keep the process alive after Quit; stop it first.</summary>
+    private void StopWatching()
+    {
+        if (_watcher is null)
+            return;
+        _watcher.EnableRaisingEvents = false;
+        _watcher.Dispose();
+        _watcher = null;
+    }
+
+    public override void _ExitTree() => StopWatching();
+
     public override void _Process(double delta)
     {
         // Reload once file events have been quiet for 250 ms, so a multi-file write reloads once.
@@ -141,6 +170,7 @@ public partial class Viewer : Node3D
             GetViewport().GetTexture().GetImage().SavePng(path);
             GD.Print($"Screenshot: {path} (camera at {_camera.GlobalPosition}, looking at {_target})");
             _screenshot = null;
+            StopWatching();
             GetTree().Quit();
         }
     }
@@ -180,25 +210,44 @@ public partial class Viewer : Node3D
         }
     }
 
-    public override void _UnhandledInput(InputEvent e)
+    public override void _Input(InputEvent e)
     {
         if (_screenshot is not null)
             return;                         // a scripted capture must not follow the desktop mouse
         switch (e)
         {
-            case InputEventMouseMotion m when (m.ButtonMask & MouseButtonMask.Left) != 0:
-                _yaw -= m.Relative.X * 0.006f;
-                _pitch = Mathf.Clamp(_pitch + m.Relative.Y * 0.006f, Mathf.DegToRad(-85), Mathf.DegToRad(85));
+            case InputEventMouseMotion m when (m.ButtonMask & (MouseButtonMask.Left | MouseButtonMask.Right)) != 0:
+                Orbit(m.Relative.X * 0.006f, m.Relative.Y * 0.006f);
                 break;
-            case InputEventMouseMotion m when (m.ButtonMask & (MouseButtonMask.Right | MouseButtonMask.Middle)) != 0:
+            case InputEventMouseMotion m when (m.ButtonMask & MouseButtonMask.Middle) != 0:
                 var basis = _camera.GlobalTransform.Basis;
                 _target += (-basis.X * m.Relative.X + basis.Y * m.Relative.Y) * 0.0015f * _distance;
                 break;
+            case InputEventKey { Pressed: true, Keycode: Key.Left }:
+                Orbit(-0.15f, 0);
+                break;
+            case InputEventKey { Pressed: true, Keycode: Key.Right }:
+                Orbit(0.15f, 0);
+                break;
+            case InputEventKey { Pressed: true, Keycode: Key.Up }:
+                Orbit(0, 0.1f);
+                break;
+            case InputEventKey { Pressed: true, Keycode: Key.Down }:
+                Orbit(0, -0.1f);
+                break;
+            case InputEventKey { Pressed: true, Keycode: Key.C }:
+                _clay = !_clay;
+                ApplyClay();
+                return;
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp }:
-                _distance = Mathf.Max(0.3f, _distance * 0.9f);
+                _distance = Mathf.Max(0.1f, _distance * 0.9f);
                 break;
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelDown }:
                 _distance = Mathf.Min(40f, _distance * 1.1f);
+                break;
+            case InputEventKey { Pressed: true, Keycode: >= Key.Key0 and <= Key.Key9 } k:
+                var n = k.Keycode == Key.Key0 ? 10 : (int)(k.Keycode - Key.Key0);
+                Focus(n + (k.ShiftPressed ? 10 : 0), 0f, 0.45f, 0f);
                 break;
             case InputEventKey { Pressed: true, Keycode: Key.R }:
                 _target = new Vector3(0, 1.2f, 0);
@@ -207,6 +256,44 @@ public partial class Viewer : Node3D
             default:
                 return;
         }
+        UpdateCamera();
+    }
+
+    /// <summary>Turn the camera around the point it looks at (radians; + is right and up).</summary>
+    private void Orbit(float right, float up)
+    {
+        _yaw -= right;
+        _pitch = Mathf.Clamp(_pitch + up, Mathf.DegToRad(-85), Mathf.DegToRad(85));
+    }
+
+    private bool _clay;
+    private readonly StandardMaterial3D _clayMaterial = new() { AlbedoColor = new Color(0.62f, 0.6f, 0.58f), Roughness = 0.8f };
+
+    /// <summary>Clay view: NPCs in plain grey, no textures, so only their shape and shading show.</summary>
+    private void ApplyClay()
+    {
+        foreach (var s in Npcs())
+            foreach (var m in AssetLoader.Walk(s).OfType<MeshInstance3D>())
+                m.MaterialOverride = _clay ? _clayMaterial : null;
+    }
+
+    /// <summary>The NPCs in the interior (their skeletons), in placement order.</summary>
+    private List<Skeleton3D> Npcs() =>
+        _interior is null ? new() : AssetLoader.Walk(_interior.Root).OfType<Skeleton3D>().Where(s => s.FindBone("Neck") >= 0).ToList();
+
+    /// <summary>Point the camera at NPC n's neck and face; yaw is relative to the NPC's front.</summary>
+    private void Focus(int n, float yaw, float distance, float pitch)
+    {
+        var npcs = Npcs();
+        if (n < 1 || n > npcs.Count)
+            return;
+        var s = npcs[n - 1];
+        var neck = s.GlobalTransform * s.GetBoneGlobalPose(s.FindBone("Neck")).Origin;
+        var forward = s.GlobalTransform.Basis.Z;
+        _target = neck + new Vector3(0, 0.07f, 0);
+        _yaw = Mathf.Atan2(forward.X, forward.Z) + yaw;
+        _pitch = pitch;
+        _distance = distance;
         UpdateCamera();
     }
 

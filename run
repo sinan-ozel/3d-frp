@@ -12,4 +12,5 @@ if [[ "${1:-}" == "viewer" ]]; then
 fi
 
 export HOST_UID="$(id -u)" HOST_GID="$(id -g)"
-exec docker compose run --rm --build "$@"
+docker compose build --quiet "$1" >/dev/null
+exec docker compose run --rm "$@"

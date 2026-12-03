@@ -1,0 +1,5 @@
+# Seam test (man group): the eric head on the ecorche body.
+body: core/man/bodies/ecorche
+head: core/man/heads/eric
+skin: core/man/skins/ecorche
+face: core/man/faces/eric

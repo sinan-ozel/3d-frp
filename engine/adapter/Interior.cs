@@ -10,7 +10,8 @@ namespace NpcWorld.Adapter;
 /// <summary>One entry in an interior's placements.yaml.</summary>
 public sealed class Placement
 {
-    public string Object { get; set; } = "";
+    public string? Object { get; set; }
+    public string? Npc { get; set; }
     public float[] At { get; set; } = [0, 0, 0];
     public float Facing { get; set; }
     public float[]? Tint { get; set; }
@@ -56,8 +57,8 @@ public sealed class Interior
         }
         foreach (var (name, p) in placements)
         {
-            if (string.IsNullOrWhiteSpace(p.Object))
-                throw new InvalidDataException($"placements.yaml: '{name}' has no object");
+            if (string.IsNullOrWhiteSpace(p.Object) == string.IsNullOrWhiteSpace(p.Npc))
+                throw new InvalidDataException($"placements.yaml: '{name}' needs exactly one of object or npc");
             if (p.At.Length != 3)
                 throw new InvalidDataException($"placements.yaml: '{name}': at needs 3 numbers [x, y, z], got {p.At.Length}");
             if (p.Tint is { Length: not 3 })
@@ -66,7 +67,7 @@ public sealed class Interior
             Node3D obj;
             try
             {
-                obj = loader.LoadStatic(p.Object, p.Variant, tint);
+                obj = p.Npc is not null ? Adapter.Npc.Load(loader, p.Npc) : loader.LoadStatic(p.Object!, p.Variant, tint);
             }
             catch (IOException e)
             {

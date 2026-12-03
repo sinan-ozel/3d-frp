@@ -1,0 +1,42 @@
+# Sketchfab uploads the importer refuses, whatever licence label they carry.
+# Why each is here, with links: docs/asset_sources.md, "Excluded".
+
+# Users whose characters are made with tools that forbid raw redistribution (Daz, Character Creator)
+users:
+  jungle_jim: made with FaceGen, DAZ3D and Character Creator 4, per the model descriptions
+
+# Single models: fan copies of owned characters, or derived from restricted tools
+models:
+  623e3f52b7da4116a4576f38479eaaaf: Connor RK900, Detroit Become Human (fan copy)
+  0161bd8ecbaa44cb9da40ba4f2f80aaf: Gavin Reed, Detroit Become Human (fan copy)
+  c97f266d10b249b98117171442c02723: Zoey, Detroit Become Human (fan copy)
+  b1b4c9ebcf7b4c3aa18a12abce39f783: Kara, Detroit Become Human (fan copy)
+  7a594c808efb412ea9621d9cd3826f1f: Sarah Miller, The Last of Us (fan copy)
+  06a32da82b0441c39950296315307400: Kindred, League of Legends (fan copy)
+  57d431b977c841ef8c117af82f109890: Hornet, Silksong (fan art)
+  6dbe3e3dc6704a36bb3acef80b0bc5e4: Mint Swimsuit, Neverness to Everness (fan copy)
+  d29dd26ffcbc4ef0a1fd326f34ae6d14: Mint, Neverness to Everness (fan copy)
+  0eecbcce8b6e4a44a38a8b1b7adf53a1: Black Bird, Neverness to Everness (fan copy)
+  39f0f37ad5e24127ad4640c2ab791f5f: Dafodil, Neverness to Everness (fan copy)
+  1ada850ff2de4d3d8a317052c2144a88: Esper Zero, Neverness to Everness (fan copy)
+  e604d0b19f2f44c08f58bacad2ed03d8: Hight Quality Realistic Girl Character (tagged cc-character, Character Creator)
+  baba4b0b710745ceabfea9a9aede7f42: Hight Quality Realistic Girl Character (same author and base)
+  d5a36fd5d69640b29bb7e92f72f61608: 5 Piece Platemail - MetaHuman (MetaHuman-based)
+
+# Words in a model's name, tags or description that point to restricted tools or fan copies.
+# A match refuses the import unless --accept-warning is given after checking by hand.
+warning_words:
+  - metahuman
+  - character creator
+  - reallusion
+  - cc3
+  - cc4
+  - cc-character
+  - daz
+  - daz3d
+  - genesis 8
+  - genesis 9
+  - fanart
+  - fan art
+  - ripped
+  - game rip

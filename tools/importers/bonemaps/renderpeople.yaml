@@ -1,0 +1,62 @@
+# Renderpeople rigged scans (as converted by Sketchfab) -> Godot SkeletonProfileHumanoid names.
+# Bones not listed (twist, eyelid, eyebrow, mouth corner bones) are kept as extra bones.
+prefix: ""
+bones:
+  _rootJoint: Armature      # added by Sketchfab's converter above root
+  root: Root
+  hip: Hips
+  spine_01: Spine
+  spine_02: Chest
+  spine_03: UpperChest
+  neck: Neck
+  head: Head
+  head_end: HeadTop         # extra bone: top of the skull, used to size heads
+  jaw: Jaw
+  eye_l: LeftEye
+  eye_r: RightEye
+  shoulder_l: LeftShoulder
+  upperarm_l: LeftUpperArm
+  lowerarm_l: LeftLowerArm
+  hand_l: LeftHand
+  thumb_01_l: LeftThumbMetacarpal
+  thumb_02_l: LeftThumbProximal
+  thumb_03_l: LeftThumbDistal
+  index_01_l: LeftIndexProximal
+  index_02_l: LeftIndexIntermediate
+  index_03_l: LeftIndexDistal
+  middle_01_l: LeftMiddleProximal
+  middle_02_l: LeftMiddleIntermediate
+  middle_03_l: LeftMiddleDistal
+  ring_01_l: LeftRingProximal
+  ring_02_l: LeftRingIntermediate
+  ring_03_l: LeftRingDistal
+  pinky_01_l: LeftLittleProximal
+  pinky_02_l: LeftLittleIntermediate
+  pinky_03_l: LeftLittleDistal
+  shoulder_r: RightShoulder
+  upperarm_r: RightUpperArm
+  lowerarm_r: RightLowerArm
+  hand_r: RightHand
+  thumb_01_r: RightThumbMetacarpal
+  thumb_02_r: RightThumbProximal
+  thumb_03_r: RightThumbDistal
+  index_01_r: RightIndexProximal
+  index_02_r: RightIndexIntermediate
+  index_03_r: RightIndexDistal
+  middle_01_r: RightMiddleProximal
+  middle_02_r: RightMiddleIntermediate
+  middle_03_r: RightMiddleDistal
+  ring_01_r: RightRingProximal
+  ring_02_r: RightRingIntermediate
+  ring_03_r: RightRingDistal
+  pinky_01_r: RightLittleProximal
+  pinky_02_r: RightLittleIntermediate
+  pinky_03_r: RightLittleDistal
+  upperleg_l: LeftUpperLeg
+  lowerleg_l: LeftLowerLeg
+  foot_l: LeftFoot
+  ball_l: LeftToes
+  upperleg_r: RightUpperLeg
+  lowerleg_r: RightLowerLeg
+  foot_r: RightFoot
+  ball_r: RightToes

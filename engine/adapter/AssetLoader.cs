@@ -169,10 +169,26 @@ public sealed class AssetLoader
         var albedo = LoadTexture(folder, albedoFile);
         if (variant is not null && albedo is null)
             throw new FileNotFoundException($"variant '{variant}' needs {Path.Combine(folder, albedoFile)}");
-        var normal = LoadTexture(folder, "normal.png");
-        var roughness = LoadTexture(folder, "roughness.png");
-        var ao = LoadTexture(folder, "ao.png");
+        ApplyMaps(root, albedo, LoadTexture(folder, "normal.png"), LoadTexture(folder, "roughness.png"),
+                  LoadTexture(folder, "ao.png"), tint);
+    }
 
+    /// <summary>
+    /// A single-file texture asset, such as a skin, face or eye texture: ID path + ".png", with
+    /// optional companions ".normal.png", ".roughness.png" and ".ao.png" beside it.
+    /// </summary>
+    public static void ApplyTextureSet(Node3D root, string basePath, Color? tint = null)
+    {
+        var dir = Path.GetDirectoryName(basePath)!;
+        var name = Path.GetFileName(basePath);
+        var albedo = LoadTexture(dir, name + ".png")
+                     ?? throw new FileNotFoundException($"Missing texture: {basePath}.png");
+        ApplyMaps(root, albedo, LoadTexture(dir, name + ".normal.png"), LoadTexture(dir, name + ".roughness.png"),
+                  LoadTexture(dir, name + ".ao.png"), tint);
+    }
+
+    private static void ApplyMaps(Node3D root, Texture2D? albedo, Texture2D? normal, Texture2D? roughness, Texture2D? ao, Color? tint)
+    {
         foreach (var node in Walk(root))
         {
             if (node is not MeshInstance3D mi || mi.Mesh is null)

@@ -38,3 +38,5 @@ __pycache__/
 
 # Local agent settings
 .claude/settings.local.json
+
+downloaded/

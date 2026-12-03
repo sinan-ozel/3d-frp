@@ -1,0 +1,276 @@
+using System.IO;
+using System.Linq;
+using Godot;
+using YamlDotNet.Serialization;
+using YamlDotNet.Serialization.NamingConventions;
+
+namespace NpcWorld.Adapter;
+
+/// <summary>An NPC file, npc/&lt;name&gt;.yaml: which parts and textures make up the character.</summary>
+public sealed class NpcSpec
+{
+    public string Body { get; set; } = "";
+    public string? Head { get; set; }
+    public string? Skin { get; set; }
+    public string? Face { get; set; }
+    public string? Eyes { get; set; }
+}
+
+/// <summary>
+/// Builds an NPC from its parts (docs/folder_structure.md, Groups; docs/design.md, Seam contract).
+///
+/// The body brings the skeleton. The head is skinned to the bones from Neck up; those bones take
+/// their rest poses from the head, so the head keeps its own shape and sits on the body's neck.
+/// Both meshes end at the group's neck contract's seam points (docs/formats/neck_contract.md),
+/// weighted fully to Neck at identical positions in the neck's frame, so they meet without a gap.
+/// A head brings its own eyeballs. An `eyes` entry hangs the group's eyeball on the eye bones as
+/// well, for heads without their own.
+/// </summary>
+public static class Npc
+{
+    private static readonly IDeserializer Yaml = new DeserializerBuilder()
+        .WithNamingConvention(UnderscoredNamingConvention.Instance)
+        .Build();
+
+    public static Node3D Load(AssetLoader loader, string id)
+    {
+        var file = loader.Folder(id) + ".yaml";
+        if (!File.Exists(file))
+            throw new FileNotFoundException($"Missing NPC file: {file}");
+        var spec = Yaml.Deserialize<NpcSpec>(File.ReadAllText(file))
+                   ?? throw new InvalidDataException($"{file} is empty");
+        if (string.IsNullOrWhiteSpace(spec.Body))
+            throw new InvalidDataException($"{file}: no body");
+
+        var root = loader.LoadGlb(Path.Combine(loader.Folder(spec.Body), "mesh.glb"));
+        root.Name = id.Replace('/', '_');
+        if (spec.Skin is not null)
+            AssetLoader.ApplyTextureSet(root, loader.Folder(spec.Skin));
+        var skeleton = SkeletonOf(root, spec.Body);
+        float eyeScale = 1f;
+
+        if (spec.Head is not null)
+        {
+            var head = loader.LoadGlb(Path.Combine(loader.Folder(spec.Head), "mesh.glb"));
+            if (spec.Face is not null)
+                AssetLoader.ApplyTextureSet(head, loader.Folder(spec.Face));
+            var headSkeleton = SkeletonOf(head, spec.Head);
+            foreach (var m in AssetLoader.Walk(head).OfType<MeshInstance3D>())
+                if (m.HasMeta("extras") && m.GetMeta("extras").AsGodotDictionary() is var x && x.ContainsKey("eye_scale"))
+                    eyeScale = (float)x["eye_scale"].AsDouble();     // the head's eye size over the group eyeball's
+            if (spec.Skin is not null && spec.Face is not null)
+            {
+                var faceImage = Image.LoadFromFile(loader.Folder(spec.Face) + ".png");
+                var skinImage = Image.LoadFromFile(loader.Folder(spec.Skin) + ".png");
+                var face = AssetLoader.Walk(head).OfType<MeshInstance3D>()
+                    .Select(m => RingColours(m, SeamOf(m, headSkeleton), faceImage, top: false)).FirstOrDefault(c => c is not null);
+                foreach (var mesh in AssetLoader.Walk(root).OfType<MeshInstance3D>().ToList())
+                    if (face is not null && SeamOf(mesh, skeleton) is var seam && RingColours(mesh, seam, skinImage, top: true) is { } skin)
+                    {
+                        TintNeck(mesh, seam, skin, face);
+                        GD.Print($"  {id}: neck ring colour, face {Mean(face).ToHtml(false)}, skin {Mean(skin).ToHtml(false)}");
+                    }
+            }
+            AttachHead(skeleton, headSkeleton, spec.Head);
+            head.QueueFree();
+        }
+        if (spec.Eyes is not null)
+            AttachEyes(loader, skeleton, spec, eyeScale);
+        return root;
+    }
+
+    private static Skeleton3D SkeletonOf(Node root, string id) =>
+        AssetLoader.Walk(root).OfType<Skeleton3D>().FirstOrDefault()
+        ?? throw new InvalidDataException($"{id}: mesh.glb has no skeleton");
+
+    /// <summary>Head bones below its root (Neck) set the body's rests; the head mesh moves over.</summary>
+    private static void AttachHead(Skeleton3D body, Skeleton3D head, string id)
+    {
+        var rootName = head.GetBoneName(head.GetParentlessBones()[0]);
+        if (body.FindBone(rootName) < 0)
+            throw new InvalidDataException($"{id}: the body has no bone '{rootName}' to attach the head to");
+        for (int i = 0; i < head.GetBoneCount(); i++)
+        {
+            var name = head.GetBoneName(i);
+            if (name == rootName)
+                continue;
+            var b = body.FindBone(name);
+            if (b < 0)
+            {
+                b = body.GetBoneCount();
+                body.AddBone(name);
+                body.SetBoneParent(b, body.FindBone(head.GetBoneName(head.GetBoneParent(i))));
+            }
+            body.SetBoneRest(b, head.GetBoneRest(i));
+        }
+        body.ResetBonePoses();
+
+        foreach (var mesh in AssetLoader.Walk(head).OfType<MeshInstance3D>().ToList())
+        {
+            var skin = new Skin();
+            for (int k = 0; k < mesh.Skin.GetBindCount(); k++)
+            {
+                var name = mesh.Skin.GetBindName(k);
+                if (string.IsNullOrEmpty(name))
+                    name = head.GetBoneName(mesh.Skin.GetBindBone(k));
+                skin.AddNamedBind(name, mesh.Skin.GetBindPose(k));
+            }
+            mesh.GetParent().RemoveChild(mesh);
+            mesh.Owner = null;
+            mesh.Transform = Transform3D.Identity;
+            body.AddChild(mesh);
+            mesh.Skin = skin;
+            mesh.Skeleton = mesh.GetPathTo(body);
+        }
+    }
+
+    /// <summary>Where a head or body meets the neck seam: its frame (the Neck bone's rest turned by
+    /// the seam's tilt, in which the seam is level) and the seam's height in it.</summary>
+    private readonly record struct Seam(Transform3D ToSeam, float Height, float LiftSide, float LiftBack)
+    {
+        /// <summary>A point in the seam's frame, with the jaw lift taken off its height, so the seam
+        /// is level (y = Height). Same formula as tools/importers/human_group.py, jaw_lift.</summary>
+        public Vector3 Local(Vector3 world)
+        {
+            var p = ToSeam * world;
+            float th = Mathf.Atan2(p.X, p.Z), c1 = LiftBack / 2;
+            p.Y -= c1 * (1 - Mathf.Cos(th)) + (LiftSide - c1) * Mathf.Sin(th) * Mathf.Sin(th);
+            return p;
+        }
+    }
+
+    /// <summary>The seam of a piece from its glTF extras (seam_tilt, seam_height, jaw_lift_side,
+    /// jaw_lift_back; docs/formats/neck_contract.md).
+    /// Without them: a level seam at the piece's edge.</summary>
+    private static Seam? SeamOf(MeshInstance3D mesh, Skeleton3D skeleton)
+    {
+        var frame = skeleton.GetBoneGlobalRest(skeleton.FindBone("Neck"));
+        if (!mesh.HasMeta("extras") || mesh.GetMeta("extras").AsGodotDictionary() is not { } x
+            || !x.ContainsKey("seam_tilt") || !x.ContainsKey("seam_height"))
+            return null;
+        frame.Basis *= new Basis(Vector3.Right, Mathf.DegToRad((float)x["seam_tilt"].AsDouble()));
+        float Get(string key) => x.ContainsKey(key) ? (float)x[key].AsDouble() : 0f;
+        return new Seam(frame.AffineInverse(), Get("seam_height"), Get("jaw_lift_side"), Get("jaw_lift_back"));
+    }
+
+    /// <summary>
+    /// Colour around the neck seam, by angle, read from a texture at the UVs of the vertices
+    /// 0.5 to 2 cm from the seam into the piece (above it for a head, below it for a body), within
+    /// 8 cm of the neck's axis: the skin next to the seam, not the seam's own triangles, a collar or
+    /// hair. Per sector, the median by brightness.
+    /// </summary>
+    private static Color[]? RingColours(MeshInstance3D mesh, Seam? seam, Image image, bool top, int bins = 24)
+    {
+        if (mesh.Mesh is not ArrayMesh m || m.GetSurfaceCount() == 0)
+            return null;
+        var arrays = m.SurfaceGetArrays(0);
+        var verts = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+        var uvs = arrays[(int)Mesh.ArrayType.TexUV].AsVector2Array();
+        if (seam is not { } sm)
+            return null;
+        var local = verts.Select(sm.Local).ToArray();
+        float edge = sm.Height;
+        var samples = Enumerable.Range(0, bins).Select(_ => new System.Collections.Generic.List<Color>()).ToArray();
+        int w = image.GetWidth(), h = image.GetHeight();
+        for (int i = 0; i < verts.Length; i++)
+        {
+            float inside = top ? edge - local[i].Y : local[i].Y - edge;
+            if (inside < 0.005f || inside > 0.02f || new Vector2(local[i].X, local[i].Z).Length() > 0.08f)
+                continue;
+            var p = image.GetPixel(Mathf.Clamp((int)(uvs[i].X * w), 0, w - 1), Mathf.Clamp((int)(uvs[i].Y * h), 0, h - 1));
+            int k = (int)((Mathf.Atan2(local[i].X, local[i].Z) + Mathf.Pi) / (2 * Mathf.Pi) * bins) % bins;
+            samples[k].Add(p);
+        }
+        if (samples.All(s => s.Count == 0))
+            return null;
+        var median = new Color[bins];
+        for (int k = 0; k < bins; k++)
+        {
+            int d = 0;
+            while (samples[(k + d) % bins].Count == 0 && samples[((k - d) % bins + bins) % bins].Count == 0)
+                d++;
+            var s = samples[(k + d) % bins].Count > 0 ? samples[(k + d) % bins] : samples[((k - d) % bins + bins) % bins];
+            median[k] = s.OrderBy(c => c.R + c.G + c.B).ElementAt(s.Count / 2);
+        }
+        return median;
+    }
+
+    /// <summary>
+    /// Tints the body's vertices just below the neck seam so that, at the seam, the skin texture's
+    /// colour becomes the face texture's colour, fading out over BandMetres. Any face meets any
+    /// skin without a colour step (docs/design.md, Seamless skin). Done with vertex colours.
+    /// </summary>
+    private const float BandMetres = 0.06f;
+
+    private static Color Mean(Color[] c) =>
+        new(c.Average(x => x.R), c.Average(x => x.G), c.Average(x => x.B));
+
+    private static void TintNeck(MeshInstance3D mesh, Seam? seam, Color[] skin, Color[] face)
+    {
+        if (mesh.Mesh is not ArrayMesh source || seam is not { } sm)
+            return;
+        int bins = skin.Length;
+        var ratio = new Color[bins];
+        float max = 1f;
+        for (int k = 0; k < bins; k++)
+        {
+            ratio[k] = new Color(Mathf.Clamp(face[k].R / Mathf.Max(skin[k].R, 1e-3f), 0.2f, 5f),
+                                 Mathf.Clamp(face[k].G / Mathf.Max(skin[k].G, 1e-3f), 0.2f, 5f),
+                                 Mathf.Clamp(face[k].B / Mathf.Max(skin[k].B, 1e-3f), 0.2f, 5f));
+            max = Mathf.Max(max, Mathf.Max(ratio[k].R, Mathf.Max(ratio[k].G, ratio[k].B)));
+        }
+        var overrides = Enumerable.Range(0, source.GetSurfaceCount()).Select(mesh.GetSurfaceOverrideMaterial).ToArray();
+        var result = new ArrayMesh();
+        for (int s = 0; s < source.GetSurfaceCount(); s++)
+        {
+            var arrays = source.SurfaceGetArrays(s);
+            var verts = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+            var local = verts.Select(sm.Local).ToArray();
+            float ring = sm.Height;
+            var colours = new Color[verts.Length];
+            for (int i = 0; i < verts.Length; i++)
+            {
+                float below = ring - local[i].Y;
+                float w = Mathf.Clamp(1f - below / BandMetres, 0f, 1f);
+                w = w * w * (3 - 2 * w);
+                float frac = (Mathf.Atan2(local[i].X, local[i].Z) + Mathf.Pi) / (2 * Mathf.Pi) * bins - 0.5f;
+                int k0 = ((int)Mathf.Floor(frac) % bins + bins) % bins;
+                var r = ratio[k0].Lerp(ratio[(k0 + 1) % bins], frac - Mathf.Floor(frac));
+                colours[i] = new Color(1 + (r.R - 1) * w, 1 + (r.G - 1) * w, 1 + (r.B - 1) * w) / max;
+                colours[i].A = 1;
+            }
+            arrays[(int)Mesh.ArrayType.Color] = colours;
+            result.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+            if (overrides[s] is BaseMaterial3D mat)
+            {
+                mat.VertexColorUseAsAlbedo = true;
+                mat.VertexColorIsSrgb = true;            // ratios are between sRGB texture values
+                mat.AlbedoColor *= new Color(max, max, max);
+            }
+        }
+        mesh.Mesh = result;
+        for (int s = 0; s < overrides.Length; s++)
+            mesh.SetSurfaceOverrideMaterial(s, overrides[s]);
+    }
+
+    /// <summary>The group's eyeballs: &lt;group&gt;/reference/eyes/mesh.glb, on the eye bones.</summary>
+    private static void AttachEyes(AssetLoader loader, Skeleton3D skeleton, NpcSpec spec, float scale)
+    {
+        var group = string.Join("/", spec.Body.Split("/")[..^2]);       // <group>/bodies/<name>
+        var eyes = loader.LoadGlb(Path.Combine(loader.Folder(group), "reference", "eyes", "mesh.glb"));
+        AssetLoader.ApplyTextureSet(eyes, loader.Folder(spec.Eyes!));
+        foreach (var side in new[] { "LeftEye", "RightEye" })
+        {
+            var mesh = AssetLoader.Walk(eyes).OfType<MeshInstance3D>().FirstOrDefault(m => m.Name == side);
+            if (mesh is null || skeleton.FindBone(side) < 0)
+                continue;
+            var attachment = new BoneAttachment3D { Name = side + "_attachment", BoneName = side };
+            skeleton.AddChild(attachment);
+            mesh.GetParent().RemoveChild(mesh);
+            mesh.Owner = null;
+            mesh.Transform = Transform3D.Identity.Scaled(Vector3.One * scale);
+            attachment.AddChild(mesh);
+        }
+        eyes.QueueFree();
+    }
+}

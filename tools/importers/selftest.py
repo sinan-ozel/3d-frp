@@ -1,0 +1,174 @@
+"""Self-test for the importers, on synthetic data with known answers. No network.
+
+  ./run importers_selftest
+
+uv_transfer: an ellipsoid with one UV layout is scaled, moved and rotated, its textures re-baked
+onto the same ellipsoid with a different UV layout, and compared with the analytic answer.
+eye_remap: a synthetic iris is detected and moved to a new layout.
+sketchfab: the licence and denylist rules, on made-up metadata.
+"""
+
+import sys
+import tempfile
+from pathlib import Path
+
+import numpy as np
+import trimesh
+import yaml
+from PIL import Image
+
+import eye_remap
+import sketchfab
+import uv_transfer
+from meshio import load_texture, save_texture
+
+RADII = np.array([0.5, 1.0, 0.3])
+failures = []
+
+
+def expect(name, value, limit):
+    ok = value <= limit
+    print(f"  {'ok  ' if ok else 'FAIL'} {name}: {value:.4f} (limit {limit})")
+    if not ok:
+        failures.append(name)
+
+
+def ellipsoid(lon0=0.0, rings=48, segments=96):
+    """Lat-long ellipsoid; u = (longitude - lon0) / 2pi, v = latitude from 0 (south) to 1."""
+    lat = np.linspace(-np.pi / 2, np.pi / 2, rings + 1)
+    lon = lon0 + np.linspace(0, 2 * np.pi, segments + 1)
+    la, lo = np.meshgrid(lat, lon, indexing="ij")
+    d = np.stack([np.cos(la) * np.sin(lo), np.sin(la), np.cos(la) * np.cos(lo)], -1).reshape(-1, 3)
+    uv = np.stack([((lo - lon0) / (2 * np.pi)).ravel(), ((la + np.pi / 2) / np.pi).ravel()], -1)
+    w = segments + 1
+    faces = [(r * w + s, r * w + s + 1, (r + 1) * w + s + 1) for r in range(rings) for s in range(segments)]
+    faces += [(r * w + s, (r + 1) * w + s + 1, (r + 1) * w + s) for r in range(rings) for s in range(segments)]
+    return d * RADII, uv, np.array(faces)
+
+
+def directions(size, lon0):
+    """Unit-sphere direction and true surface normal for every texel of a lat-long texture."""
+    ys, xs = np.mgrid[0:size, 0:size]
+    u, v = (xs + 0.5) / size, 1 - (ys + 0.5) / size
+    la, lo = v * np.pi - np.pi / 2, u * 2 * np.pi + lon0
+    d = np.stack([np.cos(la) * np.sin(lo), np.sin(la), np.cos(la) * np.cos(lo)], -1)
+    n = d / RADII
+    return d, n / np.linalg.norm(n, axis=-1, keepdims=True)
+
+
+def write_glb(path, verts, uv, faces):
+    m = trimesh.Trimesh(verts, faces, process=False)
+    m.visual = trimesh.visual.TextureVisuals(uv=uv, image=Image.new("RGB", (4, 4), (128, 128, 128)))
+    m.export(path)
+
+
+def test_uv_transfer(tmp):
+    print("uv_transfer")
+    size, lon_src, lon_tgt = 256, 0.0, 1.3
+    sv, suv, sf = ellipsoid(lon_src)
+    tv, tuv, tf = ellipsoid(lon_tgt, rings=40, segments=80)
+    rot = uv_transfer.rotation("y:90")
+    write_glb(tmp / "src.glb", (sv * 2.5) @ rot.T + [3, 1, -2], suv, sf)    # bigger, moved, turned
+    write_glb(tmp / "tgt.glb", tv, tuv, tf)
+
+    d, n = directions(size, lon_src)
+    save_texture(tmp / "color.png", (d + 1) / 2)
+    save_texture(tmp / "flat.png", np.broadcast_to([0.5, 0.5, 1.0], d.shape).copy())
+    save_texture(tmp / "msn.png", ((n @ rot.T) + 1) / 2)                        # model space of the turned mesh
+    uv_transfer.main([str(tmp / "src.glb"), str(tmp / "tgt.glb"), "--source-rotate", "y:-90",
+                      "--color", str(tmp / "color.png"), str(tmp / "out_color.png"),
+                      "--normal", str(tmp / "flat.png"), str(tmp / "out_flat.png"),
+                      "--normal-model", str(tmp / "msn.png"), str(tmp / "out_msn.png"),
+                      "--size", str(size), "--samples", "400000"])
+
+    dt, _ = directions(size, lon_tgt)
+    body = np.abs(dt[..., 1]) < 0.9                     # ignore the poles, where lat-long degenerates
+    got = load_texture(tmp / "out_color.png")
+    expect("colour error (mean, 0..1)", np.abs(got - (dt + 1) / 2)[body].mean(), 0.02)
+    flat = np.array([0.5, 0.5, 1.0])
+    expect("tangent normal -> flat (mean)", np.abs(load_texture(tmp / "out_flat.png") - flat)[body].mean(), 0.02)
+    expect("model normal -> flat (mean)", np.abs(load_texture(tmp / "out_msn.png") - flat)[body].mean(), 0.03)
+
+
+def test_eye_remap(tmp):
+    print("eye_remap")
+    size = 256
+    ys, xs = np.mgrid[0:size, 0:size]
+    r = np.hypot((xs + 0.5) / size - 0.47, (ys + 0.5) / size - 0.52)
+    img = np.ones((size, size, 3)) * [0.92, 0.90, 0.86]
+    img[r < 0.18] = [0.25, 0.40, 0.55]
+    img[r < 0.06] = [0.02, 0.02, 0.02]
+    save_texture(tmp / "eye.png", img)
+    cx, cy, rad = eye_remap.detect_iris(load_texture(tmp / "eye.png"), centre=(0.47, 0.52))
+    expect("detected iris radius error", abs(rad - 0.18), 0.01)
+    eye_remap.main([str(tmp / "eye.png"), str(tmp / "out_eye.png"), "--source", "0.47,0.52,0.18",
+                    "--target", "0.5,0.5,0.3", "--size", "256"])
+    _, _, rad2 = eye_remap.detect_iris(load_texture(tmp / "out_eye.png"))
+    expect("remapped iris radius error", abs(rad2 - 0.3), 0.01)
+
+
+def test_sketchfab():
+    print("sketchfab rules")
+    deny = yaml.safe_load((Path(sketchfab.__file__).parent / "denylist.yaml").read_text())
+
+    def meta(uid="0" * 32, slug="by", user="someone", name="Rigged human", desc="", tags=()):
+        return {"uid": uid, "name": name, "description": desc, "tags": [{"name": t} for t in tags],
+                "license": {"slug": slug, "label": slug}, "user": {"username": user}}
+
+    cases = [
+        ("CC-BY original", meta(), True),
+        ("CC0", meta(slug="cc0"), True),
+        ("non-commercial", meta(slug="by-nc"), False),
+        ("no derivatives", meta(slug="by-nd"), False),
+        ("denylisted model", meta(uid="623e3f52b7da4116a4576f38479eaaaf"), False),
+        ("denylisted user", meta(user="jungle_jim"), False),
+        ("Character Creator in description", meta(desc="Made with Character Creator 4"), False),
+        ("DAZ3D in description", meta(desc="Made with FaceGen, DAZ3D & CC4"), False),
+        ("MetaHuman tag", meta(tags=["metahuman"]), False),
+        ("unrelated word containing 'daz'", meta(desc="Dazzling outfit"), True),
+    ]
+    for label, m, want in cases:
+        ok, reasons, _ = sketchfab.check(m, deny, accept_warning=False)
+        good = ok == want
+        print(f"  {'ok  ' if good else 'FAIL'} {label}: {'accepted' if ok else 'refused'}"
+              + ("" if ok else f" ({reasons[0]})"))
+        if not good:
+            failures.append(label)
+
+
+def test_bone_names():
+    print("bone names")
+    from character import load_bonemap, standard_names
+    cases = [
+        ("mixamo", "mixamorig:LeftArm_09", "LeftUpperArm"),
+        ("mixamo", "mixamorig_Spine1_03", "Chest"),
+        ("mixamo", "mixamorig_Head_06_2", "Head_aux2"),          # helper added by Sketchfab
+        ("mixamo", "mixamorig_LeftHandIndex4_022", "LeftHandIndex4"),
+        ("mixamo", "_rootJoint", "Root"),
+        ("renderpeople", "spine_01_03", "Spine"),
+        ("renderpeople", "thumb_01_l_027", "LeftThumbMetacarpal"),
+        ("renderpeople", "middle_02_l_00", "LeftMiddleIntermediate"),
+        ("renderpeople", "lowerarm_twist_l_046", "lowerarm_twist_l"),
+        ("renderpeople", "head_end_08", "HeadTop"),
+    ]
+    for bonemap, raw, want in cases:
+        got = standard_names([raw], load_bonemap(bonemap))[0]
+        good = got == want
+        print(f"  {'ok  ' if good else 'FAIL'} {bonemap}: {raw} -> {got}" + ("" if good else f" (want {want})"))
+        if not good:
+            failures.append(raw)
+
+
+def main():
+    with tempfile.TemporaryDirectory() as t:
+        tmp = Path(t)
+        test_uv_transfer(tmp)
+        test_eye_remap(tmp)
+    test_sketchfab()
+    test_bone_names()
+    print("FAILED: " + ", ".join(failures) if failures else "all passed")
+    sys.exit(1 if failures else 0)
+
+
+if __name__ == "__main__":
+    main()

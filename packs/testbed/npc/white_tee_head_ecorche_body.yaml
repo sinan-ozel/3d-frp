@@ -1,0 +1,5 @@
+# Seam test (man group): the white_tee head on the ecorche body.
+body: core/man/bodies/ecorche
+head: core/man/heads/white_tee
+skin: core/man/skins/ecorche
+face: core/man/faces/white_tee
