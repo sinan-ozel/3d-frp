@@ -1,7 +1,8 @@
 # Seam test: claudia's head on carla's body.
-body: core/groups/woman/bodies/carla
-head: core/groups/woman/heads/claudia
-skin: core/groups/woman/skins/carla
-face: core/groups/woman/faces/claudia
+group: woman
+body: carla
+skin: carla
+head: claudia
+face: claudia
 sliders: { weight: 1.0, nose_width: 1.0 }
 face_animation: talk_test

@@ -95,10 +95,11 @@ Add an NPC that puts the new head on an existing body, and one with an existing 
 
 ```yaml
 # packs/testbed/npc/<name>_head_carla_body.yaml
-body: core/groups/woman/bodies/carla
-head: core/groups/woman/heads/<name>
-skin: core/groups/woman/skins/carla
-face: core/groups/woman/faces/<name>
+group: woman
+body: carla
+skin: carla
+head: <name>
+face: <name>
 ```
 
 Add it to the row of NPCs at the front of the room in `packs/testbed/interiors/test_room/placements.yaml` (format: `docs/formats/placements.md`). The viewer prints the NPCs' numbers when it loads. Take close-ups of the neck from the front, the side and the back:

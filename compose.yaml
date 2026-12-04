@@ -42,6 +42,12 @@ services:
     entrypoint: [python, /repo/tools/importers/inspect_gltf.py]
     network_mode: none
 
+  packcheck:
+    <<: *tool
+    build: tools/importers
+    entrypoint: [python, /repo/tools/importers/packcheck.py]
+    network_mode: none
+
   human_group:
     <<: *tool
     build: tools/importers

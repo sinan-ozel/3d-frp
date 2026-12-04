@@ -1,7 +1,8 @@
 # Seam test (man group): the trekker head on the ecorche body.
-body: core/groups/man/bodies/ecorche
-head: core/groups/man/heads/trekker
-skin: core/groups/man/skins/ecorche
-face: core/groups/man/faces/trekker
+group: man
+body: ecorche
+skin: ecorche
+head: trekker
+face: trekker
 sliders: { weight: 1.2, nose_width: 3.0 }
 face_animation: talk_test

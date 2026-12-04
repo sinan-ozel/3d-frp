@@ -1,5 +1,7 @@
 # Seam test: carla's head on her own body.
-body: core/groups/woman/bodies/carla
-head: core/groups/woman/heads/carla
-skin: core/groups/woman/skins/carla
-face: core/groups/woman/faces/carla
+group: woman
+body: carla
+skin: carla
+head: carla
+face: carla
+face_animation: talk_test

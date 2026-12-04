@@ -1,5 +1,6 @@
 # Seam test (man group): the white_tee head on the ecorche body.
-body: core/groups/man/bodies/ecorche
-head: core/groups/man/heads/white_tee
-skin: core/groups/man/skins/ecorche
-face: core/groups/man/faces/white_tee
+group: man
+body: ecorche
+skin: ecorche
+head: white_tee
+face: white_tee

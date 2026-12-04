@@ -1,0 +1,112 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using YamlDotNet.Serialization;
+
+namespace NpcWorld.Adapter;
+
+/// <summary>
+/// The character groups across all packs (docs/folder_structure.md, Groups and Mods), found by name.
+/// A &lt;pack&gt;/groups/&lt;name&gt;/ folder with reference/ or skeleton/ defines the group; one without
+/// either extends it. PackCheck makes sure a name has one definer and a part one owner, so an NPC
+/// file can name its group and parts by short name: group: man, body: ecorche.
+/// </summary>
+public sealed class Groups
+{
+    public static readonly string[] DefiningFolders = ["reference", "skeleton"];
+
+    private readonly string _repoRoot;
+    /// <summary>Group name to the group folders that define it (one when the packs are right).</summary>
+    public SortedDictionary<string, List<string>> Defined { get; } = new();
+    /// <summary>Group name to the group folders that extend it.</summary>
+    public SortedDictionary<string, List<string>> Extended { get; } = new();
+    /// <summary>Every pack's replaces: old ID to new ID.</summary>
+    public Dictionary<string, string> Replaces { get; } = new();
+    /// <summary>Pack folder to the old IDs its pack.yaml replaces.</summary>
+    public Dictionary<string, HashSet<string>> ReplacedBy { get; } = new();
+
+    private Groups(string repoRoot) => _repoRoot = repoRoot;
+
+    /// <summary>Reads the packs under repoRoot: packs/*, mods/*, games/*/packs/*.</summary>
+    public static Groups Scan(string repoRoot)
+    {
+        var g = new Groups(repoRoot);
+        foreach (var pack in PackFolders(repoRoot))
+        {
+            var replaces = ReadReplaces(pack);
+            g.ReplacedBy[pack] = replaces.Keys.ToHashSet();
+            foreach (var (k, v) in replaces)
+                g.Replaces[k] = v;
+            var groups = Path.Combine(pack, "groups");
+            if (!Directory.Exists(groups)) continue;
+            foreach (var folder in Directory.GetDirectories(groups).Order())
+            {
+                var kind = DefiningFolders.Any(d => Directory.Exists(Path.Combine(folder, d))) ? g.Defined : g.Extended;
+                var name = Path.GetFileName(folder);
+                if (!kind.TryGetValue(name, out var list)) kind[name] = list = [];
+                list.Add(folder);
+            }
+        }
+        return g;
+    }
+
+    /// <summary>The folder of the pack that defines the group: its skeleton, reference and animations.</summary>
+    public string Folder(string group) =>
+        Defined.TryGetValue(group, out var f)
+            ? f[0]
+            : throw new InvalidDataException($"no pack defines the group '{group}' " +
+                                             $"(known: {string.Join(", ", Defined.Keys)})");
+
+    /// <summary>
+    /// A part of the group by category and name, such as ("bodies", "ecorche"): the path of its
+    /// folder, or of its file without the extension for textures (skins, faces, eyes). Looked up in
+    /// the defining pack, then in the packs that extend the group, then through replaces:.
+    /// </summary>
+    public string Part(string group, string category, string name)
+    {
+        var searched = new List<string> { Folder(group) };
+        if (Extended.TryGetValue(group, out var ext)) searched.AddRange(ext);
+        foreach (var folder in searched)
+        {
+            var path = Path.Combine(folder, category, name);
+            if (!Directory.Exists(path) && !File.Exists(path + ".png")) continue;
+            var id = Id(path);
+            return Replaces.TryGetValue(id, out var to)
+                ? Path.Combine(_repoRoot, "packs", to.Replace('/', Path.DirectorySeparatorChar))
+                : path;
+        }
+        throw new InvalidDataException($"the group '{group}' has no {category}/{name} " +
+                                       $"(looked in {string.Join(", ", searched.Select(Rel))})");
+    }
+
+    /// <summary>The asset ID of a path inside a pack: pack/groups/... without the packs root.</summary>
+    private string Id(string path)
+    {
+        var rel = Rel(path);
+        foreach (var root in new[] { "packs/", "mods/" })
+            if (rel.StartsWith(root)) return rel[root.Length..];
+        var parts = rel.Split('/');                       // games/<game>/packs/<pack>/...
+        return parts.Length > 3 && parts[0] == "games" ? string.Join("/", parts[3..]) : rel;
+    }
+
+    public string Rel(string path) => Path.GetRelativePath(_repoRoot, path).Replace('\\', '/');
+
+    private static IEnumerable<string> PackFolders(string root)
+    {
+        var roots = new List<string> { Path.Combine(root, "packs"), Path.Combine(root, "mods") };
+        var games = Path.Combine(root, "games");
+        if (Directory.Exists(games))
+            roots.AddRange(Directory.GetDirectories(games).Order().Select(g => Path.Combine(g, "packs")));
+        return roots.Where(Directory.Exists).SelectMany(r => Directory.GetDirectories(r).Order());
+    }
+
+    private static Dictionary<string, string> ReadReplaces(string pack)
+    {
+        var file = Path.Combine(pack, "pack.yaml");
+        if (!File.Exists(file)) return [];
+        var data = new DeserializerBuilder().Build().Deserialize<Dictionary<string, object>>(File.ReadAllText(file));
+        return data?.GetValueOrDefault("replaces") is Dictionary<object, object> r
+            ? r.ToDictionary(kv => kv.Key.ToString()!, kv => kv.Value.ToString()!)
+            : [];
+    }
+}

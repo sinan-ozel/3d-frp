@@ -1,5 +1,6 @@
 # Seam test (man group): the bearded_black_tee head on the ecorche body.
-body: core/groups/man/bodies/ecorche
-head: core/groups/man/heads/bearded_black_tee
-skin: core/groups/man/skins/ecorche
-face: core/groups/man/faces/bearded_black_tee
+group: man
+body: ecorche
+skin: ecorche
+head: bearded_black_tee
+face: bearded_black_tee

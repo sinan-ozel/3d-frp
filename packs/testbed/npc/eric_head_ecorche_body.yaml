@@ -1,6 +1,7 @@
 # Seam test (man group): the eric head on the ecorche body.
-body: core/groups/man/bodies/ecorche
-head: core/groups/man/heads/eric
-skin: core/groups/man/skins/ecorche
-face: core/groups/man/faces/eric
+group: man
+body: ecorche
+skin: ecorche
+head: eric
+face: eric
 face_animation: talk_test

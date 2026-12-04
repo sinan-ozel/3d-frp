@@ -7,9 +7,14 @@ using YamlDotNet.Serialization.NamingConventions;
 
 namespace NpcWorld.Adapter;
 
-/// <summary>An NPC file, npc/&lt;name&gt;.yaml: which parts and textures make up the character.</summary>
+/// <summary>
+/// An NPC file, npc/&lt;name&gt;.yaml: its group, and which of the group's parts and textures make up
+/// the character, by short name (docs/folder_structure.md, An NPC file). All parts come from the one
+/// group, in whichever pack defines or extends it: body: ecorche is &lt;group&gt;/bodies/ecorche.
+/// </summary>
 public sealed class NpcSpec
 {
+    public string Group { get; set; } = "";
     public string Body { get; set; } = "";
     public string? Head { get; set; }
     public string? Skin { get; set; }
@@ -48,29 +53,59 @@ public static class Npc
             throw new FileNotFoundException($"Missing NPC file: {file}");
         var spec = Yaml.Deserialize<NpcSpec>(File.ReadAllText(file))
                    ?? throw new InvalidDataException($"{file} is empty");
+        foreach (var part in new[] { spec.Body, spec.Head, spec.Skin, spec.Face, spec.Eyes })
+            if (part is not null && part.Contains('/'))
+                throw new InvalidDataException($"{file}: '{part}' is a path. Name the group once and the parts " +
+                                               $"within it, such as group: {Segment(part, 2)} and body: {part.Split('/')[^1]}");
+        if (string.IsNullOrWhiteSpace(spec.Group))
+            throw new InvalidDataException($"{file}: no group");
         if (string.IsNullOrWhiteSpace(spec.Body))
             throw new InvalidDataException($"{file}: no body");
+        try
+        {
+            var groups = Groups.Scan(loader.RepoRoot);
+            var p = new PartPaths(
+                groups.Folder(spec.Group),
+                groups.Part(spec.Group, "bodies", spec.Body),
+                spec.Head is null ? null : groups.Part(spec.Group, "heads", spec.Head),
+                spec.Skin is null ? null : groups.Part(spec.Group, "skins", spec.Skin),
+                spec.Face is null ? null : groups.Part(spec.Group, "faces", spec.Face),
+                spec.Eyes is null ? null : groups.Part(spec.Group, "eyes", spec.Eyes));
+            return Build(loader, spec, p, id);
+        }
+        catch (InvalidDataException e)
+        {
+            throw new InvalidDataException($"{file}: {e.Message}");
+        }
+    }
 
-        var root = loader.LoadGlb(Path.Combine(loader.Folder(spec.Body), "mesh.glb"));
+    private static string Segment(string path, int i) => path.Split('/') is var s && s.Length > i ? s[i] : "<name>";
+
+    /// <summary>Where the NPC's group and parts are on disk.</summary>
+    private sealed record PartPaths(string Group, string Body, string? Head, string? Skin, string? Face, string? Eyes);
+
+    private static Node3D Build(AssetLoader loader, NpcSpec spec, PartPaths p, string id)
+    {
+        var root = loader.LoadGlb(Path.Combine(p.Body, "mesh.glb"));
         root.Name = id.Replace('/', '_');
-        if (spec.Skin is not null)
-            AssetLoader.ApplyTextureSet(root, loader.Folder(spec.Skin));
-        var skeleton = SkeletonOf(root, spec.Body);
+        if (p.Skin is not null)
+            AssetLoader.ApplyTextureSet(root, p.Skin);
+        var skeleton = SkeletonOf(root, p.Body);
         float eyeScale = 1f;
 
-        if (spec.Head is not null)
+        if (p.Head is not null)
         {
-            var head = loader.LoadGlb(Path.Combine(loader.Folder(spec.Head), "mesh.glb"));
-            if (spec.Face is not null)
-                AssetLoader.ApplyTextureSet(head, loader.Folder(spec.Face));
-            var headSkeleton = SkeletonOf(head, spec.Head);
+            var head = loader.LoadGlb(Path.Combine(p.Head, "mesh.glb"));
+            if (p.Face is not null)
+                AssetLoader.ApplyTextureSet(head, p.Face);
+            var headSkeleton = SkeletonOf(head, p.Head);
             foreach (var m in AssetLoader.Walk(head).OfType<MeshInstance3D>())
                 if (m.HasMeta("extras") && m.GetMeta("extras").AsGodotDictionary() is var x && x.ContainsKey("eye_scale"))
                     eyeScale = (float)x["eye_scale"].AsDouble();     // the head's eye size over the group eyeball's
-            if (spec.Skin is not null && spec.Face is not null)
+            if (p.Skin is not null && p.Face is not null)
             {
-                var faceImage = Image.LoadFromFile(loader.Folder(spec.Face) + ".png");
-                var skinImage = Image.LoadFromFile(loader.Folder(spec.Skin) + ".png");
+                var faceImage = Image.LoadFromFile(p.Face + ".png");
+                var skinImage = Image.LoadFromFile(p.Skin + ".png");
                 var face = AssetLoader.Walk(head).OfType<MeshInstance3D>()
                     .Select(m => RingColours(m, SeamOf(m, headSkeleton), faceImage, top: false)).FirstOrDefault(c => c is not null);
                 foreach (var mesh in AssetLoader.Walk(root).OfType<MeshInstance3D>().ToList())
@@ -80,13 +115,13 @@ public static class Npc
                         GD.Print($"  {id}: neck ring colour, face {Mean(face).ToHtml(false)}, skin {Mean(skin).ToHtml(false)}");
                     }
             }
-            AttachHead(skeleton, headSkeleton, spec.Head);
+            AttachHead(skeleton, headSkeleton, p.Head);
             head.QueueFree();
         }
-        if (spec.Eyes is not null)
-            AttachEyes(loader, skeleton, spec, eyeScale);
+        if (p.Eyes is not null)
+            AttachEyes(loader, skeleton, p, eyeScale);
         ApplySliders(root, spec, id);
-        Animate(loader, root, skeleton, spec, id);
+        Animate(loader, root, skeleton, spec, p.Group, id);
         AnimateFace(loader, root, skeleton, spec, id);
         return root;
     }
@@ -183,17 +218,15 @@ public static class Npc
         }
     }
 
-    private static string GroupOf(NpcSpec spec) => string.Join("/", spec.Body.Split("/")[..^2]);   // <group>/bodies/<name>
-
     /// <summary>
     /// The group's animations (&lt;group&gt;/animations/*.glb, docs/formats/group_skeleton.md), all
     /// on the group's skeleton, which every body and head in the group shares: an AnimationPlayer
     /// with one clip per file, re-aimed at this NPC's skeleton. Plays the NPC's `animation`, from a
     /// random point so that a room of NPCs does not move in step.
     /// </summary>
-    private static void Animate(AssetLoader loader, Node3D root, Skeleton3D skeleton, NpcSpec spec, string id)
+    private static void Animate(AssetLoader loader, Node3D root, Skeleton3D skeleton, NpcSpec spec, string group, string id)
     {
-        var folder = Path.Combine(loader.Folder(GroupOf(spec)), "animations");
+        var folder = Path.Combine(group, "animations");
         if (!Directory.Exists(folder))
             return;
         var library = new AnimationLibrary();
@@ -409,10 +442,10 @@ public static class Npc
     }
 
     /// <summary>The group's eyeballs: &lt;group&gt;/reference/eyes/mesh.glb, on the eye bones.</summary>
-    private static void AttachEyes(AssetLoader loader, Skeleton3D skeleton, NpcSpec spec, float scale)
+    private static void AttachEyes(AssetLoader loader, Skeleton3D skeleton, PartPaths p, float scale)
     {
-        var eyes = loader.LoadGlb(Path.Combine(loader.Folder(GroupOf(spec)), "reference", "eyes", "mesh.glb"));
-        AssetLoader.ApplyTextureSet(eyes, loader.Folder(spec.Eyes!));
+        var eyes = loader.LoadGlb(Path.Combine(p.Group, "reference", "eyes", "mesh.glb"));
+        AssetLoader.ApplyTextureSet(eyes, p.Eyes!);
         foreach (var side in new[] { "LeftEye", "RightEye" })
         {
             var mesh = AssetLoader.Walk(eyes).OfType<MeshInstance3D>().FirstOrDefault(m => m.Name == side);

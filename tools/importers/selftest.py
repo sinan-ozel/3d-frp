@@ -6,6 +6,7 @@ uv_transfer: an ellipsoid with one UV layout is scaled, moved and rotated, its t
 onto the same ellipsoid with a different UV layout, and compared with the analytic answer.
 eye_remap: a synthetic iris is detected and moved to a new layout.
 sketchfab: the licence and denylist rules, on made-up metadata.
+packcheck: group names across made-up packs.
 """
 
 import sys
@@ -18,6 +19,7 @@ import yaml
 from PIL import Image
 
 import eye_remap
+import packcheck
 import sketchfab
 import uv_transfer
 from meshio import load_texture, save_texture
@@ -159,11 +161,49 @@ def test_bone_names():
             failures.append(raw)
 
 
+def test_packcheck(tmp):
+    print("packcheck")
+
+    def make(*paths, yaml_text=None, pack=None):
+        for p in paths:
+            f = tmp / p
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.touch()
+        if yaml_text is not None:
+            (tmp / "packs" / pack / "pack.yaml").write_text(yaml_text)
+
+    def case(label, want):
+        errors = packcheck.check(tmp)
+        good = len(errors) == want
+        print(f"  {'ok  ' if good else 'FAIL'} {label}: {len(errors)} error(s), want {want}")
+        for e in errors:
+            print("       " + e)
+        if not good:
+            failures.append("packcheck " + label)
+
+    make("packs/core/groups/woman/reference/neck/contract.yaml",
+         "packs/core/groups/woman/bodies/carla/mesh.glb",
+         "packs/core/groups/woman/skins/carla.png", "packs/core/groups/woman/skins/provenance.yaml")
+    case("one pack", 0)
+    make("packs/extra/groups/woman/bodies/other/mesh.glb", "packs/extra/groups/woman/skins/provenance.yaml")
+    case("extends with new parts", 0)
+    make("packs/extra/groups/woman/skins/carla.normal.png")
+    case("extends with a part core has", 1)
+    make(yaml_text="replaces:\n  core/groups/woman/skins/carla: extra/groups/woman/skins/carla\n", pack="extra")
+    case("the same part, replaced in pack.yaml", 0)
+    make("packs/extra/groups/elf/bodies/a/mesh.glb")
+    case("extends a group nobody defines", 1)
+    make("packs/extra/groups/elf/skeleton/mesh.glb", "packs/testbed2/groups/woman/skeleton/mesh.glb")
+    case("two packs define woman", 1)
+
+
 def main():
     with tempfile.TemporaryDirectory() as t:
         tmp = Path(t)
         test_uv_transfer(tmp)
         test_eye_remap(tmp)
+    with tempfile.TemporaryDirectory() as t:
+        test_packcheck(Path(t))
     test_sketchfab()
     test_bone_names()
     print("FAILED: " + ", ".join(failures) if failures else "all passed")

@@ -41,8 +41,9 @@ The result is a shape key of the same name in the piece's `mesh.glb`. The group'
 ## In an NPC file
 
 ```yaml
-body: core/groups/woman/bodies/carla
-head: core/groups/woman/heads/claudia
+group: woman
+body: carla
+head: claudia
 sliders: { weight: 0.8, nose_width: 1.0 }
 ```
 

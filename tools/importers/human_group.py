@@ -29,6 +29,7 @@ import yaml
 from PIL import Image, ImageDraw
 from scipy.ndimage import binary_dilation
 
+import packcheck
 import rig as rigmod
 import wrap as wrapmod
 from character import Character, Part, components, load_character, load_morphs, submesh, weld, write_glb, FORWARD
@@ -1245,7 +1246,10 @@ def check_piece(path, k, side):
 def cmd_check(args):
     group = Path(args.group)
     k = Contract.load(group)
-    ok = True
+    errors = packcheck.check()
+    for e in errors:
+        print("FAIL " + e)
+    ok = not errors
     for folder, side in (("heads", 1), ("bodies", -1)):
         path = group / folder / args.name / "mesh.glb"
         if path.exists():

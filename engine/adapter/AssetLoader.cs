@@ -15,6 +15,9 @@ public sealed class AssetLoader
 
     public AssetLoader(string packsRoot) => _packsRoot = packsRoot;
 
+    /// <summary>The repository root, which holds packs/, mods/ and games/.</summary>
+    public string RepoRoot => Path.GetDirectoryName(_packsRoot)!;
+
     public string Folder(string id) => Path.Combine(_packsRoot, id.Replace('/', Path.DirectorySeparatorChar));
 
     /// <summary>Loads a static object folder: mesh.glb plus texture.png by convention.</summary>

@@ -239,12 +239,13 @@ An asset's ID is its path under `packs/` without the extension, such as `core/gr
 
 ```yaml
 # packs/core/npc/john.yaml
-body: core/groups/human/bodies/athletic_male
-head: core/groups/human/heads/john
-skin: core/groups/human/skins/hirsute
-face: core/groups/human/faces/john
-eyes: core/groups/human/eyes/grey_blue
-headgear: [core/groups/human/headgear/hair/short_messy]
+group: human
+body: athletic_male
+skin: hirsute
+head: john
+face: john
+eyes: grey_blue
+headgear: [hair/short_messy]
 palette: tone_04
 sliders: { weight: 0.3, muscle: 0.7 }
 ```

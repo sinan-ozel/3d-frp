@@ -53,6 +53,18 @@ public partial class Viewer : Node3D
             _args[kv[0]] = kv.Length > 1 ? kv[1] : "true";
         }
         _repoRoot = Path.GetFullPath(Path.Combine(ProjectSettings.GlobalizePath("res://"), ".."));
+        var packErrors = PackCheck.Run(_repoRoot);
+        if (packErrors.Count > 0)
+        {
+            foreach (var e in packErrors)
+                GD.PrintErr("Pack error: " + e);
+            SetProcess(false);
+            SetPhysicsProcess(false);
+            SetProcessInput(false);
+            SetProcessUnhandledInput(false);
+            GetTree().Quit(1);
+            return;
+        }
         _loader = new AssetLoader(Path.Combine(_repoRoot, "packs"));
         _interiorId = _args.GetValueOrDefault("interior", _interiorId);
         if (_args.TryGetValue("yaw", out var y)) _yaw = Mathf.DegToRad(float.Parse(y));

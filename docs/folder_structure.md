@@ -267,15 +267,18 @@ A pack that has a `groups/human/` folder **without** a `reference/` folder adds 
 
 ```yaml
 # packs/core/npc/john.yaml
-body: core/groups/human/bodies/athletic_male
-head: core/groups/human/heads/john
-skin: core/groups/human/skins/hirsute
-face: core/groups/human/faces/john
-eyes: core/groups/human/eyes/grey_blue
-headgear: [core/groups/human/headgear/hair/short_messy]
+group: human
+body: athletic_male
+skin: hirsute
+head: john
+face: john
+eyes: grey_blue
+headgear: [hair/short_messy]
 palette: tone_04
 sliders: { weight: 0.3, muscle: 0.7 }
 ```
+
+An NPC belongs to one group and takes every part from it, so the file names the group once and each part by its short name: `body: athletic_male` is the group's `bodies/athletic_male/`, `skin: hirsute` its `skins/hirsute.png`, `headgear: [hair/short_messy]` its `headgear/hair/short_messy/`. A part may come from any pack that defines or extends the group; the pack check at start keeps those names unique. A path such as `core/groups/human/bodies/athletic_male` is an error: parts cannot be taken from another group.
 
 ## Static objects
 
@@ -351,6 +354,12 @@ replaces:
 ```
 
 A pack's ID is its folder name, so `pack.yaml` does not repeat it.
+
+**Group names are checked at start.** A `groups/<name>/` folder that holds `reference/` or `skeleton/` defines the group `<name>`; one without either extends the group that another pack defines. The viewer refuses to start, and `./run packcheck` and `./run human_group check` fail, when:
+
+- two packs define the same group, such as `core/groups/woman` and `testbed2/groups/woman` both with a `skeleton/`. Rename one, or drop its `reference/` and `skeleton/` so that it extends the other;
+- a pack extends a group that no pack defines;
+- an extending pack has a part the defining pack already has, such as `bodies/ecorche`, and its `pack.yaml` does not list the old ID (`core/groups/man/bodies/ecorche`) under `replaces:`. A part is an entry two levels down in the group, named without extensions, so `skins/carla.normal.png` is part of `skins/carla`.
 
 ## Conventions
 
