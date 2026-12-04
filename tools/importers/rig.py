@@ -8,14 +8,16 @@ conform(c, ref): a rigged body. Each of its bones is turned and scaled onto the 
   (linear blend skinning with its own weights), then it takes the group's skeleton.
 
 rig(target, ref): an unrigged body. The reference body is posed onto it limb by limb
-  (articulated ICP, after a coarse search for the arms and legs), then wrapped onto its
-  surface. Each target vertex takes the weights of the nearest point of the wrapped reference
+  (articulated ICP, after a coarse search for the arms and legs), then finger by finger
+  (fit_fingers), then wrapped onto its surface. Each target vertex takes the weights of the nearest point of the wrapped reference
   that faces the same way, and is then unposed into the group's rest pose. So the body ends up
   on the group's skeleton, in its rest pose and proportions, with weights like the reference's.
 """
 
 import numpy as np
 import trimesh
+import scipy.sparse as sp
+from scipy.sparse import csgraph
 from scipy.spatial import cKDTree
 
 import wrap as wrapmod
@@ -27,6 +29,12 @@ CHAINS = [[f"{s}{b}" for b in ("UpperArm", "LowerArm", "Hand")] for s in ("Left"
     + [[f"{s}{b}" for b in ("UpperLeg", "LowerLeg", "Foot")] for s in ("Left", "Right")]
 COARSE = np.radians(np.arange(-80, 81, 5))
 SCALE = (0.85, 1.15)            # how much a limb bone may grow or shrink to fit
+FINGERS = ("Thumb", "Index", "Middle", "Ring", "Little")
+TIP_APART = 0.012               # metres: a fingertip is the farthest point within this radius
+TIP_GEODESIC = 0.025            # and at least this far, over the surface, from another tip
+TIP_WEIGHT = 0.5                # how much a finger's tip distance counts against the hand's shape match
+FINGER_SCALE = (0.85, 1.2)      # and a finger segment
+SHIFT = 0.015                   # metres a finger's base may move across the hand in the coarse search
 
 
 def dense_weights(joints, weights, nb):
@@ -95,6 +103,164 @@ def about(pivot, r):
     m[:3, :3] = r
     m[:3, 3] = pivot - r @ pivot
     return m
+
+
+def target_tips(tv, tf, region, wrist, w, thumb_near):
+    """The fingertips of the target hand: the points of the hand farthest from the wrist along its
+    surface (local maxima of the geodesic distance, at least TIP_APART from each other). Returns
+    {finger: point}, the thumb the one nearest thumb_near, the others in order along w (from the
+    little finger to the index), or None if the hand does not show five tips."""
+    idx = np.flatnonzero(region)
+    if len(idx) < 50:
+        return None
+    local = -np.ones(len(tv), int)
+    local[idx] = np.arange(len(idx))
+    f = tf[region[tf].all(1)]
+    e = np.r_[f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]
+    a, b = local[e[:, 0]], local[e[:, 1]]
+    lens = np.linalg.norm(tv[e[:, 0]] - tv[e[:, 1]], axis=1)
+    g = sp.coo_matrix((lens, (a, b)), shape=(len(idx), len(idx))).tocsr()
+    v = tv[idx]
+    seeds = np.flatnonzero(np.linalg.norm(v - wrist, axis=1) < 0.025)
+    if len(seeds) == 0:
+        return None
+    dist = csgraph.dijkstra(g, directed=False, indices=seeds, min_only=True)
+    dist[~np.isfinite(dist)] = -1
+    tree = cKDTree(v)
+    peaks = [k for k in np.argsort(-dist) if dist[k] > 0.03
+             and dist[k] >= dist[tree.query_ball_point(v[k], TIP_APART)].max()]
+    tips, apart = [], np.full(len(idx), np.inf)    # apart: surface distance to the nearest kept tip
+    for k in peaks:
+        if apart[k] > TIP_GEODESIC:                 # another finger: the surface between dips back
+            tips.append(k)
+            apart = np.minimum(apart, csgraph.dijkstra(g, directed=False, indices=k))
+    if len(tips) < 5:
+        return None
+    th = min(tips, key=lambda k: np.linalg.norm(v[k] - thumb_near))
+    four = sorted(sorted((k for k in tips if k != th), key=lambda k: -dist[k])[:4], key=lambda k: v[k] @ w)
+    out = {"Thumb": v[th]}
+    out.update({f: v[k] for f, k in zip(("Little", "Ring", "Middle", "Index"), four)})
+    return out
+
+
+def fit_fingers(ref, s, mats, posed, joint, dom, used, faces, pts, pn, tv, tf, log):
+    """Pose the reference's fingers onto the target hand's. The limb fit places the hand as one
+    block; fingers spread or curled differently would otherwise take the wrong finger's weights.
+    1. Coarse: each finger in turn, from the middle out, is shifted across the hand, swung sideways
+       (about the palm normal) and curled (every joint bent alike about the hand's width) over a
+       grid, keeping the pose that best matches the whole hand both ways (reference hand to target
+       hand and back) and puts its tip nearest the target's tip of the same finger (target_tips),
+       so fingers keep their order across the hand.
+    2. Fine: each segment, parents first, is turned (and scaled a little) onto its nearest target
+       points facing the same way, as the limbs are."""
+    hand = ref.bone(f"{s}Hand")
+    hand_sub = subtree(ref, f"{s}Hand")
+    mask = np.zeros(len(dom), bool)
+    mask[used] = True
+    hand_v = np.flatnonzero(mask & np.isin(dom, hand_sub))
+    x = posed(mats)
+    # the target's hand: points nearer to the reference hand than to the rest of the reference
+    near_d, near_i = cKDTree(x[used]).query(pts, workers=-1)
+    in_hand = np.isin(used[near_i], hand_v) & (near_d < 0.03)
+    th, thn = pts[in_hand], pn[in_hand]
+    if len(th) < 200:
+        log(f"    {s} fingers: too few target points on the hand ({len(th)}), left as the hand placed them")
+        return mats
+    th_tree = cKDTree(th)
+
+    def score(m, tip=None, goal=None):
+        xa = posed(m)
+        xv = xa[hand_v]
+        d1, _ = th_tree.query(xv, workers=-1)
+        d2, _ = cKDTree(xv).query(th, workers=-1)
+        return d1.mean() + d2.mean() + (0 if goal is None else TIP_WEIGHT * np.linalg.norm(xa[tip] - goal))
+
+    fingers = [[f"{s}{f}{seg}" for seg in (("Metacarpal", "Proximal", "Distal") if f == "Thumb"
+                                           else ("Proximal", "Intermediate", "Distal"))]
+               for f in ("Middle", "Index", "Ring", "Little", "Thumb")]     # from the middle out
+    fingers = [[n for n in chain if ref.bone(n) is not None] for chain in fingers]
+    fingers = [chain for chain in fingers if chain]
+    before = score(mats)
+    # each reference finger's tip: the vertex of its last segment farthest from that segment's joint
+    tip_of = {}
+    for chain in fingers:
+        vs = np.flatnonzero(mask & (dom == ref.bone(chain[-1])))
+        if len(vs):
+            tip_of[chain[0]] = vs[np.argmax(np.linalg.norm(x[vs] - joint(mats, chain[-1]), axis=1))]
+    tv_near_d, tv_near_i = cKDTree(x[used]).query(tv, workers=-1)
+    region = np.isin(used[tv_near_i], hand_v) & (tv_near_d < 0.03)
+    hp = joint(mats, f"{s}Hand")
+    w0 = joint(mats, f"{s}IndexProximal") - joint(mats, f"{s}LittleProximal")
+    thumb_tip = x[tip_of[f"{s}ThumbMetacarpal"]] if f"{s}ThumbMetacarpal" in tip_of else hp
+    tips = target_tips(tv, tf, region, hp, w0, thumb_tip)
+    if tips is None:
+        log(f"    {s} fingers: five fingertips not found on the target hand, fitted by shape alone")
+    for sweep in range(2):
+        hp = joint(mats, f"{s}Hand")
+        y = joint(mats, f"{s}MiddleProximal") - hp
+        y /= np.linalg.norm(y)
+        w = joint(mats, f"{s}IndexProximal") - joint(mats, f"{s}LittleProximal")
+        w -= y * (w @ y)
+        w /= np.linalg.norm(w)
+        n = np.cross(w, y)
+        span = 1.0 if sweep == 0 else 0.4
+        for chain in fingers:
+            root = chain[0]
+            sub = subtree(ref, root)
+            p = joint(mats, root)
+            finger_name = next(f for f in FINGERS if f in root)
+            tip, goal = (tip_of.get(root), tips[finger_name]) if tips and root in tip_of else (None, None)
+            best = (score(mats, tip, goal), mats)
+            for shift in np.arange(-SHIFT, SHIFT + 1e-9, SHIFT / 3) * span:
+                for a in np.radians(np.arange(-30, 31, 10)) * span:
+                    for b in np.radians(np.arange(-20, 61, 10)) * span:
+                        m = mats.copy()
+                        move = about(p, rotation_about(w, b) @ rotation_about(n, a))
+                        move[:3, 3] += shift * w
+                        m[sub] = move @ m[sub]
+                        hinge = move[:3, :3] @ w
+                        for seg in chain[1:]:           # the curl bends every joint of the finger
+                            m[subtree(ref, seg)] = about(joint(m, seg), rotation_about(hinge, b)) @ m[subtree(ref, seg)]
+                        sc = score(m, tip, goal)
+                        if sc < best[0]:
+                            best = (sc, m)
+            mats = best[1]
+    coarse = score(mats)
+    for _ in range(4):
+        x = posed(mats)
+        xn = wrapmod.vertex_normals(x, faces)
+        for chain in fingers:
+            for name in chain:
+                sel = np.isin(dom, subtree(ref, name)) & mask
+                d, j = th_tree.query(x[sel], k=8, workers=-1)
+                ok = np.einsum("nj,nkj->nk", xn[sel], thn[j]) > 0.5
+                pick = np.argmax(ok, 1)
+                good = ok[np.arange(len(pick)), pick] & (d[np.arange(len(pick)), pick] < 0.015)
+                if good.sum() < 8:
+                    continue
+                src = x[sel][good]
+                dst = th[j[np.arange(len(pick)), pick]][good]
+                p = joint(mats, name)
+                base = name == chain[0]                 # the finger's base may also shift
+                o = (src.mean(0), dst.mean(0)) if base else (p, p)
+                u, v = src - o[0], dst - o[1]
+                uu, _, vt = np.linalg.svd(u.T @ v)
+                r = vt.T @ uu.T
+                if np.linalg.det(r) < 0:
+                    vt[-1] *= -1
+                    r = vt.T @ uu.T
+                if np.degrees(np.arccos(np.clip((np.trace(r) - 1) / 2, -1, 1))) > 25:
+                    continue                            # a jump that large is a wrong match
+                sc = np.clip(np.sum(v * (u @ r.T)) / np.sum(u * u), *FINGER_SCALE)
+                move = about(o[0], r * sc)
+                if base:
+                    step = o[1] - o[0]
+                    move[:3, 3] += step * min(1.0, 0.01 / max(np.linalg.norm(step), 1e-12))
+                sub = subtree(ref, name)
+                mats[sub] = move @ mats[sub]
+                x = posed(mats)
+    log(f"    {s} fingers fitted: hand mismatch {before * 1000:.1f} -> {coarse * 1000:.1f} (coarse) -> {score(mats) * 1000:.1f} mm")
+    return mats
 
 
 def rig(target, ref, log=print):
@@ -168,6 +334,9 @@ def rig(target, ref, log=print):
                 m = about(p, r * s)
                 mats[sub] = m @ mats[sub]
                 x = posed(mats)
+    for s in ("Left", "Right"):
+        if ref.bone(f"{s}Hand") is not None:
+            mats = fit_fingers(ref, s, mats, posed, joint, dom, used, faces, pts, pn, tv, tf, log)
     x = posed(mats)
     d, _ = tree.query(x[used], workers=-1)
     log(f"    reference posed onto the body: surface distance median {np.median(d) * 1000:.1f} mm, "

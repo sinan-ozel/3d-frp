@@ -26,9 +26,10 @@ One skinned glTF mesh: the body of the neck contract's source, untextured, with 
 - **Unrigged:** the reference body is fitted onto it, and it takes the reference's weights:
   1. The reference is moved so its Neck lands on the body's Neck.
   2. Each arm and leg is turned about the forward axis to the best match, then fitted bone by bone (articulated ICP, each bone growing or shrinking by up to 15%).
-  3. The reference is wrapped onto the body's surface.
-  4. Each body vertex takes the weights of the nearest point of the wrapped reference that faces the same way.
-  5. Each vertex is moved back through its own blend of the fitted bone transforms, into the group's rest pose.
+  3. Each finger is fitted the same way, from the middle finger out. The body's fingertips are found first (the points of the hand farthest from the wrist over its surface), so each reference finger goes to the body's finger of the same name. A coarse search shifts the finger across the hand, swings it sideways and curls all its joints, then each segment is fitted by ICP. Without this, a body whose hand is wider or more curled than the reference's takes one finger's weights on another, and the fingers tear when they bend.
+  4. The reference is wrapped onto the body's surface.
+  5. Each body vertex takes the weights of the nearest point of the wrapped reference that faces the same way.
+  6. Each vertex is moved back through its own blend of the fitted bone transforms, into the group's rest pose.
 
 **A head** carries the group's bones from Neck down the hierarchy: Neck, Head, Jaw, eyes and any others.
 
