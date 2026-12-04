@@ -60,3 +60,22 @@ services:
     build: tools/nif
     entrypoint: [python, /repo/tools/nif/nif_info.py]
     network_mode: none
+
+  sliders:
+    <<: *tool
+    build: tools/importers
+    entrypoint: [python, /repo/tools/importers/sliders.py]
+    network_mode: none
+
+  expressions:
+    <<: *tool
+    build: tools/importers
+    entrypoint: [python, /repo/tools/importers/expressions.py]
+    network_mode: none
+
+  # Lip-sync: speech to an ARKit face clip (Rhubarb Lip Sync, espeak-ng). tools/lipsync.
+  lipsync:
+    <<: *tool
+    build: tools/lipsync
+    entrypoint: [python, /repo/tools/lipsync/lipsync.py]
+    network_mode: none

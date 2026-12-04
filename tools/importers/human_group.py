@@ -31,7 +31,7 @@ from scipy.ndimage import binary_dilation
 
 import rig as rigmod
 import wrap as wrapmod
-from character import Character, Part, components, load_character, submesh, weld, write_glb, FORWARD
+from character import Character, Part, components, load_character, load_morphs, submesh, weld, write_glb, FORWARD
 from gltfio import Gltf, GlbWriter
 
 Image.MAX_IMAGE_PIXELS = None
@@ -283,8 +283,35 @@ def save_group_skeleton(c, group):
     if missing:
         raise SystemExit(f"the contract's source lacks the humanoid bones {missing}: it cannot give the group a skeleton")
     out = Path(group) / SKELETON
+    kept = keep_added_bones(c, out)
+    if kept:
+        print(f"  kept the bones added to the old skeleton: {', '.join(kept)} (their weights on the reference body are not kept)")
     write_glb(out, c, name="reference body", extras={"skeleton_of": str(group)})
     return out
+
+
+def keep_added_bones(c, out):
+    """Bones in the existing skeleton file that the source lacks (end bones added by hand, such as
+    a ponytail or a tail): kept, placed relative to their parent as they were. Returns their names."""
+    if not Path(out).exists():
+        return []
+    old = load_character(out, "standard")
+    kept = []
+    grew = True
+    while grew:
+        grew = False
+        for b, name in enumerate(old.names):
+            p = old.parents[b]
+            if c.bone(name) is not None or p < 0 or c.bone(old.names[p]) is None:
+                continue
+            cp = c.bone(old.names[p])
+            rest = c.rest[cp] @ np.linalg.inv(old.rest[p]) @ old.rest[b]
+            c.names = list(c.names) + [name]
+            c.parents = np.r_[c.parents, cp]
+            c.rest = np.concatenate([c.rest, rest[None]])
+            kept.append(name)
+            grew = True
+    return kept
 
 
 def head_skeleton(c, ref):
@@ -1020,6 +1047,8 @@ def piece(args, side):
     write_provenance(out.parent, prov, f"the source's {what}, cut {BAND[side] * 100:.1f} cm from the group's neck seam; "
                      f"the neck in between rebuilt as a band from the neck contract's rings to the source's surface")
     print(f"  wrote {folder}/{args.name}/mesh.glb ({len(c.verts)} vertices) and {tex_folder}/{', '.join(files)}")
+    import sliders                                          # the group's sliders and any end bones it gained
+    sliders.refresh_piece(out, side, group, ref)
     return check_piece(out, k, side)
 
 
@@ -1203,6 +1232,11 @@ def check_piece(path, k, side):
           f"{inward.sum()} inward-facing triangles on the seam edge")
     if inward.sum() > LIMIT_FLIPPED:
         problems.append(f"{inward.sum()} inward-facing triangles near the seam")
+    # sliders: no shape key moves the neck band, so the seam holds at any slider value (CH-11)
+    near = side * (local[:, 1] - seam_h) < BAND[side] - 1e-4
+    for key, dp, dn in load_morphs(path):
+        if np.abs(dp[near]).max(initial=0) > 1e-7 or np.abs(dn[near]).max(initial=0) > 1e-6:
+            problems.append(f"slider {key} moves the neck band by up to {np.linalg.norm(dp[near], axis=1).max() * 1000:.3f} mm")
     for p in problems:
         print(f"  FAIL {what}: {p}")
     return not problems

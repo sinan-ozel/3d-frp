@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Godot;
@@ -14,8 +15,14 @@ public sealed class NpcSpec
     public string? Skin { get; set; }
     public string? Face { get; set; }
     public string? Eyes { get; set; }
-    /// <summary>The clip to play, a file name in &lt;group&gt;/animations without .glb. Default: idle_loop.</summary>
+    /// <summary>The clip to play, a file name in &lt;group&gt;/animations without .glb. Default: idle_talkingphone_loop.</summary>
     public string? Animation { get; set; }
+    /// <summary>A facial clip to loop over the body clip: a file name in core/animations/face without
+    /// .glb (docs/formats/face_clips.md). Its sound, the same name with .wav or .ogg, plays with it.</summary>
+    public string? FaceAnimation { get; set; }
+    /// <summary>Slider values, 0 to 1, by name: shape keys the group's sliders put on every head and
+    /// body (docs/formats/sliders.md). A piece without a slider's shape key ignores it.</summary>
+    public Dictionary<string, float>? Sliders { get; set; }
 }
 
 /// <summary>
@@ -78,8 +85,102 @@ public static class Npc
         }
         if (spec.Eyes is not null)
             AttachEyes(loader, skeleton, spec, eyeScale);
+        ApplySliders(root, spec, id);
         Animate(loader, root, skeleton, spec, id);
+        AnimateFace(loader, root, skeleton, spec, id);
         return root;
+    }
+
+    private const string FaceClips = "core/animations/face";
+
+    /// <summary>
+    /// Loops the NPC's facial clip (core/animations/face/&lt;name&gt;.glb) on a second AnimationPlayer,
+    /// so it plays over the body clip. The clip animates ARKit shape weights by name; each track is
+    /// re-aimed at every mesh of the NPC with that shape key. The clip's sound, if there is one, plays
+    /// from the head in the same animation, so the two stay in step.
+    /// </summary>
+    private static void AnimateFace(AssetLoader loader, Node3D root, Skeleton3D skeleton, NpcSpec spec, string id)
+    {
+        if (spec.FaceAnimation is null)
+            return;
+        var file = Path.Combine(loader.Folder(FaceClips), spec.FaceAnimation + ".glb");
+        if (!File.Exists(file))
+        {
+            GD.PushWarning($"{id}: no facial clip {file}");
+            return;
+        }
+        var scene = loader.LoadGlb(file);
+        var source = AssetLoader.Walk(scene).OfType<AnimationPlayer>().FirstOrDefault();
+        var name = source?.GetAnimationList().FirstOrDefault();
+        if (name is null)
+        {
+            GD.PushWarning($"{id}: {file} has no animation");
+            scene.Free();
+            return;
+        }
+        var src = source!.GetAnimation(name);
+        var meshes = AssetLoader.Walk(root).OfType<MeshInstance3D>().ToList();
+        var clip = new Animation { Length = src.Length, LoopMode = Godot.Animation.LoopModeEnum.Linear };
+        int shapes = 0;
+        for (int t = 0; t < src.GetTrackCount(); t++)
+        {
+            if (src.TrackGetType(t) != Godot.Animation.TrackType.BlendShape)
+                continue;
+            var shape = src.TrackGetPath(t).GetConcatenatedSubNames();
+            bool found = false;
+            foreach (var mesh in meshes.Where(m => m.FindBlendShapeByName(shape) >= 0))
+            {
+                int k = clip.AddTrack(Godot.Animation.TrackType.BlendShape);
+                clip.TrackSetPath(k, new NodePath($"{root.GetPathTo(mesh)}:{shape}"));
+                for (int key = 0; key < src.TrackGetKeyCount(t); key++)
+                    clip.BlendShapeTrackInsertKey(k, src.TrackGetKeyTime(t, key), (float)src.TrackGetKeyValue(t, key));
+                found = true;
+            }
+            shapes += found ? 1 : 0;
+        }
+        scene.Free();
+
+        var sound = new[] { ".wav", ".ogg" }.Select(x => Path.ChangeExtension(file, x)).FirstOrDefault(File.Exists);
+        if (sound is not null && skeleton.FindBone("Head") >= 0)
+        {
+            var mouth = new BoneAttachment3D { Name = "Head_attachment_voice", BoneName = "Head" };
+            skeleton.AddChild(mouth);
+            var voice = new AudioStreamPlayer3D { Name = "Voice" };
+            mouth.AddChild(voice);
+            AudioStream stream = sound.EndsWith(".wav") ? AudioStreamWav.LoadFromFile(sound) : AudioStreamOggVorbis.LoadFromFile(sound);
+            int a = clip.AddTrack(Godot.Animation.TrackType.Audio);
+            clip.TrackSetPath(a, root.GetPathTo(voice));
+            clip.AudioTrackInsertKey(a, 0, stream);
+        }
+        var library = new AnimationLibrary();
+        library.AddAnimation(spec.FaceAnimation, clip);
+        var player = new AnimationPlayer { Name = "FacePlayer" };
+        player.AddAnimationLibrary("", library);
+        root.AddChild(player);
+        player.Play(spec.FaceAnimation);
+        GD.Print($"  {id}: face clip {spec.FaceAnimation}, {shapes} shapes{(sound is null ? "" : ", with sound")}");
+    }
+
+    /// <summary>Sets each slider's shape key on every mesh of the NPC that has it.</summary>
+    private static void ApplySliders(Node3D root, NpcSpec spec, string id)
+    {
+        if (spec.Sliders is null)
+            return;
+        var meshes = AssetLoader.Walk(root).OfType<MeshInstance3D>().ToList();
+        foreach (var (name, value) in spec.Sliders)
+        {
+            int found = 0;
+            foreach (var mesh in meshes)
+            {
+                int k = mesh.FindBlendShapeByName(name);
+                if (k < 0)
+                    continue;
+                mesh.SetBlendShapeValue(k, Mathf.Clamp(value, 0f, 1f));
+                found++;
+            }
+            if (found == 0)
+                GD.PushWarning($"{id}: no part has the slider '{name}'");
+        }
     }
 
     private static string GroupOf(NpcSpec spec) => string.Join("/", spec.Body.Split("/")[..^2]);   // <group>/bodies/<name>
@@ -272,7 +373,9 @@ public static class Npc
             max = Mathf.Max(max, Mathf.Max(ratio[k].R, Mathf.Max(ratio[k].G, ratio[k].B)));
         }
         var overrides = Enumerable.Range(0, source.GetSurfaceCount()).Select(mesh.GetSurfaceOverrideMaterial).ToArray();
-        var result = new ArrayMesh();
+        var result = new ArrayMesh { BlendShapeMode = source.BlendShapeMode };     // keep the sliders' shape keys
+        for (int b = 0; b < source.GetBlendShapeCount(); b++)
+            result.AddBlendShape(source.GetBlendShapeName(b));
         for (int s = 0; s < source.GetSurfaceCount(); s++)
         {
             var arrays = source.SurfaceGetArrays(s);
@@ -292,7 +395,7 @@ public static class Npc
                 colours[i].A = 1;
             }
             arrays[(int)Mesh.ArrayType.Color] = colours;
-            result.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+            result.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays, source.SurfaceGetBlendShapeArrays(s));
             if (overrides[s] is BaseMaterial3D mat)
             {
                 mat.VertexColorUseAsAlbedo = true;

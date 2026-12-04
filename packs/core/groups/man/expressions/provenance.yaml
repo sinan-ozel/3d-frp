@@ -1,0 +1,22 @@
+mesh.glb:
+  source: https://sketchfab.com/3d-models/eric-rigged-001-rigged-3d-business-man-a46bc9f67aaa415bb4f3241eef900e7f
+  title: Eric Rigged 001 - Rigged 3D Business Man
+  author: Renderpeople
+  author_url: https://sketchfab.com/renderpeople
+  licence: CC-BY-4.0
+  licence_url: http://creativecommons.org/licenses/by/4.0/
+  attribution: This work is based on "Eric Rigged 001 - Rigged 3D Business Man" (https://sketchfab.com/3d-models/eric-rigged-001-rigged-3d-business-man-a46bc9f67aaa415bb4f3241eef900e7f)
+    by Renderpeople (https://sketchfab.com/renderpeople) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  fetched: '2026-12-03'
+  changes: the group's reference body, untextured, with the ARKit expressions as shape keys, carried from the ICT Face Model
+    Light by tools/importers/expressions.py
+ICT-FaceKit:
+  source: https://github.com/USC-ICT/ICT-FaceKit
+  title: ICT Face Model Light (ICT-FaceKit), expression blend shapes
+  author: USC Institute for Creative Technologies
+  licence: MIT
+  licence_url: https://github.com/USC-ICT/ICT-FaceKit/blob/master/LICENSE
+  attribution: Copyright (c) 2020 USC Institute for Creative Technologies. MIT License. Li et al., Learning Formation of Physically-Based
+    Face Attributes, CVPR 2020.
+  changes: the expression shapes' movement, carried onto the reference head; browInnerUp and cheekPuff are the sum of ICT's
+    left and right shapes; cheekRaiser left out

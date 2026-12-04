@@ -145,12 +145,15 @@ packs/core/
 │   └── physics_materials.yaml           wood, metal, cloth, stone
 │
 ├── animations/
-│   └── face/                            platform-wide facial clips, ARKit 52 shapes only: blink.glb, smile.glb, ...
+│   └── face/                            platform-wide facial clips, ARKit shapes only, with their sound: talk_test.glb,
+│                                        talk_test.wav, ... (docs/formats/face_clips.md)
 │
 ├── groups/human/                        a group: one or more characters sharing mesh, UVs, skeleton
 │   ├── skeleton/
 │   │   └── mesh.glb                     the group's skeleton and skin weights, on an untextured body (docs/formats/group_skeleton.md)
 │   ├── animations/                      the group's body clips, converted onto its skeleton: idle_loop.glb, walk_loop.glb, ...
+│   ├── sliders/mesh.glb                 the group's sliders, as shape keys on its reference body (docs/formats/sliders.md)
+│   ├── expressions/mesh.glb             the ARKit face shapes, as shape keys on its reference body (docs/formats/expressions.md)
 │   ├── reference/                       the group's contract, by example
 │   │   ├── neck/
 │   │   │   └── mesh.glb                 the neck contract: rings of points every head and body meets

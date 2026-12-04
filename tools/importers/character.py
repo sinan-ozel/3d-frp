@@ -175,6 +175,36 @@ def load_cooked(path):
     return c
 
 
+def load_morphs(path):
+    """The shape keys of a GLB written by write_glb: [(name, position deltas, normal deltas or None)],
+    in the order of the skinned primitives' vertices, as load_character concatenates them."""
+    g = Gltf(path)
+    prims = []                                   # (vertex count, {key name: target})
+    for node in g.nodes:
+        if "mesh" not in node or node.get("skin") != 0:
+            continue
+        mesh = g.json["meshes"][node["mesh"]]
+        names = (mesh.get("extras") or {}).get("targetNames", [])
+        for p in mesh["primitives"]:
+            a = p["attributes"]
+            if "TEXCOORD_0" in a and "JOINTS_0" in a:
+                targets = p.get("targets", [])
+                prims.append((g.json["accessors"][a["POSITION"]]["count"],
+                              {names[k] if k < len(names) else f"key{k}": t for k, t in enumerate(targets)}))
+    order = list(dict.fromkeys(key for _, ts in prims for key in ts))
+
+    def stack(key, attr):
+        return np.concatenate([g.accessor(ts[key][attr]).astype(float) if key in ts and attr in ts[key]
+                               else np.zeros((n, 3)) for n, ts in prims])
+    return [(key, stack(key, "POSITION"), stack(key, "NORMAL")) for key in order]
+
+
+def load_extras(path):
+    """The glTF extras of the skinned mesh's node."""
+    g = Gltf(path)
+    return next((dict(n.get("extras") or {}) for n in g.nodes if "mesh" in n and n.get("skin") == 0), {})
+
+
 # ---- mesh helpers ------------------------------------------------------------------------------
 
 def weld(verts, tol=1e-6):
@@ -229,10 +259,13 @@ def face_normals_to_vertex(verts, faces):
 
 # ---- output ------------------------------------------------------------------------------------
 
-def write_glb(path, c, bones=None, material=None, name="mesh", extras=None, animations=()):
+def write_glb(path, c, bones=None, material=None, name="mesh", extras=None, animations=(), morphs=(), tangents=None):
     """One skinned mesh with the given bones (indices into c.names; default all). Bones outside the
     set must carry no weight. Bone transforms are written as rest poses (local TRS).
-    animations: [(name, times, {bone index: {"rotation": (T, 4) xyzw, "translation": (T, 3)}})]."""
+    animations: [(name, times, {bone index: {"rotation": (T, 4) xyzw, "translation": (T, 3)}})].
+    morphs: [(name, position deltas (n, 3), normal deltas (n, 3) or None)]: shape keys, named in
+    the mesh's extras.targetNames, which Blender and Godot read as the shape key names.
+    tangents: (n, 4) to write instead of computing them (a rewrite keeps the file's own)."""
     bones = list(range(len(c.names))) if bones is None else list(bones)
     slot = {b: k for k, b in enumerate(bones)}
     w = GlbWriter()
@@ -261,8 +294,19 @@ def write_glb(path, c, bones=None, material=None, name="mesh", extras=None, anim
     w.add("materials", material or {"name": name, "pbrMetallicRoughness": {
         "baseColorFactor": [1, 1, 1, 1], "metallicFactor": 0.0, "roughnessFactor": 0.8}})
     prim = w.primitive(c.verts, c.faces, c.normals, c.uv, joints, c.weights, material=0)
-    prim["attributes"]["TANGENT"] = w.accessor(vertex_tangents(c.verts, c.normals, c.uv, c.faces).astype(np.float32), "VEC4", 34962)
-    mesh_node = {"name": name, "mesh": w.add("meshes", {"name": name, "primitives": [prim]}), "skin": 0}
+    tan = vertex_tangents(c.verts, c.normals, c.uv, c.faces) if tangents is None else tangents
+    prim["attributes"]["TANGENT"] = w.accessor(np.asarray(tan, np.float32), "VEC4", 34962)
+    mesh = {"name": name, "primitives": [prim]}
+    if morphs:
+        prim["targets"] = []
+        for _, dp, dn in morphs:
+            t = {"POSITION": w.accessor(np.asarray(dp, np.float32), "VEC3", 34962, bounds=True)}
+            if dn is not None:
+                t["NORMAL"] = w.accessor(np.asarray(dn, np.float32), "VEC3", 34962)
+            prim["targets"].append(t)
+        mesh["weights"] = [0.0] * len(morphs)
+        mesh["extras"] = {"targetNames": [m[0] for m in morphs]}
+    mesh_node = {"name": name, "mesh": w.add("meshes", mesh), "skin": 0}
     if extras:
         mesh_node["extras"] = extras
     w.json["scenes"][0]["nodes"] = [roots[0], w.add("nodes", mesh_node)]

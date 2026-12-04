@@ -3,3 +3,4 @@ body: core/groups/man/bodies/ecorche
 head: core/groups/man/heads/eric
 skin: core/groups/man/skins/ecorche
 face: core/groups/man/faces/eric
+face_animation: talk_test

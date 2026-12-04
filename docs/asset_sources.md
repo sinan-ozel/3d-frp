@@ -83,7 +83,18 @@ Labelled CC-BY on Sketchfab, but the uploaders do not hold the rights, or the ch
 | Bandai Namco Motiondataset, Ubisoft LAFAN1, AMASS, SFU | Non-commercial | Rejected. |
 | Mixamo, ActorCore, Mocap Online | No redistribution of the files | Rejected for committed packs. |
 
-Converted onto each group's skeleton by bone name (Godot's humanoid profile) with `./run animations`, which copies bone directions frame by frame (docs/formats/group_skeleton.md).
+Facial animation:
+
+| Source | Licence | Notes |
+| --- | --- | --- |
+| [ICT-FaceKit](https://github.com/USC-ICT/ICT-FaceKit), ICT Face Model Light | MIT | In use: the face shapes. A generic face with 53 ARKit-style expression shapes, carried onto each group's reference head by `./run expressions seed` (docs/formats/expressions.md). |
+| [Rhubarb Lip Sync](https://github.com/DanielSWolf/rhubarb-lip-sync) | MIT (its output is yours) | In use: lip-sync from a WAV file, nine mouth shapes, CPU only. `./run lipsync` (docs/formats/face_clips.md). |
+| [espeak-ng](https://github.com/espeak-ng/espeak-ng) | GPL (the program, not its speech) | In use: test lines for lip-sync, robotic voice. |
+| [NVIDIA Audio2Face-3D](https://github.com/NVIDIA/Audio2Face-3D-SDK) | SDK MIT; models NVIDIA Open Model License (commercial use allowed) | Not used yet: whole-face animation from audio. Needs an NVIDIA GPU (CUDA, TensorRT), about 1 GB of video memory per stream for the regression models. |
+| [MediaPipe Face Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker) | Apache 2.0 | Not used yet: ARKit weights from any video, CPU only. Less precise than a depth camera. |
+| Live Link Face (Epic, iPhone with Face ID) | Free app; the recordings are yours | Not used yet: 52 ARKit weights and head and eye turns per frame as CSV, at 60 fps. |
+
+Body clips are converted onto each group's skeleton by bone name (Godot's humanoid profile) with `./run animations`, which copies bone directions frame by frame (docs/formats/group_skeleton.md).
 
 ## Textures from other ecosystems
 

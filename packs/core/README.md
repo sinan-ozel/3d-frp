@@ -86,16 +86,35 @@ and 2 (CC0). Rebuild them after the heads and bodies (downloaded from
 for g in woman man; do
   for f in "downloaded/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb" \
            "downloaded/Universal Animation Library 2[Standard]/Unreal-Godot/UAL2_Standard.glb"; do
-    ./run animations "$f" --bonemap quaternius --group packs/core/$g
+    ./run animations "$f" --bonemap quaternius --group packs/core/groups/$g
   done
 done
 ```
 
-An NPC plays `idle_loop` unless its file names another clip with `animation:`.
+An NPC plays `idle_talkingphone_loop` unless its file names another clip with `animation:`.
+
+## Sliders and face shapes
+
+Each group's `sliders/mesh.glb` and `expressions/mesh.glb` hold its sliders and its ARKit face
+shapes, as shape keys on the reference body (docs/formats/sliders.md, docs/formats/expressions.md).
+`refresh` carries both onto every head and body; `head` and `body` do it for the piece they write.
+
+```bash
+for g in woman man; do
+  ./run sliders seed --group packs/core/groups/$g             # once: the starter sliders
+  ./run expressions seed --group packs/core/groups/$g         # once: the face shapes, from ICT-FaceKit
+  ./run sliders refresh --group packs/core/groups/$g
+done
+```
+
+`animations/face/` holds the facial clips, which play on any head (docs/formats/face_clips.md).
+`talk_test` is a line spoken by espeak-ng and lip-synced by Rhubarb (`./run lipsync`).
 
 ## Credits
 
-All character assets are CC-BY 4.0; the animations are CC0 (Universal Animation Library 1 and 2 by Quaternius, credited with thanks though not required). Each folder's `provenance.yaml` records the source and the
+All character assets are CC-BY 4.0; the face shapes are MIT (the ICT Face Model Light,
+Copyright (c) 2020 USC Institute for Creative Technologies; the licence is in each
+`expressions/ICT-FaceKit.LICENSE.txt`); the animations are CC0 (Universal Animation Library 1 and 2 by Quaternius, credited with thanks though not required). Each folder's `provenance.yaml` records the source and the
 changes made.
 
 - This work is based on "Carla Rigged 001 - Rigged 3D Business Women" (https://sketchfab.com/3d-models/carla-rigged-001-rigged-3d-business-women-acf520f450d14dd799f98a6fede3edf5) by Renderpeople (https://sketchfab.com/renderpeople) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

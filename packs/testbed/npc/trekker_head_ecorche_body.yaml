@@ -3,3 +3,5 @@ body: core/groups/man/bodies/ecorche
 head: core/groups/man/heads/trekker
 skin: core/groups/man/skins/ecorche
 face: core/groups/man/faces/trekker
+sliders: { weight: 1.0, nose_width: 1.0 }
+face_animation: talk_test

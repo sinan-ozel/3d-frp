@@ -1,0 +1,6 @@
+title: talk_test
+source: spoken by espeak-ng (en-us) from the text
+text: "Hello there. I am testing my new face. Can you see my lips move while I talk on the phone? Wonderful, perfect, amazing."
+made: '2026-12-04'
+licence: same as the recording
+changes: mouth shapes found by Rhubarb Lip Sync (with the text), turned into ARKit shape weights by tools/lipsync/lipsync.py
