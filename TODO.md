@@ -18,6 +18,11 @@ Not planned: `OpenPose` as a rig to import. It has no finger bones, and it is a 
 
 - [ ] **Throat notch.** On MPFB bodies a small notch shows at the base of the throat, seen from the side.
 
-## Clothes
+## What characters wear
 
-- [ ] **Clothes as separate assets.** One complete body; each garment has its own mesh on the group's skeleton, its own copy of the sliders, and a list of the skin it covers, which the engine leaves out. Start with shorts and pants on one MPFB body, then fit them to a second.
+- [x] **Garments (Path B)** ([docs/formats/garments.md](docs/formats/garments.md)): clothes and armour as separate meshes, with the skin under them left out.
+- [ ] **Pants**, to prove swapping with the shorts.
+- [ ] **Garments on a second body.** Fit one garment to every body of its group.
+- [ ] **Family-friendly bodies and skins.** The bodies of `female_humanoid` are undressed under their garments: use textures and meshes without the details.
+- [ ] **Overlays (Path A):** painted onto the skin.
+- [ ] **Drapes (Path C):** physics with collision, for cloaks and long skirts.

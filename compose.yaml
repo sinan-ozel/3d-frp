@@ -1,6 +1,9 @@
 # One service per tool. Start with ./run <service>, never directly on the host.
 x-tool: &tool
   user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+  # A tool that needs more is stopped, instead of the desktop. More: TOOL_MEMORY=10g ./run ...
+  mem_limit: "${TOOL_MEMORY:-6g}"
+  memswap_limit: "${TOOL_MEMORY:-6g}"
   volumes:
     - .:/repo
 
@@ -58,6 +61,12 @@ services:
     <<: *tool
     build: tools/importers
     entrypoint: [python, /repo/tools/importers/mpfb.py]
+    network_mode: none
+
+  garment:
+    <<: *tool
+    build: tools/importers
+    entrypoint: [python, /repo/tools/importers/garment.py]
     network_mode: none
 
   mpfb_faceunits:

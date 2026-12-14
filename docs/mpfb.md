@@ -2,7 +2,7 @@
 
 How to make a person in Blender with MPFB, and turn them into a **group** that the engine can load: a kind of people (elves, villagers, orcs) who share one skeleton, one set of animations and one neck seam, so that any head of the group fits any body of it. No Blender experience is needed.
 
-MPFB ("MakeHuman Plugin For Blender") is free. You set the body with sliders, pick skin, eyes, hair and underwear from a library, export one file, and run one command.
+MPFB ("MakeHuman Plugin For Blender") is free. You set the body with sliders, pick skin, eyes and hair from a library, export one file, and run one command.
 
 ## 1. Set up, once
 
@@ -37,11 +37,11 @@ Keep to this order. The rig has to come before the eyes and clothes, because MPF
    **Still grey, like clay?** Blender starts in a view that hides textures. With the mouse over the 3D view, press `Z` and choose `Material Preview`, or click the third of the four small ball icons at the top right of the 3D view.
 5. **Face.** In the same way, one each from `Eyes library`, `Eyebrows library`, `Eyelashes library`, `Teeth library` and `Tongue library`. Do not skip the teeth and tongue, or the open mouth is empty.
 6. **Hair.** `Hair library`, or none.
-7. **Underwear.** `Clothes library`. Load underwear only, not outfits: what you load here becomes part of the body for good.
+7. **No clothes, for a person who will wear garments.** What the person wears in this export becomes part of the body for good. Leave it undressed, and make the clothes separately ([docs/formats/garments.md](formats/garments.md)).
 
 If you picked the wrong thing, click `Unequip` at it.
 
-**Underwear from elsewhere.** An item downloaded on its own from the [MakeHuman clothes page](http://www.makehumancommunity.org/clothes.html) is a few files in a folder, one of them ending in `.mhclo`. Load it with `Apply assets > Load MHCLO > Load clothes from file`.
+**Clothes from elsewhere**, for making garments. An item downloaded on its own from the [MakeHuman clothes page](http://www.makehumancommunity.org/clothes.html) is a few files in a folder, one of them ending in `.mhclo`. Load it with `Apply assets > Load MHCLO > Load clothes from file`.
 
 **Do not** edit the body mesh by hand, subdivide it, or use anything from `Topologies library`. The face shapes are matched to MPFB's own mesh, and the command stops if it has changed.
 
@@ -49,7 +49,7 @@ Save the scene as a `.blend` file, so you can come back to it.
 
 ## 3. Export
 
-1. Put the mouse over the 3D view and press `A`, so that everything is selected: body, rig, eyes, hair, underwear.
+1. Put the mouse over the 3D view and press `A`, so that everything is selected: body, rig, eyes, hair.
 2. `File > Export > glTF 2.0 (.glb/.gltf)`.
 3. In the settings on the right:
    - `Format`: `glTF Binary (.glb)`
@@ -82,7 +82,7 @@ mods/my_people/
 │   ├── sliders/            two starter sliders, weight and nose width
 │   ├── heads/lyra/         her head, with eyes, teeth and hair
 │   ├── faces/lyra.png      its texture
-│   ├── bodies/lyra/        her body, with the underwear
+│   ├── bodies/lyra/        her body
 │   └── skins/lyra.png      its texture
 └── npc/lyra.yaml           lyra herself: which head, body and textures
 ```
@@ -159,6 +159,5 @@ Leave out anything marked non-commercial (NC) or with no licence, if you want to
 ## Known limits
 
 - When the neck bends far, a slight notch can show at the base of the throat, seen from the side.
-- Clothes other than underwear: not yet. They will be a separate kind of asset, worn over the body.
 - Straps that MPFB lays very close to the skin can sink into it in places.
 - A group has 51 of the 52 ARKit face shapes: `tongueOut` is left out, as in the core groups.

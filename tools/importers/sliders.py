@@ -391,6 +391,9 @@ def cmd_refresh(args):
             if args.only and f"{folder}/{path.parent.name}" != args.only:
                 continue
             refresh_piece(path, side, group, ref, sliders)
+    import garment                                          # what is worn moves with the body
+    if not args.only or args.only.startswith("bodies/"):
+        garment.refresh(group.name, args.only and args.only.split("/")[1])
     print("  done; check the seams with ./run human_group check NAME")
 
 

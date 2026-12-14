@@ -406,6 +406,9 @@ def main(argv=None):
                                   scale=None, head_only=False, size=4096)
         if args.only != "skin":
             ok &= hg.piece(options, side, part_c, prov)
+            if side < 0:
+                import garment                                  # garments made for this body follow its new mesh
+                garment.refresh(args.group, args.name)
             continue
         with tempfile.TemporaryDirectory() as tmp:
             options.out = tmp

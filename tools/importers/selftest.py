@@ -299,6 +299,57 @@ def test_mpfb(tmp):
     check("a skin that fits no body is refused", "fits none" in said and not (group / "skins/dark.png").exists(), said)
 
 
+def test_garments(tmp):
+    print("garments")
+    import garment
+    from packcheck import check as packs, group_slots
+    from types import SimpleNamespace
+
+    def errors(want, label, **files):
+        for name, text in files.items():
+            (g / f"{name}.yaml").write_text(text)
+        got = packs(tmp)
+        check(label, (not got) if want is None else any(want in e for e in got), got)
+    group = tmp / "packs/core/groups/elf"
+    g = group / "garments/jeans"
+    (g / "textures").mkdir(parents=True)
+    (group / "skeleton").mkdir()
+    (g / "textures/blue.png").touch()
+    (g / "mesh.glb").touch()
+    errors(None, "a good garment", garment="slots: [legs, thighs, waist]\n", blue="label: Blue\ntexture: blue.png\n")
+    errors("no slot 'thigh'", "a slot the group lacks", garment="slots: [legs, thigh]\n")
+    errors("no file textures/red.png", "a look without its texture", garment="slots: [legs]\n", red="texture: red.png\n")
+    (group / "slots.yaml").write_text("- torso\n- tail\n")
+    errors("no slot 'legs'", "a group's own slots replace the default ones")
+    check("slots.yaml is read", group_slots(group) == ["torso", "tail"], group_slots(group))
+
+    # a pipe of skin in a shorter pipe of cloth with a hole in it
+    def pipe(radius, length, around=48):
+        rows = round(length / 0.0125) + 1
+        a, z = np.meshgrid(np.arange(around) * 2 * np.pi / around, np.linspace(-length / 2, length / 2, rows))
+        k = np.arange(rows * around).reshape(rows, around)
+        n = np.roll(k, -1, 1)
+        quads = np.stack([k[:-1], n[:-1], n[1:], k[1:]], -1).reshape(-1, 4)
+        return np.c_[radius * np.cos(a.ravel()), radius * np.sin(a.ravel()), z.ravel()], np.r_[quads[:, :3], quads[:, [0, 2, 3]]]
+
+    at_hole = lambda p, r: (p[:, 0] > 0) & (np.hypot(p[:, 1], p[:, 2]) < r)
+    skin, skin_faces = pipe(0.1, 1.0)
+    cloth, cloth_faces = pipe(0.11, 0.5)
+    cloth_faces = cloth_faces[~at_hole(cloth[cloth_faces].mean(1), 0.05)]
+    out = lambda v: v * [1, 1, 0] / np.linalg.norm(v[:, :2], axis=1, keepdims=True)
+    hidden, tuck, _ = garment.covered_skin(
+        SimpleNamespace(verts=skin, faces=skin_faces), [("weight", 0.03 * out(skin), None)],          # fuller by 3 cm,
+        SimpleNamespace(verts=cloth, faces=cloth_faces), [("weight", 0.015 * out(cloth), None)])      # the cloth by less
+    at = skin[skin_faces].mean(1)
+    inside = (np.abs(at[:, 2]) < 0.2) & (at[:, 0] < 0)
+    hole = at_hole(at, 0.03)
+    check("skin under the cloth is hidden", hidden[inside].mean() > 0.99, hidden[inside].mean())
+    check("skin outside it and in a hole is not", not hidden[np.abs(at[:, 2]) > 0.25].any() and not hidden[hole].any(),
+          (hidden[np.abs(at[:, 2]) > 0.25].sum(), hidden[hole].sum()))
+    hem = tuck > 0
+    check("skin at the hem is tucked below the cloth, at weight 1 too", hem.any() and tuck[hem].min() > 0.005, tuck[hem].min() if hem.any() else 0)
+
+
 def main():
     with tempfile.TemporaryDirectory() as t:
         tmp = Path(t)
@@ -309,6 +360,8 @@ def main():
     with tempfile.TemporaryDirectory() as t:
         test_textures(Path(t))
         test_mpfb(Path(t))
+    with tempfile.TemporaryDirectory() as t:
+        test_garments(Path(t))
     test_wrap()
     test_sketchfab()
     test_bone_names()

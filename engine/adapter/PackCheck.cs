@@ -10,7 +10,8 @@ namespace NpcWorld.Adapter;
 ///
 /// Errors: two packs define the same group; a pack extends a group no pack defines; an extending
 /// pack has a part (category/name, extensions dropped) the defining pack already has, without
-/// listing it under replaces: in its pack.yaml. These keep NPC files' short names unambiguous.
+/// listing it under replaces: in its pack.yaml. These keep NPC files' short names unambiguous. Also a
+/// garment whose slots, looks or files are wrong (docs/formats/garments.md).
 /// </summary>
 public static class PackCheck
 {
@@ -24,6 +25,9 @@ public static class PackCheck
                 errors.Add($"group '{name}' is defined by more than one pack " +
                            $"({string.Join(", ", folders.Select(g.Rel))}). Rename one, " +
                            "or remove its reference/ and skeleton/ so that it extends the other.");
+        foreach (var name in g.Defined.Keys)
+            foreach (var folder in g.Defined[name].Concat(g.Extended.GetValueOrDefault(name) ?? []))
+                errors.AddRange(Garments(g, name, folder));
         foreach (var (name, folders) in g.Extended)
         {
             if (!g.Defined.TryGetValue(name, out var owners))
@@ -50,6 +54,28 @@ public static class PackCheck
             }
         }
         return errors;
+    }
+
+    private static IEnumerable<string> Garments(Groups g, string group, string folder)
+    {
+        var garments = Path.Combine(folder, "garments");
+        if (!Directory.Exists(garments))
+            yield break;
+        var slots = Garment.SlotsOf(g, group);
+        foreach (var garment in Directory.GetDirectories(garments).Order())
+        {
+            var looks = Garment.Looks(garment).ToList();
+            if (looks.Count == 0)
+                yield return $"{g.Rel(garment)} has no look, such as {Path.GetFileName(garment)}.yaml with a label and a texture";
+            foreach (var look in looks)
+            {
+                string? error = null;
+                try { Garment.Read(garment, look, slots, group); }
+                catch (InvalidDataException e) { error = e.Message; }
+                if (error is not null)
+                    yield return $"{g.Rel(garments)}: {error}";
+            }
+        }
     }
 
     private static string Pack(string groupFolder) => Path.GetDirectoryName(Path.GetDirectoryName(groupFolder))!;

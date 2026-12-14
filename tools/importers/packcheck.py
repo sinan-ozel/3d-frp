@@ -12,6 +12,10 @@ A group folder is <pack>/groups/<name>/. One that holds reference/ or skeleton/ 
 
 A part is an entry two levels down (bodies/ecorche, skins/ecorche, animations/idle_loop), named
 without extensions so that a texture's companion maps (ecorche.normal.png) count as the texture.
+
+Garments (docs/formats/garments.md), <group>/garments/<name>/, are checked too: the mesh, garment.yaml
+with slots the group has, and every look's texture. A group's slots are SLOTS, or the list in the
+slots.yaml of the pack that defines it.
 """
 
 import sys
@@ -22,6 +26,8 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 DEFINES = ("reference", "skeleton")
 NOT_PARTS = {"provenance.yaml"}
+SLOTS = ("feet", "legs", "thighs", "waist", "torso")
+GARMENT_FILES = ("garment", "provenance")          # the .yaml files of a garment that are not looks
 
 
 def pack_folders(root):
@@ -47,6 +53,39 @@ def replaced(pack):
     return set((data.get("replaces") or {}).keys())
 
 
+def group_slots(group):
+    """The slots of the group defined by this folder."""
+    f = group / "slots.yaml"
+    return list(yaml.safe_load(f.read_text()) or []) if f.exists() else list(SLOTS)
+
+
+def slot_errors(slots, known, group):
+    if not slots or not isinstance(slots, list):
+        return ["no slots"]
+    return [f"the group '{group}' has no slot '{s}' (it has {', '.join(known)})" for s in slots if s not in known] + \
+        [f"the slot '{s}' is listed twice" for s in sorted({s for s in slots if slots.count(s) > 1})]
+
+
+def garment_errors(group, known, root):
+    """What is wrong with the garments in one group folder."""
+    errors = []
+    for g in sorted(x for x in (group / "garments").glob("*") if x.is_dir()):
+        where = g.relative_to(root)
+        if not (g / "mesh.glb").exists():
+            errors.append(f"{where} has no mesh.glb")
+        f = g / "garment.yaml"
+        data = (yaml.safe_load(f.read_text()) or {}) if f.exists() else {}
+        errors += [f"{where}/garment.yaml: {e}" for e in slot_errors(data.get("slots"), known, group.name)]
+        looks = [x for x in sorted(g.glob("*.yaml")) if x.stem not in GARMENT_FILES]
+        if not looks:
+            errors.append(f"{where} has no look, such as {g.name}.yaml with a label and a texture")
+        for look in looks:
+            texture = (yaml.safe_load(look.read_text()) or {}).get("texture")
+            if not texture or not (g / "textures" / texture).is_file():
+                errors.append(f"{where}/{look.name}: " + (f"no file textures/{texture}" if texture else "no texture"))
+    return errors
+
+
 def check(root=ROOT):
     """A list of error messages; empty when the packs agree."""
     defines, extends = {}, {}
@@ -61,6 +100,11 @@ def check(root=ROOT):
             where = ", ".join(str(p.relative_to(root) / "groups" / name) for p in packs)
             errors.append(f"group '{name}' is defined by more than one pack ({where}). Rename one, or "
                           f"remove its reference/ and skeleton/ so that it extends the other.")
+    for name, packs in sorted(defines.items()):
+        for p in [*packs, *extends.get(name, [])]:
+            errors += garment_errors(p / "groups" / name, group_slots(packs[0] / "groups" / name), root)
+            if p not in packs and (p / "groups" / name / "slots.yaml").exists():
+                errors.append(f"{p.relative_to(root)}/groups/{name}/slots.yaml: only the pack that defines the group sets its slots")
     for name, packs in sorted(extends.items()):
         if name not in defines:
             for p in packs:

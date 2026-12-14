@@ -12,7 +12,7 @@ The seam follows the jawline: just under the chin at the front, rising under the
 belongs to its own head, and a skin to its own body; the engine blends their colours across the seam
 when it loads an NPC. Heads keep their own eyes. Heads and bodies do not cross between groups.
 
-Bodies keep the clothes their source came with; the groups have no separate outfits yet.
+The bodies of `man` keep the clothes their source came with. Those of `female_humanoid` are undressed, and wear garments (docs/formats/garments.md).
 
 Rebuilding a contract changes the group's neck: every head and body must be fitted again.
 Adding a head or body step by step: docs/agents/recover_head.md.
@@ -24,21 +24,29 @@ shapes and animations. See it with `./run viewer --interior=testbed/interiors/fe
 
 | Name | Head | Body | Source |
 | --- | --- | --- | --- |
-| `young_human` | yes | yes | MPFB, all CC0. The shorts (cortu) and top (wolgade) are part of the body for now. Also the source of the neck contract. |
+| `young_human` | yes | yes | MPFB, all CC0. The body is undressed. Also the source of the neck contract. |
 | `carla` | yes | | Renderpeople, Carla Rigged 001 |
 | `claudia` | yes | | Renderpeople, Claudia Rigged 002 |
 
 `skins/darker_complexion` is a second skin for the body of `young_human`, from a second MPFB export that
 differs only in its skin. An NPC wears it with `skin: darker_complexion`.
 
+| Garment | Slots | Looks | Source |
+| --- | --- | --- | --- |
+| `shorts` | thighs, waist | `denim_shorts` | Cortu Johnstone, MakeHuman clothes, CC0 |
+| `crop_top` | torso | `star_crop_top` | wolgade, MakeHuman clothes, CC0 |
+
 ### Rebuild
 
-`created/female_base.glb` and `created/female_darker_complexion.glb` are the exports from Blender; they are not in the repository. Download the other
+`created/female_base.glb`, `created/female_darker_complexion.glb` and `created/young_human_shorts_and_top.glb` are the exports from Blender; they are not in the repository. Download the other
 models' glTF from Sketchfab into `downloaded/<folder>/` (the folder names below are Sketchfab's), then:
 
 ```bash
 ./run mpfb created/female_base.glb --pack packs/core --group female_humanoid --name young_human --overwrite
 ./run mpfb created/female_darker_complexion.glb --pack packs/core --group female_humanoid --name darker_complexion --only skin
+D="created/young_human_shorts_and_top.glb --pack packs/core --group female_humanoid --licence CC0-1.0"
+./run garment $D --name shorts --slots thighs,waist --part shorts --look denim_shorts --label "Denim Shorts" --author "Cortu Johnstone"
+./run garment $D --name crop_top --slots torso --part top --look star_crop_top --label "Star Crop Top" --author wolgade
 ./run human_group head downloaded/carla_rigged_001_-_rigged_3d_business_women/scene.gltf --bonemap renderpeople --name carla
 ./run human_group head downloaded/claudia_rigged_002_-_3d_rigged_business_women/scene.gltf --bonemap renderpeople --name claudia
 ```

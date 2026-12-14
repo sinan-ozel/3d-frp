@@ -66,6 +66,7 @@ class Part:
     role: str = ""                 # "inner": the mouth's inside, which the neck is not measured on;
                                    # "hair": the same, and never cut at the neck: all of it is the head's
     alpha: bool = False            # the texture's alpha cuts holes (hair, eyebrows)
+    source: str = ""               # the mesh's full name in the file
 
 
 @dataclass
@@ -149,7 +150,8 @@ def load_character(path, bonemap_name):
             n = sum(w[:, k:k + 1] * np.einsum("nij,nj->ni", lin[j[:, k]], n) for k in range(4))
             n /= np.linalg.norm(n, axis=1, keepdims=True).clip(1e-12)
             f = g.accessor(p["indices"]).reshape(-1, 3).astype(int) if "indices" in p else np.arange(len(v)).reshape(-1, 3)
-            part = Part(name=re.split(r"[_.\s]", mesh.get("name") or "part")[0].lower() or "part")
+            part = Part(name=re.split(r"[_.\s]", mesh.get("name") or "part")[0].lower() or "part",
+                        source=node.get("name") or mesh.get("name") or "part")
             if "material" in p:
                 m = g.json["materials"][p["material"]]
                 pbr = m.get("pbrMetallicRoughness", {})

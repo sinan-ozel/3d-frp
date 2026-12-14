@@ -28,6 +28,9 @@ public sealed class NpcSpec
     /// <summary>Slider values, 0 to 1, by name: shape keys the group's sliders put on every head and
     /// body (docs/formats/sliders.md). A piece without a slider's shape key ignores it.</summary>
     public Dictionary<string, float>? Sliders { get; set; }
+    /// <summary>What the NPC wears at first: garments of the group and their look, such as
+    /// jeans/blue_jeans (docs/formats/garments.md). Two in one slot are an error.</summary>
+    public List<string>? InitialOutfit { get; set; }
 }
 
 /// <summary>
@@ -71,7 +74,10 @@ public static class Npc
                 spec.Skin is null ? null : groups.Part(spec.Group, "skins", spec.Skin),
                 spec.Face is null ? null : groups.Part(spec.Group, "faces", spec.Face),
                 spec.Eyes is null ? null : groups.Part(spec.Group, "eyes", spec.Eyes));
-            return Build(loader, spec, p, id);
+            var outfit = new Outfit();
+            foreach (var garment in spec.InitialOutfit ?? [])
+                outfit.Equip(Garment.Load(groups, spec.Group, garment));
+            return Build(loader, spec, p, outfit, id);
         }
         catch (InvalidDataException e)
         {
@@ -84,7 +90,7 @@ public static class Npc
     /// <summary>Where the NPC's group and parts are on disk.</summary>
     private sealed record PartPaths(string Group, string Body, string? Head, string? Skin, string? Face, string? Eyes);
 
-    private static Node3D Build(AssetLoader loader, NpcSpec spec, PartPaths p, string id)
+    private static Node3D Build(AssetLoader loader, NpcSpec spec, PartPaths p, Outfit outfit, string id)
     {
         var root = loader.LoadGlb(Path.Combine(p.Body, "mesh.glb"));
         root.Name = id.Replace('/', '_');
@@ -92,6 +98,7 @@ public static class Npc
             AssetLoader.ApplyTextureSet(root, p.Skin);
         var skeleton = SkeletonOf(root, p.Body);
         float eyeScale = 1f;
+        Dress(loader, root, skeleton, spec, outfit, id);
 
         if (p.Head is not null)
         {
@@ -108,7 +115,7 @@ public static class Npc
                 var skinImage = Image.LoadFromFile(p.Skin + ".png");
                 var face = AssetLoader.Walk(head).OfType<MeshInstance3D>()
                     .Select(m => RingColours(m, SeamOf(m, headSkeleton), faceImage, top: false)).FirstOrDefault(c => c is not null);
-                foreach (var mesh in AssetLoader.Walk(root).OfType<MeshInstance3D>().ToList())
+                foreach (var mesh in AssetLoader.Walk(root).OfType<MeshInstance3D>().ToList())     // a garment has no seam
                     if (face is not null && SeamOf(mesh, skeleton) is var seam && RingColours(mesh, seam, skinImage, top: true) is { } skin)
                     {
                         TintNeck(mesh, seam, skin, face);
@@ -124,6 +131,25 @@ public static class Npc
         Animate(loader, root, skeleton, spec, p.Group, id);
         AnimateFace(loader, root, skeleton, spec, id);
         return root;
+    }
+
+    /// <summary>Puts the garments on the body's skeleton and takes off the skin they cover.</summary>
+    private static void Dress(AssetLoader loader, Node3D root, Skeleton3D skeleton, NpcSpec spec, Outfit outfit, string id)
+    {
+        var body = AssetLoader.Walk(root).OfType<MeshInstance3D>().First();
+        var covered = new CoveredSkin();
+        foreach (var garment in outfit.Garments)
+        {
+            var worn = loader.LoadGlb(Path.Combine(garment.Folder, "mesh.glb"));
+            AssetLoader.ApplyTextureSet(worn, garment.Texture);
+            if (!covered.Add(worn, spec.Body))
+                GD.PushWarning($"{id}: the garment {garment.Id} was not made for the body '{spec.Body}', which may show through it");
+            MoveMeshes(worn, SkeletonOf(worn, garment.Id), skeleton);
+            worn.Free();
+        }
+        if (!covered.Apply(body))
+            GD.PushWarning($"{id}: the body '{spec.Body}' has changed since its garments were made, and may show through them. " +
+                           $"Run: ./run sliders refresh --group <the folder of {spec.Group}>");
     }
 
     private const string FaceClips = "core/animations/face";
@@ -290,15 +316,20 @@ public static class Npc
             body.SetBoneRest(b, head.GetBoneRest(i));
         }
         body.ResetBonePoses();
+        MoveMeshes(head, head, body);
+    }
 
-        foreach (var mesh in AssetLoader.Walk(head).OfType<MeshInstance3D>().ToList())
+    /// <summary>Moves the meshes under a node onto another skeleton, bound to its bones by name.</summary>
+    private static void MoveMeshes(Node from, Skeleton3D old, Skeleton3D body)
+    {
+        foreach (var mesh in AssetLoader.Walk(from).OfType<MeshInstance3D>().ToList())
         {
             var skin = new Skin();
             for (int k = 0; k < mesh.Skin.GetBindCount(); k++)
             {
                 var name = mesh.Skin.GetBindName(k);
                 if (string.IsNullOrEmpty(name))
-                    name = head.GetBoneName(mesh.Skin.GetBindBone(k));
+                    name = old.GetBoneName(mesh.Skin.GetBindBone(k));
                 skin.AddNamedBind(name, mesh.Skin.GetBindPose(k));
             }
             mesh.GetParent().RemoveChild(mesh);
