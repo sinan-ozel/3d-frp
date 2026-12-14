@@ -30,4 +30,4 @@ After cloning, run `git lfs install` once.
 
 ## Licence
 
-The code and documents are under the [MIT License](LICENSE). Assets in packs keep their own licences, which are recorded in each asset's provenance entry.
+The code and documents are Copyright (c) 2026 Sinan Ozel and licensed under the [GNU General Public License, version 3](LICENSE). Assets in packs keep their own licences, which are recorded in each asset's provenance entry.
