@@ -9,12 +9,12 @@ One skinned glTF mesh: the body of the neck contract's source, untextured, with 
 - **Bone names:** Godot's humanoid profile (ADR 0005). It must have the torso, neck, head, arm, hand, leg and foot bones. It may have extra bones, such as twist bones or eyelids.
 - **Rests:** canonical, as in every piece of the group. Each bone's Y axis points at its main child and Z to the front; the eye bones are world-aligned.
 - **Neck:** placed as in the neck contract (`docs/formats/neck_contract.md`).
-- **Pose:** the source's rest pose. In both groups that is the Renderpeople A-pose, arms about 45 degrees down.
+- **Pose:** the source's rest pose. In `man` that is the Renderpeople A-pose, arms about 45 degrees down.
 
-| | `woman` | `man` |
+| | `female_humanoid` | `man` |
 | --- | --- | --- |
-| Source | Carla Rigged 001 | Eric Rigged 001 |
-| Bones | 89 | 89 |
+| Source | `young_human`, made with MPFB | Eric Rigged 001 |
+| Bones | 64 | 89 |
 
 `human_group contract` writes it next to the neck contract, from the same source.
 

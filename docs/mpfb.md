@@ -66,7 +66,7 @@ From the repository's folder, in a terminal:
 ```
 
 - `--pack`: your mod's folder. It is created if it is new. Use `packs/local` for something you only want to try: git ignores it.
-- `--group`: the group's name. It has to be new: `woman` and `man` are taken by the core pack.
+- `--group`: the group's name. It has to be new: `female_humanoid` and `man` are taken by the core pack.
 - `--name`: this person's name. Lowercase letters, digits and underscores.
 
 It takes a few minutes, and ends with `passed`. It wrote:

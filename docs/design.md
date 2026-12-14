@@ -332,7 +332,7 @@ This applies only to groups that split heads from bodies. Every body and head in
 
 This turns geometric seam correctness into an exact check, not a judgement call. Texture continuity is covered under Rendering.
 
-The woman and man groups meet this with a neck contract each (docs/formats/neck_contract.md): a few rings of points around the neck either side of the seam. Heads and bodies end in the contract's exact seam points, weighted fully to Neck and with its normals, and pass through its rings on their side, so the surface keeps its slope across the seam. Their UVs are their own, not shared.
+The groups meet this with a neck contract each (docs/formats/neck_contract.md): a few rings of points around the neck either side of the seam. Heads and bodies end in the contract's exact seam points, weighted fully to Neck and with its normals, and pass through its rings on their side, so the surface keeps its slope across the seam. Their UVs are their own, not shared.
 
 **Skins and faces**
 

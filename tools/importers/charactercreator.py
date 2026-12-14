@@ -1,6 +1,6 @@
 """Convert a Reallusion Character Creator (CC3, CC4) character for your own use, into a local pack.
 
-  ./run charactercreator SOURCE --group woman --name NAME [--only head|body] [--scale S]
+  ./run charactercreator SOURCE --group female_humanoid --name NAME [--only head|body] [--scale S]
 
 SOURCE is the character as glTF (.gltf or .glb) with its textures: a Sketchfab download, or a CC
 export brought through Blender (import the FBX, then File > Export > glTF 2.0, glTF Binary, with
@@ -60,7 +60,7 @@ def auto_scale(source, group):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("source")
-    ap.add_argument("--group", required=True, help="the group to join, such as woman or man")
+    ap.add_argument("--group", required=True, help="the group to join, such as female_humanoid or man")
     ap.add_argument("--name", required=True, help="a short lowercase name for the head, body and NPC")
     ap.add_argument("--only", choices=("head", "body"), help="convert just one of the two")
     ap.add_argument("--scale", type=float, help="scale the source by this (default: automatic)")
