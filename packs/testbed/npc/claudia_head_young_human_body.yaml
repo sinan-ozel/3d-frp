@@ -8,4 +8,4 @@ face_animation: talk_test
 sliders: { weight: 1.0 }    # 0 is her own shape, 1 the heaviest; save to see it change in the viewer
 initial_outfit:
   - shorts/denim_shorts
-  - crop_top/star_crop_top
+  - camisole/camisole

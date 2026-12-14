@@ -16,7 +16,7 @@ The problem garments solve is **clipping**: skin poking through cloth, because t
 
 ## Slots
 
-A slot is a place on the body. There are five for now:
+A slot is a place on the body. There are nine:
 
 | Slot | What it covers |
 | --- | --- |
@@ -25,8 +25,12 @@ A slot is a place on the body. There are five for now:
 | `thighs` | the upper legs |
 | `waist` | the hips |
 | `torso` | the chest and belly, without the arms |
+| `left_arm`, `right_arm` | the upper arms, from shoulder to elbow |
+| `left_forearm`, `right_forearm` | the forearms, from elbow to wrist |
 
-A garment occupies one or more. Pants take `legs`, `thighs` and `waist`; shorts take `thighs` and `waist`; a sleeveless top takes `torso`.
+Left and right are the character's own. They are separate on purpose, so that a single sleeve or bracer can be worn on one arm.
+
+A garment occupies one or more. Pants take `legs`, `thighs` and `waist`; shorts take `thighs` and `waist`; a sleeveless top takes `torso`, a T-shirt `torso`, `left_arm` and `right_arm`, and a sweater the forearms as well.
 
 **One slot, one garment.** While a slot is occupied, nothing else can be equipped in it. The garment there has to be taken off first. An NPC file that puts two garments in one slot is an error that names both. This is how clipping between clothes is prevented: two meshes never share a place.
 
@@ -36,7 +40,7 @@ Slots do not say which skin is hidden. That is worked out from the garment's sha
 
 ### Who defines the slots
 
-Slot names are reserved words, and each group has one list of them. The five above are the default. A group with another body lists its own in `<group>/slots.yaml`, which replaces the default:
+Slot names are reserved words, and each group has one list of them. The nine above are the default. A group with another body lists its own in `<group>/slots.yaml`, which replaces the default:
 
 ```yaml
 # a group of snake people
@@ -104,6 +108,7 @@ When the other kinds exist, they go in the same list, and a name such as `jeans`
 ```
 
 - If the person wears several things, pick one with `--part` and a piece of its name in Blender. Given several times, it makes one garment of several meshes, such as boots with pants.
+- A top that reaches over the hips clips with whatever is worn at the `waist`. `--shorten 0.1` cuts 10 cm off its bottom.
 - The pack can be your own mod, adding to a group another pack defines.
 - A garment that exists is replaced only with `--overwrite`. Its other looks are kept.
 
@@ -111,7 +116,7 @@ When the other kinds exist, they go in the same list, and a name such as `jeans`
 
 - **Same skeleton.** The garment is put on the group's skeleton with its own weights, so every animation moves it.
 - **Same sliders.** Each point of the garment takes the movement of the skin under it, so cloth and skin grow together.
-- **Covered skin.** A point of skin is covered if the cloth is just over it, with each slider at 0 and at 1. Covered triangles are left out when the NPC is built, except 1.2 cm along the garment's edges, so no gap shows at a hem. That strip is moved inwards, at least 4 mm and as far as it takes to stay under the cloth.
+- **Covered skin.** A point of skin is covered if the cloth is just over it, with each slider at 0 and at 1. Covered triangles are left out when the NPC is built, except 1.2 cm along the garment's edges, and more where the cloth is loose, so no gap shows at a hem or in a neckline. That strip is moved inwards, at least 4 mm and as far as it takes to stay under the cloth.
 - The list of covered skin is in the extras of `mesh.glb`: `body`, `body_triangles`, `body_vertices`, `hidden` (one bit per triangle) and `tuck` (one byte per vertex, in 0.1 mm), both in base64.
 
 The body files never change. `./run sliders refresh` and importing the body again with `./run mpfb --overwrite` fit its garments again.

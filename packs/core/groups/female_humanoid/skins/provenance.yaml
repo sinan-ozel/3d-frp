@@ -6,7 +6,9 @@ young_human.png:
   licence: CC0-1.0
   licence_url: https://creativecommons.org/publicdomain/zero/1.0/
   fetched: '2026-12-14'
-  changes: cropped from the source texture to the body's UVs, with a strip for the neck band sampled from it
+  changes: 'cropped from the source texture to the body''s UVs, with a strip for the
+    neck band sampled from it; painted on by tools/importers/paint_skin.py, in the
+    outline of: Light_Sports_Bra, cortu_jeans_shorts'
 darker_complexion.png:
   source: https://static.makehumancommunity.org/mpfb.html
   file: female_darker_complexion.glb
@@ -15,4 +17,6 @@ darker_complexion.png:
   licence: CC0-1.0
   licence_url: https://creativecommons.org/publicdomain/zero/1.0/
   fetched: '2026-12-14'
-  changes: cropped from the source texture to the body's UVs, with a strip for the neck band sampled from it
+  changes: 'cropped from the source texture to the body''s UVs, with a strip for the
+    neck band sampled from it; painted on by tools/importers/paint_skin.py, in the
+    outline of: Light_Sports_Bra, cortu_jeans_shorts'

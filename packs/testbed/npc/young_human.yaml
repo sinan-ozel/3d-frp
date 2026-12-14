@@ -6,4 +6,4 @@ face: young_human
 face_animation: talk_test
 initial_outfit:
   - shorts/denim_shorts
-  - crop_top/star_crop_top
+  - t_shirt/basic_t_shirt

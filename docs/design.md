@@ -415,7 +415,12 @@ Because skins and faces are chosen independently, any skin must meet any face in
 2. **Seam-band data.** Each texture carries the colour, normal and roughness statistics of its seam band, a narrow strip next to the neck ring.
 3. **Runtime seam blend.** A shader blends albedo, normal and roughness over a short band on each side of the seam, driven by a blend-mask vertex attribute that is 0 away from the ring and 1 at it. Normals are blended and renormalised.
 
-Built so far, in `engine/adapter/Npc.cs`: a simpler form of step 3. When an NPC is assembled, the face texture's and the skin texture's colours next to the seam are read from the textures, at the vertices 0.5 to 2 cm from the seam on each side, as a median per sector, around the neck in 24 sectors. The seam is found from each piece's glTF extras (seam_tilt, seam_height; docs/formats/neck_contract.md). The body's vertices within 6 cm below the seam are tinted, with vertex colours, so the skin's ring colour becomes the face's. Colour only; normals and roughness are not blended yet, and there is no palette or normalisation (step 1). Hands and other visible skin away from the neck keep the skin texture's own tone.
+Built so far, in `engine/adapter/NeckBlend.cs`: a simpler form of steps 1 and 3, done on a copy of the skin texture when an NPC is assembled, without a shader and without touching the mesh.
+
+- **Tone.** The whole skin is multiplied by one colour, the ratio of the cheeks' colour to that of the body's neck, so body, arms and legs match the face. The cheeks are free of hair and beard, and a photo's neck is often in the chin's shade. The ratio is limited to 0.4 to 2.5.
+- **Strip.** Every head and body has a strip in its texture for the skin next to the seam, laid out the same way (docs/formats/neck_contract.md, `neck_strip`). The head's strip is mirrored over the seam into the body's, and fades out over its 4 cm. At the seam both sides show the same texels, so there is no line. Hair at the nape fades out three times sooner.
+
+Colour only: normals and roughness are not blended yet. A head or body without `neck_strip` is not blended, with a warning.
 
 Acceptance is a number. The colour difference (CIEDE2000) between samples on opposite sides of the seam, under neutral light, must stay below a threshold. The proposed starting value is 2.0 and will be tuned in the testbed. The harness measures every skin against every face in the testbed, and new textures against reference ones, so the algorithm can be replaced freely.
 

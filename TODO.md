@@ -16,13 +16,15 @@ Not planned: `OpenPose` as a rig to import. It has no finger bones, and it is a 
 
 ## Characters
 
-- [ ] **Throat notch.** On MPFB bodies a small notch shows at the base of the throat, seen from the side.
+- [ ] **New man's body.** Make the body of `man` with MakeHuman (MPFB), as for `female_humanoid`.
+- [ ] **Groups that are not human.** The engine plays any skeleton; the import tools ask for a humanoid one. Add an importer for one-piece creatures (deer, dragon), whose file brings its own skeleton and clips.
 
 ## What characters wear
 
 - [x] **Garments (Path B)** ([docs/formats/garments.md](docs/formats/garments.md)): clothes and armour as separate meshes, with the skin under them left out.
 - [ ] **Pants**, to prove swapping with the shorts.
 - [ ] **Garments on a second body.** Fit one garment to every body of its group.
+- [ ] **Garments straight from a MakeHuman download.** Fit an `.mhclo` to a body without opening Blender: its points hang on the base mesh, which the export of the body contains.
 - [ ] **Family-friendly bodies and skins.** The bodies of `female_humanoid` are undressed under their garments: use textures and meshes without the details.
 - [ ] **Overlays (Path A):** painted onto the skin.
 - [ ] **Drapes (Path C):** physics with collision, for cloaks and long skirts.

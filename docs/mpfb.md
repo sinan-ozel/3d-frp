@@ -158,6 +158,5 @@ Leave out anything marked non-commercial (NC) or with no licence, if you want to
 
 ## Known limits
 
-- When the neck bends far, a slight notch can show at the base of the throat, seen from the side.
 - Straps that MPFB lays very close to the skin can sink into it in places.
 - A group has 51 of the 52 ARKit face shapes: `tongueOut` is left out, as in the core groups.

@@ -2,7 +2,7 @@
 
   ./run garment SOURCE.glb --pack packs/core --group female_humanoid --name jeans
                 --slots legs,thighs,waist --look blue_jeans --label "Blue Jeans"
-                --author "Who made it" --licence CC0-1.0 [--part jeans_mesh] [--overwrite]
+                --author "Who made it" --licence CC0-1.0 [--part jeans_mesh] [--shorten 0.1] [--overwrite]
 
 SOURCE.glb is Blender's glTF export of a person whose body the group already has, wearing the
 garment. The body in the file is only used to find which of the group's bodies it is. Written:
@@ -18,8 +18,8 @@ garment. The body in the file is only used to find which of the group's bodies i
 thing; give it several times to make one garment of several meshes.
 
 How the skin is hidden: a skin vertex is covered if the garment lies just over it, at every slider
-at 0 and at 1. Triangles whose corners are all covered, and at least MARGIN from any bare skin, are
-listed in the mesh's extras, and the engine leaves them out. The covered skin that stays, under the
+at 0 and at 1. Triangles whose corners are all covered, and at least MARGIN from any bare skin (more
+where the cloth is loose, so nobody sees the hole), are listed in the mesh's extras, and the engine leaves them out. The covered skin that stays, under the
 garment's edges, is listed too, with how far the engine moves it inwards: TUCK, or as much as keeps
 it under the cloth at every slider.
 """
@@ -52,7 +52,8 @@ ASIDE = 0.005            # metres sideways the garment may be from the line stra
 FOLD = 0.04              # metres: how near the covered skin around a fold is
 FOLD_OVER = 0.08         # metres the cloth may be from the bottom of a fold
 FOLD_VERTS = 400         # a bare patch with more vertices is no fold
-MARGIN = 0.012           # metres of covered skin kept next to bare skin, so no gap shows at a hem
+MARGIN = 0.012           # metres of covered skin kept next to bare skin, so no gap shows at a hem,
+LOOK_IN = 3.0            # and this many times the cloth's distance more: one sees further into a loose neckline
 TUCK = 0.004             # metres that kept skin is moved inwards, at least
 BELOW = 0.002            # metres it ends up under the cloth, at least, at every slider
 TUCK_MAX = 0.02          # metres it is moved, at most
@@ -132,7 +133,8 @@ def covered_skin(body, body_keys, garment, garment_keys):
     covered = whole[welded]
     deep = covered.copy()
     if (~covered).any():
-        deep &= cKDTree(body.verts[~covered]).query(body.verts)[0] > MARGIN
+        gap = np.nan_to_num(np.array(off), nan=0).max(0).clip(0)
+        deep &= cKDTree(body.verts[~covered]).query(body.verts)[0] > MARGIN + LOOK_IN * gap
     hidden = deep[body.faces].all(1)
     shown = np.zeros(len(body.verts), bool)
     shown[body.faces[~hidden]] = True
@@ -246,6 +248,15 @@ def load_worn(source, group, wanted):
     return mpfb.select(c, chosen), c.verts[skin[below]]
 
 
+def shorten(c, by):
+    """The garment without its lowest BY metres: cut level, in the rest pose."""
+    low, top = c.verts[:, 1].min(), c.verts[:, 1].max()
+    if not 0 < by < top - low:
+        raise SystemExit(f"--shorten {by}: the garment is {top - low:.2f} m high; give metres, such as 0.1")
+    c, _, above = hg.cut(c, c.verts.copy(), low + by)
+    return submesh(c, above)[0]
+
+
 def find_body(skin, there, group):
     """Which of the group's bodies the person in the export has."""
     far = {n: float(np.quantile(cKDTree(load_cooked(f).verts).query(skin)[0], 0.9)) for n, f in there.items()}
@@ -289,6 +300,7 @@ def main(argv=None):
     ap.add_argument("--look", help="the name of its first look, such as blue_jeans (default: the garment's name)")
     ap.add_argument("--label", help='what players see, such as "Blue Jeans" (default: made from the look)')
     ap.add_argument("--part", action="append", default=[], help="the mesh to take, by part of its name in Blender")
+    ap.add_argument("--shorten", type=float, metavar="METRES", help="cut this much off the bottom, such as 0.1 for a top that reaches over the hips")
     ap.add_argument("--author", required=True, help="who made the garment")
     ap.add_argument("--licence", required=True, help=f"its licence: {', '.join(LICENCES)}")
     ap.add_argument("--overwrite", action="store_true", help="replace the mesh, slots and this look of a garment that exists")
@@ -319,6 +331,8 @@ def main(argv=None):
     c, skin = load_worn(args.source, group, args.part)
     there = bodies(folders)
     body = find_body(skin, there, group)
+    if args.shorten is not None:
+        c = shorten(c, args.shorten)
     used = [c.parts[i] for i in np.unique(c.face_part)]
     if any(p.image is None for p in used):
         raise SystemExit(f"{', '.join(p.source for p in used if p.image is None)} has no texture")
@@ -337,7 +351,7 @@ def main(argv=None):
     hg.write_provenance(out, {"title": title, "file": Path(args.source).name, "author": args.author, "licence": args.licence,
                               "fetched": datetime.date.today().isoformat()},
                         f"taken from a character made with MPFB; put on the group's skeleton, with the sliders of bodies/{body}; "
-                        f"textures at most {TEX} pixels wide")
+                        f"textures at most {TEX} pixels wide" + (f"; {args.shorten:g} m cut off the bottom" if args.shorten else ""))
     if not (pack / "pack.yaml").exists():
         (pack / "pack.yaml").write_text(mpfb.PACK_YAML)
     print(f"wrote {out}: mesh.glb, garment.yaml, {look}.yaml, textures/{', '.join(files)}")

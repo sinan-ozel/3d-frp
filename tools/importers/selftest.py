@@ -299,9 +299,29 @@ def test_mpfb(tmp):
     check("a skin that fits no body is refused", "fits none" in said and not (group / "skins/dark.png").exists(), said)
 
 
+def test_neck_cut():
+    print("human_group")
+    import human_group as hg
+    from character import Character, Part
+    verts = np.array([[0, 0, 0], [1, 0, 0], [0, 4, 0]], float)
+    c = Character(["Chest", "Neck"], np.array([-1, 0]), np.stack([np.eye(4)] * 2), verts, np.tile([0., 0, 1], (3, 1)), verts[:, :2],
+                  np.array([[0, 1, 2]]), np.array([0]), np.array([[0, 1, 0, 0], [0, 1, 0, 0], [1, 0, 0, 0]]),
+                  np.array([[1, 0, 0, 0], [1, 0, 0, 0], [0.8, 0.2, 0, 0]], float), [Part("skin")])
+    out, _, _ = hg.cut(c, verts.copy(), 1.0)                      # a quarter of the way up, to a point 0.8 on Neck
+    neck = (out.weights * (out.joints == 1)).sum(1)[3:]
+    check("the cut edge keeps the weights around it", len(neck) == 2 and np.allclose(neck, 0.2), neck)
+
+
 def test_garments(tmp):
     print("garments")
     import garment
+    from character import Character, Part
+    v = np.array([[0, 1, 0], [1, 1, 0], [1, 2, 0], [0, 2, 0]], float)
+    c = garment.shorten(Character(["Hips"], np.array([-1]), np.eye(4)[None], v, np.tile([0., 0, 1], (4, 1)), v[:, :2], np.array([[0, 1, 2], [0, 2, 3]]),
+                                  np.array([0, 0]), np.zeros((4, 4), int), np.tile([1., 0, 0, 0], (4, 1)), [Part("top")]), 0.25)
+    e = c.verts[c.faces]
+    area = np.linalg.norm(np.cross(e[:, 1] - e[:, 0], e[:, 2] - e[:, 0]), axis=1).sum() / 2
+    check("a garment is shortened", np.isclose(c.verts[:, 1].min(), 1.25) and np.isclose(area, 0.75), (c.verts[:, 1].min(), area))
     from packcheck import check as packs, group_slots
     from types import SimpleNamespace
 
@@ -359,6 +379,8 @@ def main():
         test_packcheck(Path(t))
     with tempfile.TemporaryDirectory() as t:
         test_textures(Path(t))
+    test_neck_cut()
+    with tempfile.TemporaryDirectory() as t:
         test_mpfb(Path(t))
     with tempfile.TemporaryDirectory() as t:
         test_garments(Path(t))

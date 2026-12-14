@@ -59,11 +59,11 @@ Next to the seam, the piece's own mesh is replaced by a band: 2.5 cm into the he
 - Beyond them, a row every 2.5 mm follows the source's surface at its height, moved in or out by as much as that column moved at the contract's last ring, fading to nothing at the band's far row.
 - The far row lies on the source's surface. The source is cut there, and its cut edge is zipped to that row. Small loose pieces the cut leaves (scan scraps) are dropped.
 
-So a neck thicker or thinner than the contract's is taken up over the whole band, and no fold, flap or doubled layer of the scan survives next to the seam. The band's texture is a strip of its own, added below the piece's cropped texture: each texel is the source's colour where the ray at its height and angle meets the source. The band's normal map there is flat.
+So a neck thicker or thinner than the contract's is taken up over the whole band, and no fold, flap or doubled layer of the scan survives next to the seam. Skin weights go from all Neck at the seam to the source's own at the far row. The band's texture is a strip of its own, added below the piece's cropped texture: each texel is the source's colour where the ray at its height and angle meets the source. The band's normal map there is flat.
 
 ## What a head or body carries
 
-Each head and body records the seam on its mesh node, as glTF `extras`: `{"seam_tilt": 0.0, "seam_height": 0.05, "jaw_lift_side": 0.045, "jaw_lift_back": 0.025}`. With these and its Neck bone, the engine finds the seam without the contract file: it reads the colours on each side of it and blends them when it loads an NPC.
+Each head and body records the seam on its mesh node, as glTF `extras`: `{"seam_tilt": 0.0, "seam_height": 0.05, "jaw_lift_side": 0.045, "jaw_lift_back": 0.025, "neck_strip": [0.9492, 0.9987]}`. `neck_strip` is where the band's strip lies in the texture: its height (V) at the seam and at the far row. Across, every strip goes once around the neck, from the front. So the strips of a head and a body match texel for texel, and the engine continues the head's into the body's when it loads an NPC (docs/design.md, Seamless skin).
 
 ## What a head or body must satisfy
 

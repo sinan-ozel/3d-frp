@@ -9,8 +9,8 @@ meet at their group's neck contract, `reference/neck/mesh.glb` (docs/formats/nec
 next to the seam, every head and body has its neck rebuilt as a band that passes through the
 contract's rings and ends in its exact seam points, so any head of a group goes on any of its bodies.
 The seam follows the jawline: just under the chin at the front, rising under the ears. A face texture
-belongs to its own head, and a skin to its own body; the engine blends their colours across the seam
-when it loads an NPC. Heads keep their own eyes. Heads and bodies do not cross between groups.
+belongs to its own head, and a skin to its own body; the engine gives the body the
+face's tone and continues its texture across the seam when it loads an NPC. Heads keep their own eyes. Heads and bodies do not cross between groups.
 
 The bodies of `man` keep the clothes their source came with. Those of `female_humanoid` are undressed, and wear garments (docs/formats/garments.md).
 
@@ -35,10 +35,20 @@ differs only in its skin. An NPC wears it with `skin: darker_complexion`.
 | --- | --- | --- | --- |
 | `shorts` | thighs, waist | `denim_shorts` | Cortu Johnstone, MakeHuman clothes, CC0 |
 | `crop_top` | torso | `star_crop_top` | wolgade, MakeHuman clothes, CC0 |
+| `camisole` | torso | `camisole` | MargaretToigo, MakeHuman clothes, CC0 |
+| `tank_top` | torso | `giraffe_tank_top` | MargaretToigo, MakeHuman clothes, CC0 |
+| `halter_top` | torso | `pink_halter_top` | MargaretToigo, MakeHuman clothes, CC0 |
+| `tube_top` | torso | `funky_tube_top` | skalldyrssuppe, MakeHuman clothes, CC0 |
+| `bodice` | torso | `bodice` | MargaretToigo, MakeHuman clothes, CC0 |
+| `t_shirt` | torso, left_arm, right_arm | `basic_t_shirt` | MargaretToigo, MakeHuman clothes, CC0 |
+| `sweater` | torso, both arms and forearms | `fisherman_sweater` | MargaretToigo, MakeHuman clothes, CC0 |
+
+The last seven are from MakeHuman's asset pack [shirts01](https://static.makehumancommunity.org/assets/assetpacks/shirts01.html). The sweater reached over the hips; it is cut to end at the waist.
 
 ### Rebuild
 
-`created/female_base.glb`, `created/female_darker_complexion.glb` and `created/young_human_shorts_and_top.glb` are the exports from Blender; they are not in the repository. Download the other
+`created/female_base.glb`, `created/female_darker_complexion.glb`, `created/young_human_shorts_and_top.glb` and
+`created/young_human_tops.glb` (the same person in all seven tops of shirts01) are the exports from Blender; they are not in the repository. Download the other
 models' glTF from Sketchfab into `downloaded/<folder>/` (the folder names below are Sketchfab's), then:
 
 ```bash
@@ -47,6 +57,14 @@ models' glTF from Sketchfab into `downloaded/<folder>/` (the folder names below 
 D="created/young_human_shorts_and_top.glb --pack packs/core --group female_humanoid --licence CC0-1.0"
 ./run garment $D --name shorts --slots thighs,waist --part shorts --look denim_shorts --label "Denim Shorts" --author "Cortu Johnstone"
 ./run garment $D --name crop_top --slots torso --part top --look star_crop_top --label "Star Crop Top" --author wolgade
+T="created/young_human_tops.glb --pack packs/core --group female_humanoid --licence CC0-1.0"
+./run garment $T --name camisole --slots torso --part camisole --look camisole --label "Camisole" --author MargaretToigo
+./run garment $T --name tank_top --slots torso --part keyhole --look giraffe_tank_top --label "Giraffe Tank Top" --author MargaretToigo
+./run garment $T --name halter_top --slots torso --part halter --look pink_halter_top --label "Pink Halter Top" --author MargaretToigo
+./run garment $T --name tube_top --slots torso --part tube_top --look funky_tube_top --label "Funky Tube Top" --author skalldyrssuppe
+./run garment $T --name bodice --slots torso --part bodice --look bodice --label "Bodice" --author MargaretToigo
+./run garment $T --name t_shirt --slots torso,left_arm,right_arm --part basic_tucked --look basic_t_shirt --label "Basic T-Shirt" --author MargaretToigo
+./run garment $T --name sweater --slots torso,left_arm,right_arm,left_forearm,right_forearm --part sweater --look fisherman_sweater --shorten 0.107 --label "Fisherman Sweater" --author MargaretToigo
 ./run human_group head downloaded/carla_rigged_001_-_rigged_3d_business_women/scene.gltf --bonemap renderpeople --name carla
 ./run human_group head downloaded/claudia_rigged_002_-_3d_rigged_business_women/scene.gltf --bonemap renderpeople --name claudia
 ```

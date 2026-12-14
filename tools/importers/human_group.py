@@ -656,15 +656,28 @@ def cmd_contract(args, c=None, prov=None):
 
 # ---- cutting -----------------------------------------------------------------------------------
 
+def mix_weights(joints, weights, share):
+    """Skin weights between vertices: joints, weights (..., corners, 4), share (..., corners), the
+    part each corner has. Returns the four strongest, (..., 4) each, adding up to 1."""
+    j = np.asarray(joints).reshape(*np.shape(share)[:-1], -1)
+    w = (np.asarray(weights, float) * np.asarray(share, float)[..., None]).reshape(j.shape)
+    same = j[..., :, None] == j[..., None, :]
+    total = (same * w[..., None, :]).sum(-1)                     # a bone several corners have counts once
+    total[np.tril(same, -1).any(-1)] = 0
+    top = np.argsort(-total, -1, kind="stable")[..., :4]
+    w = np.take_along_axis(total, top, -1)
+    return np.where(w > 0, np.take_along_axis(j, top, -1), 0), w / w.sum(-1, keepdims=True)
+
+
 def cut(c, local, height):
     """Split faces along the plane y = height in the Neck frame. Returns (new character, its
-    neck-frame positions, face is above the plane). New vertices are weighted fully to Neck."""
+    neck-frame positions, face is above the plane). New vertices take the weights of the edge they
+    are on, so the cut edge bends with the skin around it."""
     d = local[:, 1] - height
     d[np.abs(d) < 1e-7] = 1e-7
     above = d > 0
     verts, loc, normals, uv = list(c.verts), list(local), list(c.normals), list(c.uv)
     joints, weights = list(c.joints), list(c.weights)
-    neck = c.bone("Neck")
     cache = {}
 
     def edge_vertex(a, b):
@@ -678,8 +691,9 @@ def cut(c, local, height):
             n = c.normals[a] + t * (c.normals[b] - c.normals[a])
             normals.append(n / max(np.linalg.norm(n), 1e-12))
             uv.append(c.uv[a] + t * (c.uv[b] - c.uv[a]))
-            joints.append(np.array([neck, 0, 0, 0]))
-            weights.append(np.array([1.0, 0, 0, 0]))
+            jj, ww = mix_weights(c.joints[[a, b]], c.weights[[a, b]], [1 - t, t])
+            joints.append(jj)
+            weights.append(ww)
             cache[key] = len(verts) - 1
         return cache[key]
 
@@ -1037,8 +1051,7 @@ def piece(args, side, c=None, prov=None):
     strip = band_strip(c, local, faces, face_part, k, side)
     tri, u, v = b["hit"]
     top_uv = at_hits(c.uv, faces, tri, u, v)
-    nearest = faces[tri, np.argmax(np.c_[1 - u - v, u, v], 1)]            # the hit triangle's nearest corner
-    top_j, top_w = c.joints[nearest], c.weights[nearest]
+    top_j, top_w = mix_weights(c.joints[faces[tri]], c.weights[faces[tri]], np.c_[1 - u - v, u, v].clip(0, 1))
 
     # the source beyond the band, zipped to its far row
     top_h = float(b["heights"][-1])
@@ -1108,6 +1121,7 @@ def piece(args, side, c=None, prov=None):
     source_faces = np.r_[~zipper, np.zeros(len(bf), bool)]
     files = crop_textures(c, out_group / tex_folder, args.name, args.size, source_faces,
                           strips=[(strip, band_v, band_uv, BAND[side])])
+    strip_v = c.uv[band_v][[0, -1], 1]                           # the strip's rows in the texture: seam, far edge
     prov = prov or provenance(args.source, local_pack)
     for f in files:
         write_provenance(out_group / tex_folder, prov, f"cropped from the source texture to the {what}'s UVs, "
@@ -1115,7 +1129,8 @@ def piece(args, side, c=None, prov=None):
     out = out_group / folder / args.name / "mesh.glb"
     write_glb(out, c, bones=bones, name=what,      # the engine finds the seam with these
               extras={"seam_tilt": SEAM_TILT, "seam_height": round(seam_h, 6),
-                      "jaw_lift_side": JAW_LIFT_SIDE, "jaw_lift_back": JAW_LIFT_BACK})
+                      "jaw_lift_side": JAW_LIFT_SIDE, "jaw_lift_back": JAW_LIFT_BACK,
+                      "neck_strip": [round(float(v), 6) for v in strip_v]})
     write_provenance(out.parent, prov, f"the source's {what}, cut {BAND[side] * 100:.1f} cm from the group's neck seam; "
                      f"the neck in between rebuilt as a band from the neck contract's rings to the source's surface")
     print(f"  wrote {out_group}/{folder}/{args.name}/mesh.glb ({len(c.verts)} vertices) and {tex_folder}/{', '.join(files)}")
