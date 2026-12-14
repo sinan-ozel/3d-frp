@@ -5,8 +5,10 @@ numpy arrays: meshes with skin attributes, a joint hierarchy and inverse bind ma
 Matrices are 4x4 numpy arrays acting on column vectors (glTF stores them column-major).
 """
 
+import hashlib
 import json
 import struct
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -45,7 +47,12 @@ class Gltf:
             rows = np.lib.stride_tricks.as_strided(rows, (a["count"], dtype.itemsize * width), (stride, 1))
             out = rows.copy().view(dtype).reshape(a["count"], width)
         if "sparse" in a:
-            raise NotImplementedError("sparse accessors")
+            def part(ref, kind, columns):
+                bv = self.json["bufferViews"][ref["bufferView"]]
+                return np.frombuffer(self.blobs[bv["buffer"]], kind, count=a["sparse"]["count"] * columns,
+                                     offset=bv.get("byteOffset", 0) + ref.get("byteOffset", 0)).reshape(-1, columns)
+            at = a["sparse"]["indices"]
+            out[part(at, np.dtype(COMPONENT[at["componentType"]]), 1)[:, 0]] = part(a["sparse"]["values"], dtype, width)
         if a.get("normalized") and dtype.kind in "ui":
             out = out.astype(np.float32) / np.iinfo(dtype).max
         return out
@@ -62,9 +69,17 @@ class Gltf:
 
     def image_path(self, index):
         img = self.json["images"][index]
-        if "uri" not in img:
-            raise NotImplementedError("embedded images: export with separate textures")
-        return self.path.parent / img["uri"]
+        if "uri" in img:
+            return self.path.parent / img["uri"]
+        bv = self.json["bufferViews"][img["bufferView"]]        # embedded, as in a .glb: unpacked to a temporary file
+        start = bv.get("byteOffset", 0)
+        data = self.blobs[bv["buffer"]][start:start + bv["byteLength"]]
+        suffix = {"image/png": ".png", "image/jpeg": ".jpg"}.get(img.get("mimeType"), ".img")
+        out = Path(tempfile.gettempdir()) / "gltf_images" / (hashlib.sha1(data).hexdigest() + suffix)
+        if not out.exists():
+            out.parent.mkdir(exist_ok=True)
+            out.write_bytes(data)
+        return out
 
 
 def quat_matrix(q):

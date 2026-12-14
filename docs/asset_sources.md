@@ -15,7 +15,9 @@ All run in Docker through `./run`, with paths relative to the repository. Each p
 | `eye_remap` | Moves and scales an eye texture so its iris matches another layout | `./run eye_remap eye.dds eye.png --target-like our_eye.png` |
 | `inspect_gltf` | Summarises glTF files: meshes, bones, shape keys, size, pose (T or A), textures, licence | `./run inspect_gltf downloaded/*/scene.gltf` |
 | `human_group` | Builds a character group (`woman`, `man`) around its neck contract (`docs/formats/neck_contract.md`). `contract` measures the contract from one source's neck; `head` and `body` recover a source's head (rigged or not) or body (rigged or not) with its own mesh and texture, the neck next to the seam rebuilt as a band that fits the contract; `check` tests them. Bone maps live in `tools/importers/bonemaps/`. Step by step: `docs/agents/recover_head.md`. | `./run human_group head downloaded/x/scene.gltf --bonemap renderpeople --name x` (all commands: `packs/core/README.md`) |
-| `importers_selftest` | Checks `uv_transfer`, `eye_remap` and the Sketchfab rules on synthetic data with known answers | `./run importers_selftest` |
+| `mpfb` | Turns a character made in Blender with MPFB into a new group, or into one more head and body of a group made this way. Step by step, from installing MPFB: `docs/mpfb.md`. | `./run mpfb downloaded/lyra.glb --pack mods/my_people --group elf --name lyra` |
+| `mpfb_faceunits` | Rebuilds `tools/importers/mpfb_faceunits.npz`, the face shapes of MakeHuman's base mesh that `mpfb` uses (CC0). Needed only if MakeHuman changes its mesh. | `./run mpfb_faceunits base.obj faceunits01.zip` |
+| `importers_selftest` | Checks `uv_transfer`, `eye_remap`, the texture merging, the mesh fitting, pack rules and the Sketchfab rules on synthetic data with known answers | `./run importers_selftest` |
 
 A Sketchfab API token is under sketchfab.com > Settings > Password & API. Pass it for one command only: `SKETCHFAB_API_TOKEN=... ./run sketchfab <url>`. Without it, the tool still checks the licence and writes the provenance file; download the glTF from the model page yourself.
 
@@ -53,7 +55,7 @@ The [character library](https://studio.blender.org/characters/) is free under CC
 
 ### MakeHuman (CC0), for crowds
 
-[MakeHuman](https://static.makehumancommunity.org/) through the [MPFB2 Blender add-on](https://extensions.blender.org/add-ons/mpfb/). Bundled assets and exports are CC0 ([licence](https://static.makehumancommunity.org/about/license.html), [2020 change](https://static.makehumancommunity.org/oldsite/faq/what_changed_regarding_the_license_in_2020.html)); the add-on's code is GPLv3 and is never shipped. Some [asset packs](https://static.makehumancommunity.org/assets/assetpacks/index.html) are CC-BY. One shared base mesh, so every MakeHuman skin fits every MakeHuman body.
+[MakeHuman](https://static.makehumancommunity.org/) through the [MPFB2 Blender add-on](https://extensions.blender.org/add-ons/mpfb/). Bundled assets and exports are CC0 ([licence](https://static.makehumancommunity.org/about/license.html), [2020 change](https://static.makehumancommunity.org/oldsite/faq/what_changed_regarding_the_license_in_2020.html)); the add-on's code is GPLv3 and is never shipped. Some [asset packs](https://static.makehumancommunity.org/assets/assetpacks/index.html) are CC-BY. One shared base mesh, so every MakeHuman skin fits every MakeHuman body. How to make one and bring it in: `docs/mpfb.md`.
 
 ### Not accepted
 
@@ -71,6 +73,14 @@ Labelled CC-BY on Sketchfab, but the uploaders do not hold the rights, or the ch
 | [5 Piece Platemail - MetaHuman](https://sketchfab.com/3d-models/none-d5a36fd5d69640b29bb7e92f72f61608) | MetaHuman-based |
 
 **Reallusion Character Creator.** A commercial tool for realistic characters with full facial rigs. Its [content EULA](https://www.reallusion.com/Content/EULA/EULA.htm) forbids distributing content to third parties, its [software EULA](https://www.reallusion.com/Content/EULA/AP/EULA_AP.htm) keeps the base topology and rigs as Reallusion's property, and many assets need a separate [export licence](https://www.reallusion.com/license/content.html). Fine for a compiled commercial game, not for open, moddable packs. The same goes for Daz 3D and MetaHuman.
+
+**Using a Character Creator character yourself.** If you have the rights to a CC3 or CC4 character, convert it into your local pack, which git ignores and which must not be shared:
+
+```bash
+./run charactercreator downloaded/<folder>/scene.gltf --group woman --name <name>
+```
+
+The source is glTF: a Sketchfab download, or a CC export brought through Blender (import the FBX, export glTF Binary with skinning). The command fits the head and body to the group with the `charactercreator` bone map, writes them to `packs/local/groups/<group>/` and an NPC file to `packs/local/npc/<name>.yaml`, and scales a source exported at the wrong size to the group's height. Place it in a room with `npc: local/npc/<name>`. `human_group head` and `body` refuse a `CC_Base_*` rig, or a licence other than CC0, CC-BY or CC-BY-SA, unless `--out` points into a local pack; `inspect_gltf` warns about Character Creator, Daz and MetaHuman rigs.
 
 ## Animations
 

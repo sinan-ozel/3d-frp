@@ -17,6 +17,8 @@ import trimesh
 from scipy.sparse.linalg import spsolve
 from scipy.spatial import cKDTree
 
+from character import components
+
 # Which child decides each standard bone's direction.
 CHILD = {
     "Hips": "Spine", "Spine": "Chest", "Chest": "UpperChest", "UpperChest": "Neck", "Neck": "Head",
@@ -152,6 +154,9 @@ def outermost(tree, pts, pnormals, x, nx, limit, reach=(0.0, 0.01, 0.02, 0.03), 
     return d, best_j
 
 
+LOOSE = 1e-6                 # holds an island of the template that matches nothing where it started
+
+
 def wrap(verts, faces, target, fixed=None, landmarks=(), stiffness=(50, 20, 8, 3, 1.5, 0.8),
          steps=4, samples=400_000, max_dist=(0.12, 0.02), data_weight=None, layered=None, log=print):
     """verts, faces: welded template. target: trimesh.Trimesh. fixed: {vertex index: position}.
@@ -167,6 +172,7 @@ def wrap(verts, faces, target, fixed=None, landmarks=(), stiffness=(50, 20, 8, 3
     tree = cKDTree(pts)
     lap = laplacian(n, faces)
     ltl = (lap.T @ lap).tocsr()
+    island = components(n, faces)
     x0 = verts.copy()
     x = verts.copy()
     fixed = fixed or {}
@@ -203,8 +209,9 @@ def wrap(verts, faces, target, fixed=None, landmarks=(), stiffness=(50, 20, 8, 3
         w, wb = w * dw, wb * dw
         target_pos *= dw[:, None]
         wt = w + wb
-        a = alpha * ltl + sp.diags(wt)
-        rhs = alpha * (ltl @ x0) + target_pos
+        loose = np.where(np.bincount(island, wt)[island] == 0, LOOSE, 0.0)
+        a = alpha * ltl + sp.diags(wt + loose)
+        rhs = alpha * (ltl @ x0) + target_pos + loose[:, None] * x0
         if len(fi):
             a = a + sp.coo_matrix((np.full(len(fi), big), (fi, fi)), (n, n))
             rhs[fi] += big * fp

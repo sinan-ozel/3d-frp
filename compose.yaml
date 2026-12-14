@@ -48,6 +48,24 @@ services:
     entrypoint: [python, /repo/tools/importers/packcheck.py]
     network_mode: none
 
+  charactercreator:
+    <<: *tool
+    build: tools/importers
+    entrypoint: [python, /repo/tools/importers/charactercreator.py]
+    network_mode: none
+
+  mpfb:
+    <<: *tool
+    build: tools/importers
+    entrypoint: [python, /repo/tools/importers/mpfb.py]
+    network_mode: none
+
+  mpfb_faceunits:
+    <<: *tool
+    build: tools/importers
+    entrypoint: [python, /repo/tools/importers/mpfb_faceunits.py]
+    network_mode: none
+
   human_group:
     <<: *tool
     build: tools/importers

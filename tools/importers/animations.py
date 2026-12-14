@@ -148,43 +148,42 @@ def provenance(source):
     raise SystemExit(f"no license.txt next to {source} or above it")
 
 
-def main(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("source")
-    ap.add_argument("--bonemap", required=True)
-    ap.add_argument("--group", default=str(hg.GROUP))
-    ap.add_argument("--clips", help="comma-separated clip names (default: all)")
-    args = ap.parse_args(argv)
-    group = Path(args.group)
+def convert(source, bonemap, group, clips=None, animated_only=False):
+    """Every clip of a glTF (or those named in clips) onto group's skeleton, one file per clip.
+    animated_only: give tracks only to bones the clip moves, not to every bone the source has (for
+    another group's clips, whose skeleton has bones the clip leaves alone). Returns [(clip, seconds)]."""
+    group = Path(group)
     ref = hg.load_group_skeleton(group)
-    g = Gltf(args.source)
+    g = Gltf(source)
     joints = g.json["skins"][0]["joints"]
-    names = standard_names([g.nodes[j]["name"] for j in joints], load_bonemap(args.bonemap))
+    names = standard_names([g.nodes[j]["name"] for j in joints], load_bonemap(bonemap))
     missing = [b for b in hg.REQUIRED if b not in names]
     if missing:
-        raise SystemExit(f"the source's skeleton lacks {missing} after renaming with '{args.bonemap}'")
+        raise SystemExit(f"the source's skeleton lacks {missing} after renaming with '{bonemap}'")
     turn = facing_turn(g, joints, names)
     src, src_raw = rest_skeleton(g, joints, names, turn)
-    wanted = set(args.clips.split(",")) if args.clips else None
-    prov = provenance(args.source)
     out_dir = group / "animations"
     out_dir.mkdir(parents=True, exist_ok=True)
     tiny = Character(ref.names, ref.parents, ref.rest, ref.rest[[0, 0, 0], :3, 3] + np.eye(3) * 0.001,
                      np.tile([0.0, 0.0, 1.0], (3, 1)), np.zeros((3, 2)), np.array([[0, 1, 2]]), np.zeros(1, int),
                      np.zeros((3, 4), int), np.tile([1.0, 0, 0, 0], (3, 1)))
-    print(f"Animations from {args.source} onto {group}'s skeleton ({len(ref.names)} bones; hips "
-          f"{ref.pos('Hips')[1]:.2f} m up, the source's {src.pos('Hips')[1]:.2f} m)"
-          + ("; the source faces -Z, turned" if turn[0, 0] < 0 else ""))
+    if not animated_only:
+        print(f"Animations from {source} onto {group}'s skeleton ({len(ref.names)} bones; hips "
+              f"{ref.pos('Hips')[1]:.2f} m up, the source's {src.pos('Hips')[1]:.2f} m)"
+              + ("; the source faces -Z, turned" if turn[0, 0] < 0 else ""))
     done = []
     for anim in g.json.get("animations", []):
         name = anim.get("name", "clip")
-        if name in SKIP or (wanted and name not in wanted):
+        if name in SKIP or (clips and name not in clips):
             continue
         end = max(float(g.accessor(s["input"]).max()) for s in anim["samplers"])
         times = np.linspace(0, end, max(2, int(round(end * FPS)) + 1))
         local = retarget(g, anim, joints, src, src_raw, ref, times, turn)
         tracks = {}
         driven = set(src.names) - {"Root"}
+        if animated_only:
+            moved = {ch["target"]["node"] for ch in anim["channels"]}
+            driven &= {n for n, j in zip(names, joints) if j in moved}
         for b in (b for b in range(len(ref.names)) if ref.names[b] in driven):
             rot = np.array([matrix_quat(m[:3, :3]) for m in local[:, b]])
             rot = np.where((np.cumsum(np.r_[0, (np.sum(rot[1:] * rot[:-1], 1) < 0)]) % 2 == 1)[:, None], -rot, rot)
@@ -194,11 +193,24 @@ def main(argv=None):
         file = re.sub(r"[^a-z0-9_]+", "_", name.lower()).strip("_")
         write_glb(out_dir / f"{file}.glb", tiny, name="placeholder",
                   animations=[(file, times, tracks)], extras={"animation_of": str(group)})
-        done.append(f"{file} ({end:.1f}s)")
+        done.append((file, end))
+    return done
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("source")
+    ap.add_argument("--bonemap", required=True)
+    ap.add_argument("--group", default=str(hg.GROUP))
+    ap.add_argument("--clips", help="comma-separated clip names (default: all)")
+    args = ap.parse_args(argv)
+    prov = provenance(args.source)
+    done = convert(args.source, args.bonemap, args.group, set(args.clips.split(",")) if args.clips else None)
+    out_dir = Path(args.group) / "animations"
     hg.write_provenance(out_dir, prov, f"retargeted onto the group's skeleton (directions copied per bone, "
                         f"hips scaled by hip height) from {Path(args.source).name}",
                         filename=f"{Path(args.source).stem}.provenance.yaml")
-    print(f"  wrote {len(done)} clips to {out_dir}: {', '.join(done)}")
+    print(f"  wrote {len(done)} clips to {out_dir}: " + ", ".join(f"{f} ({t:.1f}s)" for f, t in done))
 
 
 if __name__ == "__main__":

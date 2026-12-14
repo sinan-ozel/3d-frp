@@ -14,6 +14,11 @@ import numpy as np
 
 from gltfio import Gltf
 
+# Bone names that give away a rig from a tool whose licence forbids redistribution.
+RESTRICTED = [((r"^CC_Base_",), "Reallusion Character Creator (./run charactercreator converts it locally)"),
+              ((r"^abdomenLower", r"^lShldrBend", r"^rShldrBend"), "Daz 3D (Genesis)"),
+              ((r"^spine_05$", r"^FACIAL_"), "MetaHuman or the Unreal Engine 5 mannequin")]
+
 
 def bone(names, *patterns):
     for p in patterns:
@@ -64,6 +69,10 @@ def inspect(path):
     for s, skin in enumerate(g.json.get("skins", [])):
         names = [g.nodes[j].get("name", "") for j in skin["joints"]]
         print(f"  skin {s}: {len(names)} bones: {', '.join(names[:12])}{' ...' if len(names) > 12 else ''}")
+        for marks, tool in RESTRICTED:
+            if any(re.search(mk, n) for mk in marks for n in names):
+                print(f"  WARNING: the rig looks like {tool}, whose licence forbids redistributing it: "
+                      f"convert it only into packs/local/ (docs/asset_sources.md)")
         arm = bone(names, r"left.?(up)?.?arm(?!.*twist)", r"upperarm_l", r"l_?upperarm", r"arm_l")
         fore = bone(names, r"left.?fore.?arm", r"lowerarm_l", r"forearm_l", r"l_?forearm")
         if arm is not None and fore is not None:

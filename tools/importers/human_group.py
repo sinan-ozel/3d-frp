@@ -5,6 +5,11 @@
   ./run human_group body SOURCE --bonemap B --name NAME  recover SOURCE's body, fitted to the contract
   ./run human_group check NAME                           check heads/NAME and bodies/NAME against it
 
+head, body and check take --out FOLDER to write to (or check) a group folder other than GROUP, such as
+packs/local/groups/woman: a local pack that extends the group and is never committed. A source
+whose licence or rig cannot be redistributed (Character Creator, a licence other than CC0, CC-BY or
+CC-BY-SA, no license.txt) is converted only into a local pack. Character Creator: ./run charactercreator.
+
 GROUP defaults to packs/core/groups/woman (the other group: packs/core/groups/man). Agents: docs/agents/recover_head.md.
 
 The contract is a short tube around the neck, in the Neck bone's frame: RINGS rings of ANGLES
@@ -43,6 +48,7 @@ SPACING = 0.005              # metres between rings
 COVERED = 0.015             # `check`: a ring point this far outside the contract is hair or a collar, not skin
 SEAM_TILT = 0.0             # degrees the seam frame is turned about X (the jaw lift shapes the seam instead)
 JAW_LIFT_SIDE = 0.045       # metres the seam rises from under the chin to under the ears
+OFF_CENTRE = 0.01            # metres a rig's neck may sit off the contract's middle before it is centred
 JAW_LIFT_BACK = 0.025       # metres it rises from under the chin to the back of the neck
 EYES_TO_SEAM = 0.12         # metres from the eye line down to the seam, along the neck (default for `contract`)
 # The band: the piece's neck next to the seam, rebuilt from rays (`band`).
@@ -552,8 +558,17 @@ def neck_centre(local, faces, height):
 
 
 def surface_faces(c):
-    """The faces whose surface the neck is measured on: no eyeballs."""
-    return c.faces[~eye_faces(c)]
+    """The faces whose surface the neck is measured on."""
+    return c.faces[outer_faces(c)]
+
+
+def outer_faces(c):
+    """Not eyeballs, nor parts with a role: a mouth cavity that reaches down the throat, hair."""
+    return ~eye_faces(c) & ~np.array([bool(p.role) for p in c.parts] or [False])[c.face_part]
+
+
+def hair_faces(c):
+    return np.array([p.role == "hair" for p in c.parts] or [False])[c.face_part]
 
 
 def eye_height(c):
@@ -573,8 +588,27 @@ def place_neck(c, seam_h, eyes_to_seam):
     return shift
 
 
-def cmd_contract(args):
-    c = load_source(args.source, args.bonemap)
+def centre_neck(c, k):
+    """Rigs also differ in how far forward in the neck they put the bone, and the head would sit too
+    far back or forward on the group's neck. If the neck's middle at the seam is more than OFF_CENTRE
+    from where the contract has it, move the bone across by the difference. Returns how far."""
+    seam_h = float(k.heights[k.seam])
+    moved = np.zeros(3)
+    for _ in range(3):                                      # the cut follows the bone: measure again
+        d = neck_centre(to_neck(c, c.verts), surface_faces(c), seam_h) - k.centre
+        if not moved.any() and np.linalg.norm(d) < OFF_CENTRE:
+            return 0.0
+        step = seam_frame(c)[:3, :3] @ d
+        c.rest[c.bone("Neck")][:3, 3] += step
+        moved += step
+        place_neck(c, seam_h, k.eyes_to_seam)
+    return float(np.linalg.norm(moved))
+
+
+def cmd_contract(args, c=None, prov=None):
+    """c, prov: the source already loaded, and its provenance (tools/importers/mpfb.py)."""
+    c = c or load_source(args.source, args.bonemap)
+    prov = prov or provenance(args.source)
     seam_h = eye_height(c) - args.eyes_to_seam
     local = to_neck(c, c.verts)
     heights = seam_h + SPACING * (np.arange(RINGS) - RINGS // 2)
@@ -614,9 +648,9 @@ def cmd_contract(args):
     print(f"  seam centre {k.narrowest_to_seam * 100:.1f} cm along the neck from its thinnest point; top of the head "
           f"{k.head_above_narrowest * 100:.1f} cm above that; the neck leans {tilt:.1f} degrees forward")
     print(f"  wrote {out}")
-    write_provenance(out.parent, provenance(args.source), "measured from the source's neck surface in its Neck bone frame")
+    write_provenance(out.parent, prov, "measured from the source's neck surface in its Neck bone frame")
     print(f"  group skeleton: {len(c.names)} bones, with the source's body and weights; wrote {skel}")
-    write_provenance(skel.parent, provenance(args.source), "the source's skeleton (standard names, canonical rests) "
+    write_provenance(skel.parent, prov, "the source's skeleton (standard names, canonical rests) "
                      "and its body with skin weights, untextured: the group's skeleton and weights")
 
 
@@ -777,6 +811,7 @@ def drop_scraps(c, local, cut_h):
     touches = np.zeros(len(counts), bool)
     touches[np.unique(comp[np.abs(wpos[:, 1] - cut_h) < 1e-6])] = True
     drop = touches & (counts < SCRAP * len(c.faces))
+    drop[np.unique(face_comp[hair_faces(c)])] = False
     if drop.any():
         print(f"  dropped {drop.sum()} loose scrap(s) at the cut ({counts[drop].sum()} triangles)")
     c, used = submesh(c, ~drop[face_comp])
@@ -922,20 +957,56 @@ def zip_ring(c, local, cut_h, centre, ring, ring_n, ring_uv, ring_j, ring_w):
     return out, loc, np.arange(len(loc)) >= n_old, np.r_[np.arange(n_old), -np.ones(len(loc) - n_old, int)]
 
 
-def piece(args, side):
-    """Recover one side of SOURCE (side +1: head, -1: body), fitted to the contract."""
+LOCAL = re.compile(r"(^|/)(packs|mods)/local(/|$)|(^|/)games/[^/]+/packs/local(/|$)")
+
+
+def is_local(folder):
+    """A folder in a local pack (packs/local, mods/local, games/*/packs/local), which git ignores."""
+    return bool(LOCAL.search(Path(folder).resolve().as_posix()))
+
+
+def local_only_reason(source, bonemap):
+    """Why SOURCE may only go into a local pack, or None."""
+    if bonemap:
+        from character import load_bonemap
+        if reason := load_bonemap(bonemap).get("local_only"):
+            return f"its rig is from {reason}, whose licence forbids redistributing it"
+    names = " ".join(n.get("name", "") for n in Gltf(source).nodes)
+    if "CC_Base_" in names:
+        return "its bones are named CC_Base_*: it was made with Reallusion Character Creator, whose licence forbids redistributing it"
+    return None
+
+
+def piece(args, side, c=None, prov=None):
+    """Recover one side of SOURCE (side +1: head, -1: body), fitted to the contract. c, prov: the
+    source already loaded, and its provenance (tools/importers/mpfb.py)."""
     group = Path(args.group)
+    out_group = Path(args.out or args.group)
+    local_pack = is_local(out_group)
+    if not local_pack and (reason := local_only_reason(args.source, args.bonemap)):
+        raise SystemExit(f"{args.source}: {reason}. Convert it into a local pack instead, which is never "
+                         f"committed: --out packs/local/groups/{group.name} (or ./run charactercreator)")
     k = Contract.load(group)
-    c = load_source(args.source, args.bonemap)
+    c = c or load_source(args.source, args.bonemap)
+    if args.bonemap and len({p.image for i, p in enumerate(c.parts) if p.image is not None and (c.face_part == i).any()}) > 1:
+        import textures                                     # a piece has one texture
+        c = textures.merge(textures.drop_clear(c))
     what = "head" if side > 0 else "body"
     print(f"Recovering the {what} of {args.source}")
     seam_h = float(k.heights[k.seam])
     rigged = args.bonemap is not None
     ref = load_group_skeleton(group)
+    if rigged and args.scale:                       # a rig exported at the wrong size
+        c.verts = c.verts * args.scale
+        c.rest = c.rest.copy()
+        c.rest[:, :3, 3] *= args.scale
+        print(f"  scaled by {args.scale:g}: {np.ptp(c.verts[:, 1]):.2f} m tall")
     if rigged:
         moved_neck = place_neck(c, seam_h, k.eyes_to_seam)
         print(f"  seam {k.eyes_to_seam * 100:.1f} cm below the eyes; Neck bone moved {moved_neck * 100:+.1f} cm along "
               f"the neck to put it {seam_h * 100:.1f} cm above Neck, as in the contract")
+        if side > 0 and (aside := centre_neck(c, k)):
+            print(f"  Neck bone moved {aside * 100:.1f} cm across the neck: this rig has it elsewhere in the neck than the group's")
     else:
         print(f"  unrigged: {place_neck_unrigged(c, k, args.facing, args.scale, args.head_only, args.pitch)}")
         if side < 0 and args.head_only:
@@ -952,11 +1023,11 @@ def piece(args, side):
         head_skeleton(c, ref)
     local = to_neck(c, c.verts)
     if side > 0:                                            # only the head and neck matter
-        c, used = submesh(c, (local[c.faces][:, :, 1] > seam_h - 0.06).any(1))
+        c, used = submesh(c, (local[c.faces][:, :, 1] > seam_h - 0.06).any(1) | hair_faces(c))
         local = local[used]
 
     # the band, measured on the source before it is cut
-    surface = ~eye_faces(c)
+    surface = outer_faces(c)
     faces, face_part = c.faces[surface], c.face_part[surface]
     b = band(c, local, faces, k, side)
     n_k = b["n_k"]
@@ -972,7 +1043,7 @@ def piece(args, side):
     # the source beyond the band, zipped to its far row
     top_h = float(b["heights"][-1])
     c, local, above = cut(c, local, top_h)
-    c, used = submesh(c, above if side > 0 else ~above)
+    c, used = submesh(c, above | hair_faces(c) if side > 0 else ~above & ~hair_faces(c))
     local = local[used]
     c, local = drop_scraps(c, local, top_h)
     c, local, ring_mask, _ = zip_ring(c, local, top_h, k.centre, b["pos"][-1], b["normals"][-1], top_uv, top_j, top_w)
@@ -1035,19 +1106,19 @@ def piece(args, side):
         bones = None
     folder, tex_folder = ("heads", "faces") if side > 0 else ("bodies", "skins")
     source_faces = np.r_[~zipper, np.zeros(len(bf), bool)]
-    files = crop_textures(c, group / tex_folder, args.name, args.size, source_faces,
+    files = crop_textures(c, out_group / tex_folder, args.name, args.size, source_faces,
                           strips=[(strip, band_v, band_uv, BAND[side])])
-    prov = provenance(args.source)
+    prov = prov or provenance(args.source, local_pack)
     for f in files:
-        write_provenance(group / tex_folder, prov, f"cropped from the source texture to the {what}'s UVs, "
+        write_provenance(out_group / tex_folder, prov, f"cropped from the source texture to the {what}'s UVs, "
                          f"with a strip for the neck band sampled from it", f)
-    out = group / folder / args.name / "mesh.glb"
+    out = out_group / folder / args.name / "mesh.glb"
     write_glb(out, c, bones=bones, name=what,      # the engine finds the seam with these
               extras={"seam_tilt": SEAM_TILT, "seam_height": round(seam_h, 6),
                       "jaw_lift_side": JAW_LIFT_SIDE, "jaw_lift_back": JAW_LIFT_BACK})
     write_provenance(out.parent, prov, f"the source's {what}, cut {BAND[side] * 100:.1f} cm from the group's neck seam; "
                      f"the neck in between rebuilt as a band from the neck contract's rings to the source's surface")
-    print(f"  wrote {folder}/{args.name}/mesh.glb ({len(c.verts)} vertices) and {tex_folder}/{', '.join(files)}")
+    print(f"  wrote {out_group}/{folder}/{args.name}/mesh.glb ({len(c.verts)} vertices) and {tex_folder}/{', '.join(files)}")
     import sliders                                          # the group's sliders and any end bones it gained
     sliders.refresh_piece(out, side, group, ref)
     return check_piece(out, k, side)
@@ -1131,10 +1202,13 @@ def crop_textures(c, folder, name, size, source_faces, strips=()):
         if src is None:
             (folder / f"{name}{suffix}.png").unlink(missing_ok=True)      # none from this source: drop an old one
             continue
-        im = Image.open(src).convert("RGB").crop(box).resize(out_size, Image.LANCZOS)
+        im = Image.open(src)
+        cutout = part.alpha and not suffix and im.mode == "RGBA"         # hair, eyebrows: holes in the mesh
+        im = im.convert("RGBA" if cutout else "RGB").crop(box).resize(out_size, Image.LANCZOS)
         a = [fill(np.asarray(im, np.float32) / 255, inside)]
         for block, *_ in blocks:
-            a.append(np.broadcast_to(np.float32([0.5, 0.5, 1.0]), block.shape) if suffix else block)
+            block = np.broadcast_to(np.float32([0.5, 0.5, 1.0]), block.shape) if suffix else block
+            a.append(np.concatenate([block, np.ones_like(block[..., :1])], -1) if cutout else block)
         a = np.concatenate(a)
         Image.fromarray((a.clip(0, 1) * 255 + 0.5).astype(np.uint8)).save(folder / f"{name}{suffix}.png")
         files.append(f"{name}{suffix}.png")
@@ -1250,25 +1324,36 @@ def cmd_check(args):
     for e in errors:
         print("FAIL " + e)
     ok = not errors
+    found = False
     for folder, side in (("heads", 1), ("bodies", -1)):
-        path = group / folder / args.name / "mesh.glb"
+        path = Path(args.out or group) / folder / args.name / "mesh.glb"
         if path.exists():
+            found = True
             ok &= check_piece(path, k, side)
+    if not found:
+        print(f"FAIL no heads/{args.name} or bodies/{args.name} in {args.out or group}")
+        ok = False
     print("passed" if ok else "FAILED")
     raise SystemExit(0 if ok else 1)
 
 
 # ---- provenance --------------------------------------------------------------------------------
 
-def provenance(source):
+def provenance(source, local=False):
+    """The source's licence.txt as provenance. Only CC0, CC-BY and CC-BY-SA go into a committed pack;
+    a local pack (never committed) takes anything, marked as local only."""
     lic = Path(source).parent / "license.txt"
     if not lic.exists():
-        raise SystemExit(f"no license.txt next to {source}")
+        if not local:
+            raise SystemExit(f"no license.txt next to {source}")
+        return {"source": str(source), "licence": "unknown", "local_only": True,
+                "fetched": datetime.date.today().isoformat()}
     text = lic.read_text()
     field = lambda key: (re.search(rf"\*\s*{key}:\s*(.+)", text) or [None, ""])[1].strip()
     licence = re.sub(r"\s*\(.*\)$", "", field("license type"))
-    if licence not in ("CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0"):
-        raise SystemExit(f"{source}: licence '{licence}' cannot go in a committed pack")
+    if licence not in ("CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0") and not local:
+        raise SystemExit(f"{source}: licence '{licence}' cannot go in a committed pack; "
+                         f"convert it into a local pack with --out packs/local/groups/<group>")
     credit = re.search(r"This work is based on (.+)", text)
     return {"source": field("source"), "title": field("title"),
             "author": re.sub(r"\s*\(.*\)$", "", field("author")),
@@ -1276,7 +1361,8 @@ def provenance(source):
             "licence": licence,
             "licence_url": (re.search(r"\((https?://[^)]+)\)", field("license type")) or [None, None])[1],
             "attribution": ("This work is based on " + credit[1].strip()) if credit else f"{field('title')} by {field('author')}",
-            "fetched": datetime.date.today().isoformat()}
+            "fetched": datetime.date.today().isoformat(),
+            **({"local_only": True} if local else {})}
 
 
 def write_provenance(folder, prov, changes, filename=None):
@@ -1307,14 +1393,16 @@ def main(argv=None):
         p.add_argument("source")
         p.add_argument("--bonemap", help="the rig's bone map; leave out for an unrigged head (the neck is found from the shape)")
         p.add_argument("--facing", type=float, default=0.0, help="unrigged only: degrees the person faces, turned from +Z")
-        p.add_argument("--scale", type=float, help="unrigged only: scale the source by this instead of by its head size")
+        p.add_argument("--scale", type=float, help="scale the source by this: for an unrigged one instead of by its head size, for a rigged one exported at the wrong size")
         p.add_argument("--head-only", action="store_true", help="unrigged only: the source is a head (and neck), not a whole person")
         p.add_argument("--pitch", type=float, default=0.0, help="unrigged only: degrees the head is bowed (+) or raised (-) in the source, against looking straight ahead")
         p.add_argument("--name", required=True)
         p.add_argument("--size", type=int, default=4096 if name == "head" else TEX, help="largest texture side, pixels")
+        p.add_argument("--out", help="group folder to write to, if not GROUP: a pack that extends it, such as packs/local/groups/woman")
         pieces.append(p)
     p_chk = sub.add_parser("check", help="check heads/NAME and bodies/NAME against the contract")
     p_chk.add_argument("name")
+    p_chk.add_argument("--out", help="the group folder the piece is in, if not GROUP")
     for p in [p_con, p_chk, *pieces]:
         p.add_argument("--group", default=str(GROUP))
     args = ap.parse_args(argv)

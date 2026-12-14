@@ -39,7 +39,7 @@ public partial class Viewer : Node3D
     private float _yaw = Mathf.DegToRad(30), _pitch = Mathf.DegToRad(22), _distance = 7.0f;
     private readonly Dictionary<string, string> _args = new();
 
-    private FileSystemWatcher? _watcher;
+    private readonly List<FileSystemWatcher> _watchers = [];
     private int _dirty;
     private long _lastChangeTicks;
     private string? _screenshot;
@@ -65,7 +65,7 @@ public partial class Viewer : Node3D
             GetTree().Quit(1);
             return;
         }
-        _loader = new AssetLoader(Path.Combine(_repoRoot, "packs"));
+        _loader = new AssetLoader(_repoRoot);
         _interiorId = _args.GetValueOrDefault("interior", _interiorId);
         if (_args.TryGetValue("yaw", out var y)) _yaw = Mathf.DegToRad(float.Parse(y));
         if (_args.TryGetValue("pitch", out var p)) _pitch = Mathf.DegToRad(float.Parse(p));
@@ -134,31 +134,36 @@ public partial class Viewer : Node3D
 
     private void WatchPacks()
     {
-        _watcher = new FileSystemWatcher(Path.Combine(_repoRoot, "packs"))
-        {
-            IncludeSubdirectories = true,
-            NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size,
-        };
         FileSystemEventHandler mark = (_, _) =>
         {
             Interlocked.Exchange(ref _lastChangeTicks, DateTime.UtcNow.Ticks);
             Interlocked.Exchange(ref _dirty, 1);
         };
-        _watcher.Changed += mark;
-        _watcher.Created += mark;
-        _watcher.Deleted += mark;
-        _watcher.Renamed += (s, e) => mark(s, e);
-        _watcher.EnableRaisingEvents = true;
+        foreach (var folder in new[] { "packs", "mods", "games" }.Select(f => Path.Combine(_repoRoot, f)).Where(Directory.Exists))
+        {
+            var watcher = new FileSystemWatcher(folder)
+            {
+                IncludeSubdirectories = true,
+                NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size,
+            };
+            watcher.Changed += mark;
+            watcher.Created += mark;
+            watcher.Deleted += mark;
+            watcher.Renamed += (s, e) => mark(s, e);
+            watcher.EnableRaisingEvents = true;
+            _watchers.Add(watcher);
+        }
     }
 
     /// <summary>The watcher's thread can keep the process alive after Quit; stop it first.</summary>
     private void StopWatching()
     {
-        if (_watcher is null)
-            return;
-        _watcher.EnableRaisingEvents = false;
-        _watcher.Dispose();
-        _watcher = null;
+        foreach (var watcher in _watchers)
+        {
+            watcher.EnableRaisingEvents = false;
+            watcher.Dispose();
+        }
+        _watchers.Clear();
     }
 
     public override void _ExitTree() => StopWatching();

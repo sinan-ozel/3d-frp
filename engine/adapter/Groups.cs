@@ -72,7 +72,7 @@ public sealed class Groups
             if (!Directory.Exists(path) && !File.Exists(path + ".png")) continue;
             var id = Id(path);
             return Replaces.TryGetValue(id, out var to)
-                ? Path.Combine(_repoRoot, "packs", to.Replace('/', Path.DirectorySeparatorChar))
+                ? AssetPath(_repoRoot, to)
                 : path;
         }
         throw new InvalidDataException($"the group '{group}' has no {category}/{name} " +
@@ -90,6 +90,18 @@ public sealed class Groups
     }
 
     public string Rel(string path) => Path.GetRelativePath(_repoRoot, path).Replace('\\', '/');
+
+    /// <summary>
+    /// The path of an asset ID, whose first part is the pack's name, in whichever of packs/, mods/
+    /// and games/*/packs/ has that pack; under packs/ if none does.
+    /// </summary>
+    public static string AssetPath(string root, string id)
+    {
+        var parts = id.Split('/');
+        var pack = PackFolders(root).FirstOrDefault(p => Path.GetFileName(p) == parts[0])
+                   ?? Path.Combine(root, "packs", parts[0]);
+        return Path.Combine([pack, .. parts[1..]]);
+    }
 
     private static IEnumerable<string> PackFolders(string root)
     {

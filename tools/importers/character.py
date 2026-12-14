@@ -63,6 +63,9 @@ class Part:
     metallic: float = 0.0
     double_sided: bool = False
     color: tuple | None = None     # an untextured material's flat colour (RGB, 0-1)
+    role: str = ""                 # "inner": the mouth's inside, which the neck is not measured on;
+                                   # "hair": the same, and never cut at the neck: all of it is the head's
+    alpha: bool = False            # the texture's alpha cuts holes (hair, eyebrows)
 
 
 @dataclass
@@ -130,12 +133,18 @@ def load_character(path, bonemap_name):
             if "TEXCOORD_0" not in a or "JOINTS_0" not in a:
                 continue
             v = g.accessor(a["POSITION"]).astype(float)
+            n = g.accessor(a["NORMAL"]).astype(float) if "NORMAL" in a else np.zeros_like(v)
+            # shape keys that are on in the file are part of its shape
+            for weight, target in zip(node.get("weights", mesh.get("weights", [])), p.get("targets", [])):
+                if weight:
+                    v += weight * g.accessor(target["POSITION"])
+                    if "NORMAL" in target:
+                        n += weight * g.accessor(target["NORMAL"])
             j = g.accessor(a["JOINTS_0"]).astype(int)
             w = g.accessor(a["WEIGHTS_0"]).astype(float)
             w /= w.sum(1, keepdims=True).clip(1e-9)
             hom = np.c_[v, np.ones(len(v))]
             x = sum(w[:, k:k + 1] * np.einsum("nij,nj->ni", skinning[j[:, k]], hom)[:, :3] for k in range(4))
-            n = g.accessor(a["NORMAL"]).astype(float) if "NORMAL" in a else np.zeros_like(v)
             lin = np.linalg.inv(skinning[:, :3, :3]).transpose(0, 2, 1)
             n = sum(w[:, k:k + 1] * np.einsum("nij,nj->ni", lin[j[:, k]], n) for k in range(4))
             n /= np.linalg.norm(n, axis=1, keepdims=True).clip(1e-12)
@@ -144,13 +153,16 @@ def load_character(path, bonemap_name):
             if "material" in p:
                 m = g.json["materials"][p["material"]]
                 pbr = m.get("pbrMetallicRoughness", {})
-                if "baseColorTexture" in pbr:
-                    part.image = g.image_path(g.json["textures"][pbr["baseColorTexture"]["index"]]["source"])
+                sg = m.get("extensions", {}).get("KHR_materials_pbrSpecularGlossiness")   # older exports
+                tex = pbr.get("baseColorTexture") or (sg or {}).get("diffuseTexture")
+                if tex is not None:
+                    part.image = g.image_path(g.json["textures"][tex["index"]]["source"])
                 if "normalTexture" in m:
                     part.normal_image = g.image_path(g.json["textures"][m["normalTexture"]["index"]]["source"])
-                part.roughness = pbr.get("roughnessFactor", 1.0)
-                part.metallic = pbr.get("metallicFactor", 1.0)
+                part.roughness = pbr.get("roughnessFactor", 1.0) if sg is None else 1.0 - sg.get("glossinessFactor", 1.0)
+                part.metallic = pbr.get("metallicFactor", 1.0) if sg is None else 0.0
                 part.double_sided = m.get("doubleSided", False)
+                part.alpha = m.get("alphaMode", "OPAQUE") != "OPAQUE"
             verts.append(x); normals.append(n); uvs.append(g.accessor(a["TEXCOORD_0"]).astype(float))
             faces.append(f + base); face_part.append(np.full(len(f), len(parts))); js.append(j); ws.append(w)
             parts.append(part)

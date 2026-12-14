@@ -7,6 +7,9 @@ onto the same ellipsoid with a different UV layout, and compared with the analyt
 eye_remap: a synthetic iris is detected and moved to a new layout.
 sketchfab: the licence and denylist rules, on made-up metadata.
 packcheck: group names across made-up packs.
+textures: two textured parts and an embedded image merged onto one texture.
+wrap: a piece of the template with nothing to match stays where it is.
+mpfb: the face shapes' data, and an export that cannot be used is refused.
 """
 
 import sys
@@ -152,6 +155,11 @@ def test_bone_names():
         ("renderpeople", "middle_02_l_00", "LeftMiddleIntermediate"),
         ("renderpeople", "lowerarm_twist_l_046", "lowerarm_twist_l"),
         ("renderpeople", "head_end_08", "HeadTop"),
+        ("charactercreator", "CC_Base_Hip_03", "Hips"),
+        ("charactercreator", "CC_Base_R_Upperarm_08", "RightUpperArm"),
+        ("charactercreator", "CC_Base_R_UpperarmTwist01_09", "R_UpperarmTwist01"),
+        ("charactercreator", "CC_Base_L_Pinky3", "LeftLittleDistal"),       # straight from CC, no suffix
+        ("charactercreator", "CC_Base_NeckTwist01_45", "Neck"),
     ]
     for bonemap, raw, want in cases:
         got = standard_names([raw], load_bonemap(bonemap))[0]
@@ -197,6 +205,77 @@ def test_packcheck(tmp):
     case("two packs define woman", 1)
 
 
+def check(name, good, detail=""):
+    print(f"  {'ok  ' if good else 'FAIL'} {name}" + ("" if good else f": {detail}"))
+    if not good:
+        failures.append(name)
+
+
+def test_textures(tmp):
+    print("textures")
+    import textures
+    from character import Character, Part
+    from gltfio import Gltf
+    write_glb(tmp / "embedded.glb", np.eye(3), np.eye(3)[:, :2], np.array([[0, 1, 2]]))
+    im = Image.open(Gltf(tmp / "embedded.glb").image_path(0)).convert("RGB")
+    check("embedded image unpacked", im.size == (4, 4) and im.getpixel((0, 0)) == (128, 128, 128), im)
+
+    # a skin quad, left half red and right half green, and a hair quad, blue with a see-through top
+    skin, hair = np.zeros((600, 800, 3), np.uint8), np.zeros((512, 512, 4), np.uint8)
+    skin[:, :400], skin[:, 400:], hair[..., 2] = (255, 0, 0), (0, 255, 0), 255
+    hair[256:, :, 3] = 255
+    Image.fromarray(skin).save(tmp / "skin.png")
+    Image.fromarray(hair).save(tmp / "hair.png")
+    quad = np.array([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]], float)
+    uv = np.array([[0, 1], [1, 1], [1, 0], [0, 0]], float)
+    n = 8
+    c = Character(["Root"], np.array([-1]), np.eye(4)[None], np.concatenate([quad, quad + [0, 0, 1]]), np.tile([0., 0, 1], (n, 1)),
+                  np.concatenate([uv * 0.5 + 0.25, uv]), np.array([[0, 1, 2], [0, 2, 3], [4, 5, 6], [4, 6, 7]]), np.array([0, 0, 1, 1]),
+                  np.zeros((n, 4), int), np.tile([1., 0, 0, 0], (n, 1)),
+                  [Part("skin", tmp / "skin.png"), Part("hair", tmp / "hair.png", role="hair", alpha=True)])
+    out = textures.merge(c)
+    used = [out.parts[i] for i in out.face_part]
+    check("one texture", len({p.image for p in used}) == 1, {p.image for p in used})
+    check("roles kept", [p.role for p in used] == ["", "", "hair", "hair"], [p.role for p in used])
+    sheet = np.asarray(Image.open(used[0].image).convert("RGBA"))
+    def colour(quad_at, x, y):                                  # x, y in the quad, from its lower left
+        a, b, _, d = out.uv[quad_at:quad_at + 4]
+        u, v = a + x * (b - a) + y * (d - a)
+        return tuple(int(k) for k in sheet[int(v * sheet.shape[0]), int(u * sheet.shape[1])])
+    got = [colour(0, 0.1, 0.5), colour(0, 0.9, 0.5), colour(4, 0.5, 0.2), colour(4, 0.5, 0.8)[3]]
+    check("colours in place", got == [(255, 0, 0, 255), (0, 255, 0, 255), (0, 0, 255, 255), 0], got)
+    check("flat grey is no normal map", not textures.is_normal_map(tmp / "skin.png"))
+
+
+def test_wrap():
+    print("wrap")
+    import wrap
+    ball = trimesh.creation.icosphere(subdivisions=3, radius=1.0)
+    far = trimesh.creation.icosphere(subdivisions=1, radius=0.1)
+    far.apply_translation([5, 0, 0])
+    verts, faces = np.concatenate([ball.vertices, far.vertices]), np.concatenate([ball.faces, far.faces + len(ball.vertices)])
+    target = trimesh.creation.icosphere(subdivisions=4, radius=1.05)
+    x = wrap.wrap(verts, faces, target, stiffness=(5, 1), steps=2, samples=20_000, max_dist=(0.2, 0.1), log=lambda *_: None)
+    k = len(ball.vertices)
+    expect("surface reached", np.abs(np.linalg.norm(x[:k], axis=1) - 1.05).max(), 0.01)
+    expect("unmatched piece stays", np.abs(x[k:] - verts[k:]).max(), 1e-3)
+
+
+def test_mpfb(tmp):
+    print("mpfb")
+    import mpfb
+    units = np.load(mpfb.FACEUNITS)
+    check("51 face shapes", len(units["names"]) == 51 and {"jawOpen", "eyeBlinkLeft"} <= set(units["names"].tolist()), len(units["names"]))
+    write_glb(tmp / "norig.glb", np.eye(3), np.eye(3)[:, :2], np.array([[0, 1, 2]]))
+    for label, path, want in (("missing file", tmp / "none.glb", "no such file"), ("no rig", tmp / "norig.glb", "no rig")):
+        try:
+            mpfb.check_export(path)
+            said = "accepted"
+        except SystemExit as e:
+            said = str(e)
+        check(label + " refused", want in said, said)
+
+
 def main():
     with tempfile.TemporaryDirectory() as t:
         tmp = Path(t)
@@ -204,6 +283,10 @@ def main():
         test_eye_remap(tmp)
     with tempfile.TemporaryDirectory() as t:
         test_packcheck(Path(t))
+    with tempfile.TemporaryDirectory() as t:
+        test_textures(Path(t))
+        test_mpfb(Path(t))
+    test_wrap()
     test_sketchfab()
     test_bone_names()
     print("FAILED: " + ", ".join(failures) if failures else "all passed")

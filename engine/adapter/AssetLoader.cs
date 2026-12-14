@@ -11,14 +11,12 @@ namespace NpcWorld.Adapter;
 /// </summary>
 public sealed class AssetLoader
 {
-    private readonly string _packsRoot;
-
-    public AssetLoader(string packsRoot) => _packsRoot = packsRoot;
+    public AssetLoader(string repoRoot) => RepoRoot = repoRoot;
 
     /// <summary>The repository root, which holds packs/, mods/ and games/.</summary>
-    public string RepoRoot => Path.GetDirectoryName(_packsRoot)!;
+    public string RepoRoot { get; }
 
-    public string Folder(string id) => Path.Combine(_packsRoot, id.Replace('/', Path.DirectorySeparatorChar));
+    public string Folder(string id) => Groups.AssetPath(RepoRoot, id);
 
     /// <summary>Loads a static object folder: mesh.glb plus texture.png by convention.</summary>
     public Node3D LoadStatic(string id, string? variant = null, Color? tint = null)
@@ -192,6 +190,8 @@ public sealed class AssetLoader
 
     private static void ApplyMaps(Node3D root, Texture2D? albedo, Texture2D? normal, Texture2D? roughness, Texture2D? ao, Color? tint)
     {
+        // A texture with see-through parts (hair cards, eyebrows, lashes) cuts holes in the mesh.
+        bool cutout = albedo is ImageTexture t0 && t0.GetImage().DetectAlpha() != Image.AlphaMode.None;
         foreach (var node in Walk(root))
         {
             if (node is not MeshInstance3D mi || mi.Mesh is null)
@@ -202,7 +202,15 @@ public sealed class AssetLoader
                     continue;                       // emissive surfaces keep their own look
                 var mat = (BaseMaterial3D)source.Duplicate();
                 if (albedo is not null && mat.AlbedoTexture is null)
+                {
                     mat.AlbedoTexture = albedo;
+                    if (cutout)
+                    {
+                        mat.Transparency = BaseMaterial3D.TransparencyEnum.AlphaScissor;
+                        mat.AlphaScissorThreshold = 0.4f;
+                        mat.CullMode = BaseMaterial3D.CullModeEnum.Disabled;
+                    }
+                }
                 if (normal is not null)
                 {
                     mat.NormalEnabled = true;

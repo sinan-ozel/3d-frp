@@ -1,0 +1,67 @@
+# Reallusion Character Creator 3 and 4 (CC_Base_*) -> Godot SkeletonProfileHumanoid names (ADR 0005).
+# Source names are matched after removing the "CC_Base" prefix and the numeric suffixes Sketchfab's
+# converter appends. Bones not listed (Pelvis, twist, share, breast, toe and facial bones) are kept as
+# extra bones; a body's extra bones hand their weights to the nearest standard bone above them.
+#
+# Character Creator's licences forbid redistributing its content: the importer writes these only to
+# a local pack (packs/local/), which git ignores. docs/asset_sources.md, Reallusion Character Creator.
+prefix: CC_Base
+local_only: Reallusion Character Creator
+bones:
+  _rootJoint: Armature      # added by Sketchfab's converter above the rig
+  BoneRoot: Root
+  Hip: Hips                 # parents both Waist (the spine) and Pelvis (the legs)
+  Waist: Spine
+  Spine01: Chest
+  Spine02: UpperChest
+  NeckTwist01: Neck
+  Head: Head
+  JawRoot: Jaw
+  L_Eye: LeftEye
+  R_Eye: RightEye
+  L_Clavicle: LeftShoulder
+  L_Upperarm: LeftUpperArm
+  L_Forearm: LeftLowerArm
+  L_Hand: LeftHand
+  L_Thumb1: LeftThumbMetacarpal
+  L_Thumb2: LeftThumbProximal
+  L_Thumb3: LeftThumbDistal
+  L_Index1: LeftIndexProximal
+  L_Index2: LeftIndexIntermediate
+  L_Index3: LeftIndexDistal
+  L_Mid1: LeftMiddleProximal
+  L_Mid2: LeftMiddleIntermediate
+  L_Mid3: LeftMiddleDistal
+  L_Ring1: LeftRingProximal
+  L_Ring2: LeftRingIntermediate
+  L_Ring3: LeftRingDistal
+  L_Pinky1: LeftLittleProximal
+  L_Pinky2: LeftLittleIntermediate
+  L_Pinky3: LeftLittleDistal
+  R_Clavicle: RightShoulder
+  R_Upperarm: RightUpperArm
+  R_Forearm: RightLowerArm
+  R_Hand: RightHand
+  R_Thumb1: RightThumbMetacarpal
+  R_Thumb2: RightThumbProximal
+  R_Thumb3: RightThumbDistal
+  R_Index1: RightIndexProximal
+  R_Index2: RightIndexIntermediate
+  R_Index3: RightIndexDistal
+  R_Mid1: RightMiddleProximal
+  R_Mid2: RightMiddleIntermediate
+  R_Mid3: RightMiddleDistal
+  R_Ring1: RightRingProximal
+  R_Ring2: RightRingIntermediate
+  R_Ring3: RightRingDistal
+  R_Pinky1: RightLittleProximal
+  R_Pinky2: RightLittleIntermediate
+  R_Pinky3: RightLittleDistal
+  L_Thigh: LeftUpperLeg
+  L_Calf: LeftLowerLeg
+  L_Foot: LeftFoot
+  L_ToeBase: LeftToes
+  R_Thigh: RightUpperLeg
+  R_Calf: RightLowerLeg
+  R_Foot: RightFoot
+  R_ToeBase: RightToes

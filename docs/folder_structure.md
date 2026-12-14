@@ -21,6 +21,7 @@ The repository keeps the platform (code and tools), the packs and the games apar
 │   ├── design.md
 │   ├── requirements.md
 │   ├── folder_structure.md      this document
+│   ├── mpfb.md                  for modders: make people in Blender, turn them into a group
 │   ├── glossary.md
 │   └── adr/                     architecture decision records
 │
@@ -69,7 +70,7 @@ The repository keeps the platform (code and tools), the packs and the games apar
 │   ├── watch/
 │   ├── retarget/
 │   ├── skin_normalise/
-│   ├── importers/               sketchfab, human_group, inspect_gltf, uv_transfer, eye_remap (docs/asset_sources.md)
+│   ├── importers/               sketchfab, human_group, mpfb, inspect_gltf, uv_transfer, eye_remap (docs/asset_sources.md)
 │   ├── testbed_assets/          generates the testbed pack's procedural assets
 │   └── iterate/
 │

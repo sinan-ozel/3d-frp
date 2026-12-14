@@ -12,6 +12,7 @@ Status: early. A Godot viewer shows the testbed room live, with real-time lighti
 - [File formats](docs/formats/): one page per YAML format, starting with [placements.yaml](docs/formats/placements.md).
 - [Architecture decisions](docs/adr/).
 - [Asset sources](docs/asset_sources.md): candidate characters, animations and textures with links, rejected uploads, and how to import each.
+- [Make your own people with MPFB](docs/mpfb.md): for modders, from installing the Blender add-on to a group in the engine.
 
 ## Host requirements
 
