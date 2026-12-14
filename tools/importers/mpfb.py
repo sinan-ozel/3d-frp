@@ -2,7 +2,7 @@
 body for a group made this way. The clicks in Blender, step by step: docs/mpfb.md.
 
   ./run mpfb SOURCE.glb --pack mods/my_people --group elf --name lyra
-             [--only head|body] [--overwrite] [--credit "Boxer Briefs by WojackOWL, CC-BY-4.0, https://..."]
+             [--only head|body|skin] [--overwrite] [--credit "Boxer Briefs by WojackOWL, CC-BY-4.0, https://..."]
              [--eyes-to-seam M] [--animations-from packs/core/groups/man]
 
 SOURCE.glb is Blender's glTF export, best with Apply Modifiers on, of an MPFB human with the rig
@@ -21,13 +21,18 @@ If the group exists already, only the head, the body and the NPC file are added 
 another shape joins the same group, and takes its skeleton, sliders, face shapes and animations.
 A head or body whose --name the group already has is not touched, unless --overwrite is given.
 
+--only skin adds one more skin for a body the group has: SOURCE is that person exported again, wearing
+the same clothes, with another skin. Nothing but skins/<name> is written.
+
 MakeHuman's base mesh, its sliders, rigs and system assets are CC0, and so is what is made from
 them. Clothes and other assets by other authors can have other licences: name each with --credit.
 """
 
 import argparse
 import datetime
+import shutil
 import sys
+import tempfile
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
@@ -283,6 +288,36 @@ def convert_animations(source, group):
             yaml.safe_dump(data, sort_keys=False, allow_unicode=True, width=120))
 
 
+def same_layout(a, b):
+    """Two meshes have the same triangles and UVs, so either one's texture fits the other."""
+    def parts(path):
+        g = Gltf(path)
+        return [np.asarray(x) for m in g.json["meshes"] for p in m["primitives"]
+                for x in (g.accessor(p["indices"]), g.accessor(p["attributes"]["TEXCOORD_0"]))]
+    a, b = parts(a), parts(b)
+    return len(a) == len(b) and all(x.shape == y.shape and np.allclose(x, y, atol=1e-5) for x, y in zip(a, b))
+
+
+def add_skin(made, group, name):
+    """Copy the skin of the group folder MADE into GROUP, if a body there has its layout. The bodies' names."""
+    fits = [f.parent.name for f in sorted((group / "bodies").glob("*/mesh.glb"))
+            if same_layout(made / "bodies" / name / "mesh.glb", f)]
+    if not fits:
+        raise SystemExit(f"this skin fits none of the bodies in {group}: nothing was written. Export the same person, "
+                         f"with the same shape, clothes and export settings, and only the skin changed; or add this "
+                         f"one as a new body, with --only body")
+    prov = yaml.safe_load((made / "skins/provenance.yaml").read_text())
+    for suffix in ("", ".normal"):
+        file = f"{name}{suffix}.png"
+        if (made / "skins" / file).exists():
+            shutil.copyfile(made / "skins" / file, group / "skins" / file)
+            entry = prov[file]
+            hg.write_provenance(group / "skins", entry, entry["changes"], file)
+        else:
+            (group / "skins" / file).unlink(missing_ok=True)
+    return fits
+
+
 def provenance(source, credits):
     prov = {"source": "https://static.makehumancommunity.org/mpfb.html", "file": Path(source).name,
             "title": "Character made with MPFB from MakeHuman's base mesh and assets", "author": "MakeHuman Community",
@@ -300,7 +335,8 @@ def main(argv=None):
     ap.add_argument("--pack", required=True, help="the pack's folder, such as mods/my_people or packs/local")
     ap.add_argument("--group", required=True, help="the group's name, new in every pack")
     ap.add_argument("--name", required=True, help="a short lowercase name for this head, body and NPC")
-    ap.add_argument("--only", choices=("head", "body"), help="with a group that exists: add just one of the two")
+    ap.add_argument("--only", choices=("head", "body", "skin"),
+                    help="with a group that exists: add just the head, the body, or another skin for a body it has")
     ap.add_argument("--overwrite", action="store_true", help="replace the head and body of this name, if the group has them already")
     ap.add_argument("--credit", action="append", default=[], help="an asset that is not CC0: title, author, licence, address")
     ap.add_argument("--eyes-to-seam", type=float, help="new group: metres from the eye line down to the neck seam (default: just under the chin)")
@@ -326,11 +362,12 @@ def main(argv=None):
         print(f"note: {group} was not made from an MPFB character; this one is fitted to it as any rigged source is")
 
     if not args.overwrite:
-        sides = {"head": ("heads", "faces"), "body": ("bodies", "skins")}
-        there = [p for side, folders in sides.items() if args.only in (None, side)
-                 for p in (group / folders[0] / args.name, group / folders[1] / f"{args.name}.png") if p.exists()]
+        sides = {"head": ("heads", "faces"), "body": ("bodies", "skins"), "skin": (None, "skins")}
+        there = [p for side, folders in sides.items() if args.only == side or (not args.only and side != "skin")
+                 for p in (folders[0] and group / folders[0] / args.name, group / folders[1] / f"{args.name}.png")
+                 if p and p.exists()]
         if there:
-            raise SystemExit(f"{group} already has {', '.join(str(p.relative_to(group)) for p in there)}. To add another person "
+            raise SystemExit(f"{group} already has {', '.join(str(p.relative_to(group)) for p in there)}. To add another "
                              f"give a new --name; to replace this one add --overwrite.")
 
     check_export(args.source)
@@ -357,7 +394,7 @@ def main(argv=None):
 
     ok = True
     for side, what, parts in ((1, "head", [*base, *on_head]), (-1, "body", [*base, *worn])):
-        if args.only and args.only != what:
+        if args.only and what != {"skin": "body"}.get(args.only, args.only):
             continue
         part_c = select(c, parts)
         # merge textures of what this side uses only: the head's share of the skin, or the body's
@@ -365,8 +402,16 @@ def main(argv=None):
         cut = hg.eye_height(part_c) - hg.Contract.load(group).eyes_to_seam
         keep = (h > cut - 0.08) if side > 0 else (h < cut + 0.08)
         part_c = textures.merge(textures.drop_clear(submesh(part_c, keep[part_c.faces].any(1) | hg.hair_faces(part_c))[0]))
-        ok &= hg.piece(SimpleNamespace(source=args.source, bonemap="mixamo", group=str(group), out=None, name=args.name,
-                                       scale=None, head_only=False, size=4096), side, part_c, prov)
+        options = SimpleNamespace(source=args.source, bonemap="mixamo", group=str(group), out=None, name=args.name,
+                                  scale=None, head_only=False, size=4096)
+        if args.only != "skin":
+            ok &= hg.piece(options, side, part_c, prov)
+            continue
+        with tempfile.TemporaryDirectory() as tmp:
+            options.out = tmp
+            hg.piece(options, side, part_c, prov)
+            fits = add_skin(Path(tmp), group, args.name)
+        print(f"wrote {group}/skins/{args.name}.png, for the body {', '.join(fits)}")
 
     npc = pack / "npc" / f"{args.name}.yaml"
     if all((group / d / args.name).is_dir() for d in ("heads", "bodies")) and not npc.exists():
@@ -378,6 +423,9 @@ def main(argv=None):
     for e in errors:
         print("ERROR " + e)
     ok = ok and not errors
+    if ok and args.only == "skin":
+        print(f"passed. In the file of an NPC with that body, write  skin: {args.name}")
+        return
     print(f"passed. Place it in a room with  npc: {pack.name}/npc/{args.name}" if ok else "FAILED")
     sys.exit(0 if ok else 1)
 

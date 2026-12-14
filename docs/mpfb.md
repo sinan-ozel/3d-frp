@@ -134,6 +134,13 @@ Only a head, a body and an NPC file are added. Now any head goes with any body: 
 
 - **Nothing is replaced by accident.** If the group already has a head or body of that `--name`, the command stops before it writes anything. To redo a person after changing them in Blender, run the same command with `--overwrite`. An NPC file that exists is always left as it is.
 - `--only head` or `--only body` adds just that one.
+- `--only skin` adds another skin for a body the group has. In Blender, open the person again, change only the skin, and export under another file name. Keep the shape, the clothes and the export settings as they were:
+
+  ```bash
+  ./run mpfb downloaded/lyra_dark.glb --pack mods/my_people --group elf --name lyra_dark --only skin
+  ```
+
+  Then write `skin: lyra_dark` in the NPC file of anyone with lyra's body. If the skin fits no body in the group, the command says so and writes nothing. The clothes are in the same picture, so they come with it.
 - **The first person sets the group's proportions.** Later ones are fitted to the same skeleton, so they come out equally tall, with the same length of arms and legs. Build, muscle and face are kept. For dwarves next to elves, make a second group.
 - Keep men and women in separate groups if their skeletons should differ, as the core pack does.
 
