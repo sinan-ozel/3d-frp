@@ -275,6 +275,29 @@ def test_mpfb(tmp):
             said = str(e)
         check(label + " refused", want in said, said)
 
+    made, group = tmp / "made", tmp / "group"                  # --only skin
+    uv, tri = np.eye(3)[:, :2], np.array([[0, 1, 2]])
+    for folder in (made / "bodies/dark", group / "bodies/lyra", group / "bodies/other", made / "skins", group / "skins"):
+        folder.mkdir(parents=True)
+    write_glb(made / "bodies/dark/mesh.glb", np.eye(3), uv, tri)
+    write_glb(group / "bodies/lyra/mesh.glb", np.eye(3), uv, tri)
+    write_glb(group / "bodies/other/mesh.glb", np.eye(3), uv * 0.5, tri)
+    (made / "skins/dark.png").write_bytes(b"new")
+    (made / "skins/provenance.yaml").write_text("dark.png: {licence: CC0-1.0, changes: cropped}\n")
+    (group / "skins/provenance.yaml").write_text("lyra.png: {licence: CC0-1.0, changes: cropped}\n")
+    fits = mpfb.add_skin(made, group, "dark")
+    recorded = (group / "skins/provenance.yaml").read_text()
+    check("a skin is added for the body with its layout", fits == ["lyra"] and (group / "skins/dark.png").read_bytes() == b"new"
+          and "lyra.png" in recorded and "dark.png" in recorded, (fits, recorded))
+    (group / "skins/dark.png").unlink()
+    write_glb(group / "bodies/lyra/mesh.glb", np.eye(3), uv * 0.9, tri)
+    try:
+        mpfb.add_skin(made, group, "dark")
+        said = "accepted"
+    except SystemExit as e:
+        said = str(e)
+    check("a skin that fits no body is refused", "fits none" in said and not (group / "skins/dark.png").exists(), said)
+
 
 def main():
     with tempfile.TemporaryDirectory() as t:

@@ -38,8 +38,7 @@ models' glTF from Sketchfab into `downloaded/<folder>/` (the folder names below 
 
 ```bash
 ./run mpfb created/female_base.glb --pack packs/core --group female_humanoid --name young_human --overwrite
-./run mpfb created/female_darker_complexion.glb --pack packs/core --group female_humanoid --name darker_complexion --only body
-rm -r packs/core/groups/female_humanoid/bodies/darker_complexion     # the same body as young_human: keep only its skin
+./run mpfb created/female_darker_complexion.glb --pack packs/core --group female_humanoid --name darker_complexion --only skin
 ./run human_group head downloaded/carla_rigged_001_-_rigged_3d_business_women/scene.gltf --bonemap renderpeople --name carla
 ./run human_group head downloaded/claudia_rigged_002_-_3d_rigged_business_women/scene.gltf --bonemap renderpeople --name claudia
 ```
