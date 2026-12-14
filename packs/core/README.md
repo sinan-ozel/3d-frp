@@ -28,13 +28,18 @@ shapes and animations. See it with `./run viewer --interior=testbed/interiors/fe
 | `carla` | yes | | Renderpeople, Carla Rigged 001 |
 | `claudia` | yes | | Renderpeople, Claudia Rigged 002 |
 
+`skins/darker_complexion` is a second skin for the body of `young_human`, from a second MPFB export that
+differs only in its skin. An NPC wears it with `skin: darker_complexion`.
+
 ### Rebuild
 
-`created/female_base.glb` is the export from Blender; it is not in the repository. Download the other
+`created/female_base.glb` and `created/female_darker_complexion.glb` are the exports from Blender; they are not in the repository. Download the other
 models' glTF from Sketchfab into `downloaded/<folder>/` (the folder names below are Sketchfab's), then:
 
 ```bash
 ./run mpfb created/female_base.glb --pack packs/core --group female_humanoid --name young_human --overwrite
+./run mpfb created/female_darker_complexion.glb --pack packs/core --group female_humanoid --name darker_complexion --only body
+rm -r packs/core/groups/female_humanoid/bodies/darker_complexion     # the same body as young_human: keep only its skin
 ./run human_group head downloaded/carla_rigged_001_-_rigged_3d_business_women/scene.gltf --bonemap renderpeople --name carla
 ./run human_group head downloaded/claudia_rigged_002_-_3d_rigged_business_women/scene.gltf --bonemap renderpeople --name claudia
 ```

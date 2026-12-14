@@ -1,7 +1,7 @@
-# Head swap: carla's head on the young human's body.
+# Head swap: carla's head on the young human's body, in the darker complexion.
 group: female_humanoid
 body: young_human
-skin: young_human
+skin: darker_complexion
 head: carla
 face: carla
 face_animation: talk_test
