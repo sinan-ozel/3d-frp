@@ -1,53 +1,48 @@
 # core pack
 
-The platform's base pack. For now it holds three groups, `woman`, `man` and `female_humanoid` (docs/folder_structure.md, Groups).
+The platform's base pack. For now it holds two groups, `female_humanoid` and `man` (docs/folder_structure.md, Groups).
 
-## woman
+## How heads and bodies meet
 
-Heads and bodies are recovered from their sources with their own meshes, UVs and textures. They
-meet at the group's neck contract, `reference/neck/mesh.glb` (docs/formats/neck_contract.md):
+Heads and bodies keep their own meshes, UVs and textures. They
+meet at their group's neck contract, `reference/neck/mesh.glb` (docs/formats/neck_contract.md):
 next to the seam, every head and body has its neck rebuilt as a band that passes through the
-contract's rings and ends in its exact seam points, so any head goes on any body. The seam follows the jawline: just under
-the chin at the front, rising under the ears. A face texture belongs to its own head, and a skin to its own body;
-the engine blends their colours across the seam when it loads an NPC. Heads keep their own eyes.
+contract's rings and ends in its exact seam points, so any head of a group goes on any of its bodies.
+The seam follows the jawline: just under the chin at the front, rising under the ears. A face texture
+belongs to its own head, and a skin to its own body; the engine blends their colours across the seam
+when it loads an NPC. Heads keep their own eyes. Heads and bodies do not cross between groups.
+
+Bodies keep the clothes their source came with; the groups have no separate outfits yet.
+
+Rebuilding a contract changes the group's neck: every head and body must be fitted again.
+Adding a head or body step by step: docs/agents/recover_head.md.
+
+## female_humanoid
+
+Made with MPFB from MakeHuman's base mesh (docs/mpfb.md), with its own neck contract, skeleton, face
+shapes and animations. See it with `./run viewer --interior=testbed/interiors/female_humanoid`.
 
 | Name | Head | Body | Source |
 | --- | --- | --- | --- |
-| `carla` | yes | yes | Renderpeople, Carla Rigged 001. Also the source of the neck contract. |
+| `young_human` | yes | yes | MPFB, all CC0. The shorts (cortu) and top (wolgade) are part of the body for now. Also the source of the neck contract. |
+| `carla` | yes | | Renderpeople, Carla Rigged 001 |
 | `claudia` | yes | | Renderpeople, Claudia Rigged 002 |
-| `scarlet` | yes | | Grauwolf, Scarlet Stride (unrigged scan) |
-| `polished` | yes | | Grauwolf, Polished City Stroll (unrigged scan) |
-| `tripo` | yes | | iRahulRajput, Character head 3d model free (unrigged, made with Tripo) |
-
-Bodies keep the clothes their source was scanned in; the group has no separate outfits yet.
 
 ### Rebuild
 
-Download each model's glTF from Sketchfab into `downloaded/<folder>/` (the folder names below are
-Sketchfab's), then:
+`created/female_base.glb` is the export from Blender; it is not in the repository. Download the other
+models' glTF from Sketchfab into `downloaded/<folder>/` (the folder names below are Sketchfab's), then:
 
 ```bash
-C=downloaded/carla_rigged_001_-_rigged_3d_business_women/scene.gltf
-L=downloaded/claudia_rigged_002_-_3d_rigged_business_women/scene.gltf
-./run human_group contract $C --bonemap renderpeople
-./run human_group body $C --bonemap renderpeople --name carla
-./run human_group head $C --bonemap renderpeople --name carla
-./run human_group head $L --bonemap renderpeople --name claudia
-./run human_group head downloaded/scarlet_stride/scene.gltf --name scarlet
-./run human_group head downloaded/polished_city_stroll/scene.gltf --name polished
-./run human_group head downloaded/character_head_3d_model_free/scene.gltf --name tripo --head-only --facing 90
-./run human_group check carla
-./run human_group check claudia
+./run mpfb created/female_base.glb --pack packs/core --group female_humanoid --name young_human --overwrite
+./run human_group head downloaded/carla_rigged_001_-_rigged_3d_business_women/scene.gltf --bonemap renderpeople --name carla
+./run human_group head downloaded/claudia_rigged_002_-_3d_rigged_business_women/scene.gltf --bonemap renderpeople --name claudia
 ```
-
-Rebuilding the contract changes the group's neck: every head and body must be fitted again.
-Adding a head or body step by step: docs/agents/recover_head.md.
 
 ## man
 
-Built the same way as `woman`, with its own neck contract measured from Eric's neck, 13 cm
-below the eyes (a man's face is longer: at 12 cm the contract's upper rings touched the chin).
-Heads and bodies do not cross between `woman` and `man`.
+Recovered from downloaded scans, with a neck contract measured from Eric's neck, 13 cm below the eyes
+(at 12 cm the contract's upper rings touched the chin).
 
 | Name | Head | Body | Source |
 | --- | --- | --- | --- |
@@ -71,44 +66,21 @@ G="--group packs/core/groups/man"
 ./run human_group head downloaded/casual_portrait_in_a_white_t-shirt/scene.gltf --name white_tee $G
 ```
 
-## female_humanoid
-
-Made with MPFB from MakeHuman's base mesh (docs/mpfb.md), with its own neck contract, skeleton, face
-shapes and animations. Heads from the `woman` sources are fitted to it again, since each group has its
-own neck. See it with `./run viewer --interior=testbed/interiors/female_humanoid`.
-
-| Name | Head | Body | Source |
-| --- | --- | --- | --- |
-| `young_human` | yes | yes | MPFB, all CC0. The shorts (cortu) and top (wolgade) are part of the body for now. |
-| `carla` | yes | | Renderpeople, Carla Rigged 001 |
-| `claudia` | yes | | Renderpeople, Claudia Rigged 002 |
-
-### Rebuild
-
-```bash
-./run mpfb created/female_base.glb --pack packs/core --group female_humanoid --name young_human --overwrite
-G="--group packs/core/groups/female_humanoid"
-./run human_group head $C --bonemap renderpeople --name carla $G         # C and L: see woman, above
-./run human_group head $L --bonemap renderpeople --name claudia $G
-```
-
 ## Skeleton and animations
 
 Each group has one skeleton, one set of skin weights and one set of animations, shared by every
 NPC in it (docs/formats/group_skeleton.md). `skeleton/mesh.glb` is the contract source's skeleton
-and weighted body: Carla's for `woman`, Eric's for `man`. `contract` writes it, and `body` and
+and weighted body: `young_human`'s for `female_humanoid`, Eric's for `man`. `contract` writes it, and `body` and
 `head` fit every piece onto it, so rebuild the contract first.
 
 `animations/` holds 84 clips per group, converted from Quaternius's Universal Animation Library 1
-and 2 (CC0). Rebuild them after the heads and bodies (downloaded from
+and 2 (CC0). `./run mpfb` converts a new group's clips from those of `man`. Rebuild the clips of `man` after the heads and bodies (downloaded from
 [quaternius.com](https://quaternius.com/packs/universalanimationlibrary.html), Standard version):
 
 ```bash
-for g in woman man; do
-  for f in "downloaded/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb" \
-           "downloaded/Universal Animation Library 2[Standard]/Unreal-Godot/UAL2_Standard.glb"; do
-    ./run animations "$f" --bonemap quaternius --group packs/core/groups/$g
-  done
+for f in "downloaded/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb" \
+         "downloaded/Universal Animation Library 2[Standard]/Unreal-Godot/UAL2_Standard.glb"; do
+  ./run animations "$f" --bonemap quaternius --group packs/core/groups/man
 done
 ```
 
@@ -120,12 +92,13 @@ Each group's `sliders/mesh.glb` and `expressions/mesh.glb` hold its sliders and 
 shapes, as shape keys on the reference body (docs/formats/sliders.md, docs/formats/expressions.md).
 `refresh` carries both onto every head and body; `head` and `body` do it for the piece they write.
 
+`./run mpfb` makes both for a new group, with MakeHuman's own face shapes. For `man`:
+
 ```bash
-for g in woman man; do
-  ./run sliders seed --group packs/core/groups/$g             # once: the starter sliders
-  ./run expressions seed --group packs/core/groups/$g         # once: the face shapes, from ICT-FaceKit
-  ./run sliders refresh --group packs/core/groups/$g
-done
+G="--group packs/core/groups/man"
+./run sliders seed $G             # once: the starter sliders
+./run expressions seed $G         # once: the face shapes, from ICT-FaceKit
+./run sliders refresh $G
 ```
 
 `animations/face/` holds the facial clips, which play on any head (docs/formats/face_clips.md).
@@ -133,16 +106,13 @@ done
 
 ## Credits
 
-All character assets are CC-BY 4.0; the face shapes are MIT (the ICT Face Model Light,
-Copyright (c) 2020 USC Institute for Creative Technologies; the licence is in each
-`expressions/ICT-FaceKit.LICENSE.txt`); the animations are CC0 (Universal Animation Library 1 and 2 by Quaternius, credited with thanks though not required). Each folder's `provenance.yaml` records the source and the
+`young_human` is CC0; all other character assets are CC-BY 4.0. The face shapes of `man` are MIT (the ICT Face Model Light,
+Copyright (c) 2020 USC Institute for Creative Technologies; the licence is in its
+`expressions/ICT-FaceKit.LICENSE.txt`), those of `female_humanoid` CC0; the animations are CC0 (Universal Animation Library 1 and 2 by Quaternius, credited with thanks though not required). Each folder's `provenance.yaml` records the source and the
 changes made.
 
 - This work is based on "Carla Rigged 001 - Rigged 3D Business Women" (https://sketchfab.com/3d-models/carla-rigged-001-rigged-3d-business-women-acf520f450d14dd799f98a6fede3edf5) by Renderpeople (https://sketchfab.com/renderpeople) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
 - This work is based on "Claudia Rigged 002 - 3D Rigged Business Women" (https://sketchfab.com/3d-models/claudia-rigged-002-3d-rigged-business-women-c659bd0accab47c6bbe390cf822a2b92) by Renderpeople (https://sketchfab.com/renderpeople) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
-- This work is based on "Scarlet Stride" (https://sketchfab.com/3d-models/scarlet-stride-12bec63086774c23943d85905f95c60a) by Grauwolf (https://sketchfab.com/Grauwolf) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
-- This work is based on "Polished City Stroll" (https://sketchfab.com/3d-models/polished-city-stroll-36a8adae1bff49aeb3c25a7aa1af5f49) by Grauwolf (https://sketchfab.com/Grauwolf) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
-- This work is based on "Character head 3d model free" (https://sketchfab.com/3d-models/character-head-3d-model-free-1d0ea8f5c0fe49fd85ed61855afee552) by iRahulRajput (https://sketchfab.com/rt699448) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
 - This work is based on "Ecorche - Body" (https://sketchfab.com/3d-models/ecorche-body-c1e6dec953b64c66bde06d90f7664428) by VeryCrunchyTaco (https://sketchfab.com/VeryCrunchyTaco) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
 - This work is based on "Eric Rigged 001 - Rigged 3D Business Man" (https://sketchfab.com/3d-models/eric-rigged-001-rigged-3d-business-man-a46bc9f67aaa415bb4f3241eef900e7f) by Renderpeople (https://sketchfab.com/renderpeople) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
 - This work is based on "Casual Trekker" (https://sketchfab.com/3d-models/casual-trekker-dc0371679e0b4d2c92662a0e1ec6600a) by restore50 (https://sketchfab.com/restore50) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

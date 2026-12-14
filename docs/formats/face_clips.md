@@ -50,4 +50,4 @@ Other sources (a phone's face capture, a video through MediaPipe, NVIDIA Audio2F
 
 | Clip | What it is |
 | --- | --- |
-| `talk_test` | A test line spoken by espeak-ng. It is played by `claudia_head_carla_body`, `eric_head_ecorche_body` and `trekker_head_ecorche_body` in the test room, over the phone clip. |
+| `talk_test` | A test line spoken by espeak-ng. It is played by `young_human`, `carla_head_young_human_body`, `claudia_head_young_human_body`, `eric_head_ecorche_body` and `trekker_head_ecorche_body` in the test room, over the phone clip. |

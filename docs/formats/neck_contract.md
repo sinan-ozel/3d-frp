@@ -14,14 +14,14 @@ Every ring follows the same curve, offset by its distance from the seam.
 
 The rings are measured, then straightened: along each of the 32 columns, the radius is made a straight-line function of height, fitted to what was measured. A shirt collar or a fold on the source leaves no bump for every head and body to copy, and the seam keeps its measured shape around the neck.
 
-| | `woman` group | `man` group |
+| | `female_humanoid` group | `man` group |
 | --- | --- | --- |
 | Rings | 5, from 1 cm below the seam to 1 cm above it | same |
 | Points per ring | 32 | same |
 | Spacing | 0.5 cm | same |
 | Jaw lift | 4.5 cm under the ears, 2.5 cm at the back | same |
-| Seam | 12 cm below the eye line at the front, measured along the neck | 13 cm |
-| Measured from | Carla Rigged 001 (Renderpeople) | Eric Rigged 001 (Renderpeople) |
+| Seam | 13.8 cm below the eye line at the front, measured along the neck | 13 cm |
+| Measured from | `young_human`, made with MPFB | Eric Rigged 001 (Renderpeople) |
 
 ## Coordinates: the seam frame
 

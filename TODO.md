@@ -16,7 +16,6 @@ Not planned: `OpenPose` as a rig to import. It has no finger bones, and it is a 
 
 ## Characters
 
-- [ ] **Slim down the scanned heads** (`scarlet`, `polished`, `tripo`). With the face shapes they are 115 to 505 MB each and use several GB of memory in the viewer. Reduce the triangles when importing.
 - [ ] **Throat notch.** On MPFB bodies a small notch shows at the base of the throat, seen from the side.
 
 ## Clothes

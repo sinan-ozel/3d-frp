@@ -3,7 +3,7 @@ body for a group made this way. The clicks in Blender, step by step: docs/mpfb.m
 
   ./run mpfb SOURCE.glb --pack mods/my_people --group elf --name lyra
              [--only head|body] [--overwrite] [--credit "Boxer Briefs by WojackOWL, CC-BY-4.0, https://..."]
-             [--eyes-to-seam M] [--animations-from packs/core/groups/woman]
+             [--eyes-to-seam M] [--animations-from packs/core/groups/man]
 
 SOURCE.glb is Blender's glTF export, best with Apply Modifiers on, of an MPFB human with the rig
 "Mixamo (unity extensions)". What the tool writes:
@@ -50,9 +50,9 @@ FACEUNITS = Path(__file__).with_name("mpfb_faceunits.npz")
 FACEUNIT_SCALE = 1e-5                    # mpfb_faceunits.SCALE
 CHIN_TO_SEAM = 0.043                     # metres the seam sits below the chin, along the neck, or
 THROAT_TO_SEAM = 0.014                   # below the bottom of the mouth cavity, whichever is lower
-NECK_TILT = 10.0                         # degrees a neck leans forward, as in core/groups/woman
+NECK_TILT = 10.0                         # degrees a neck leans forward, as the scanned heads' necks do
 SIZES = (0.75, 1.33)                     # a person joining a group may be scaled by this much
-ANIMATIONS = "packs/core/groups/woman"
+ANIMATIONS = "packs/core/groups/man"
 PACK_YAML = "version: 0.1.0\ndepends: [core@0.1]\n"
 
 
@@ -371,7 +371,8 @@ def main(argv=None):
     npc = pack / "npc" / f"{args.name}.yaml"
     if all((group / d / args.name).is_dir() for d in ("heads", "bodies")) and not npc.exists():
         npc.parent.mkdir(exist_ok=True)
-        npc.write_text(f"group: {args.group}\nbody: {args.name}\nskin: {args.name}\nhead: {args.name}\nface: {args.name}\n")
+        npc.write_text(f"group: {args.group}\nbody: {args.name}\nskin: {args.name}\nhead: {args.name}\nface: {args.name}\n"
+                       "# face_animation: talk_test    # without the first #, they speak a test line and the lips move\n")
         print(f"wrote {npc}")
     errors = packcheck.check()
     for e in errors:

@@ -12,9 +12,9 @@ A slider changes an NPC's shape: fuller or slimmer, a wider nose. A group define
 
 At 1.0 a shape key moves its vertices fully. NPC files take values from 0 to 1. A slider that makes things smaller is a separate key (`thin`), not a negative value.
 
-| | `woman` | `man` |
+| | `female_humanoid` | `man` |
 | --- | --- | --- |
-| `weight` | up to 4.3 cm out at the belly; hips, thighs and upper arms less; hands, feet and head not at all | the same, 4.2 cm |
+| `weight` | up to 3.9 cm out at the belly; hips, thighs and upper arms less; hands, feet and head not at all | the same, 4.2 cm |
 | `nose_width` | the nostrils 6.5 mm wider on each side | 6.1 mm |
 
 These two are starters, made by `./run sliders seed`. Make better ones by hand.
@@ -41,8 +41,8 @@ The result is a shape key of the same name in the piece's `mesh.glb`. The group'
 ## In an NPC file
 
 ```yaml
-group: woman
-body: carla
+group: female_humanoid
+body: young_human
 head: claudia
 sliders: { weight: 0.8, nose_width: 1.0 }
 ```

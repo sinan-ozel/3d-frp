@@ -11,8 +11,8 @@ At 1.0 a key is the full expression: `jawOpen` is the mouth wide open, and `eyeB
 ## Seeding from the ICT face model
 
 ```bash
-./run expressions seed --group packs/core/groups/woman [--force]
-./run sliders refresh --group packs/core/groups/woman
+./run expressions seed --group packs/core/groups/man [--force]
+./run sliders refresh --group packs/core/groups/man
 ```
 
 The shapes come from the ICT Face Model Light (`downloaded/ict_facekit/FaceXModel`, from [ICT-FaceKit](https://github.com/USC-ICT/ICT-FaceKit), MIT licence). It is a generic face with ARKit-style expressions. Get it with a sparse clone that leaves out the 70 identity meshes:
@@ -54,5 +54,5 @@ As for sliders, with these differences for heads:
 
 ## Limits
 
-- **Photo scans** (`polished`, `scarlet`, `tripo`, `black_tee`, `bearded_black_tee`, `white_tee`, `trekker`) have closed lips, no Jaw weights and painted eyes. On them `jawOpen` stretches the lips instead of parting them, and a blink moves skin over a painted eye. The Renderpeople heads (`carla`, `claudia`, `eric`) have open lips, teeth and eyeballs, and look right.
+- **Photo scans** (`black_tee`, `bearded_black_tee`, `white_tee`, `trekker`) have closed lips, no Jaw weights and painted eyes. On them `jawOpen` stretches the lips instead of parting them, and a blink moves skin over a painted eye. The Renderpeople heads (`carla`, `claudia`, `eric`) have open lips, teeth and eyeballs, and look right.
 - Blinks at full strength can leave a thin gap at the inner corner of the eye.
