@@ -5,3 +5,4 @@ skin: young_human
 head: claudia
 face: claudia
 face_animation: talk_test
+sliders: { weight: 1.0 }    # 0 is her own shape, 1 the heaviest; save to see it change in the viewer
