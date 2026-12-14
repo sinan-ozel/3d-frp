@@ -1,0 +1,10 @@
+mesh.glb:
+  source: https://static.makehumancommunity.org/mpfb.html
+  file: female_base.glb
+  title: Character made with MPFB from MakeHuman's base mesh and assets
+  author: MakeHuman Community
+  licence: CC0-1.0
+  licence_url: https://creativecommons.org/publicdomain/zero/1.0/
+  fetched: '2026-12-14'
+  changes: the group's reference body, untextured, with MakeHuman's ARKit face units ('Faceunits 01' by Mika Suominen, CC0)
+    as shape keys, added by tools/importers/mpfb.py

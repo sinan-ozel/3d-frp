@@ -1,0 +1,6 @@
+# Head swap: carla's head on the young human's body.
+group: female_humanoid
+body: young_human
+skin: young_human
+head: carla
+face: carla

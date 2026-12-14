@@ -1,0 +1,9 @@
+source: https://static.makehumancommunity.org/mpfb.html
+file: female_base.glb
+title: Character made with MPFB from MakeHuman's base mesh and assets
+author: MakeHuman Community
+licence: CC0-1.0
+licence_url: https://creativecommons.org/publicdomain/zero/1.0/
+fetched: '2026-12-14'
+changes: 'the source''s skeleton (standard names, canonical rests) and its body with skin weights, untextured: the group''s
+  skeleton and weights'
