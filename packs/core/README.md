@@ -1,6 +1,6 @@
 # core pack
 
-The platform's base pack. For now it holds two groups, `woman` and `man` (docs/folder_structure.md, Groups).
+The platform's base pack. For now it holds three groups, `woman`, `man` and `female_humanoid` (docs/folder_structure.md, Groups).
 
 ## woman
 
@@ -69,6 +69,27 @@ G="--group packs/core/groups/man"
 ./run human_group head downloaded/casual_portrait_of_a_man_in_a_black_t-shirt/scene.gltf --name black_tee $G
 ./run human_group head downloaded/casual_portrait_in_black_t-shirt/scene.gltf --name bearded_black_tee $G
 ./run human_group head downloaded/casual_portrait_in_a_white_t-shirt/scene.gltf --name white_tee $G
+```
+
+## female_humanoid
+
+Made with MPFB from MakeHuman's base mesh (docs/mpfb.md), with its own neck contract, skeleton, face
+shapes and animations. Heads from the `woman` sources are fitted to it again, since each group has its
+own neck. See it with `./run viewer --interior=testbed/interiors/female_humanoid`.
+
+| Name | Head | Body | Source |
+| --- | --- | --- | --- |
+| `young_human` | yes | yes | MPFB, all CC0. The shorts (cortu) and top (wolgade) are part of the body for now. |
+| `carla` | yes | | Renderpeople, Carla Rigged 001 |
+| `claudia` | yes | | Renderpeople, Claudia Rigged 002 |
+
+### Rebuild
+
+```bash
+./run mpfb created/female_base.glb --pack packs/core --group female_humanoid --name young_human --overwrite
+G="--group packs/core/groups/female_humanoid"
+./run human_group head $C --bonemap renderpeople --name carla $G         # C and L: see woman, above
+./run human_group head $L --bonemap renderpeople --name claudia $G
 ```
 
 ## Skeleton and animations
