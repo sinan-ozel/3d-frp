@@ -9,6 +9,7 @@ The smallest pack that exercises the platform's contracts, built from generated 
 - `interiors/running/`: a man and a woman in their painted underwear, jogging on the spot, to watch how bodies move: `./run viewer --interior=testbed/interiors/running`. J turns the swinging of their soft parts off and on, L is slow motion. Add `--collisions` for the collision shapes.
 - `interiors/running_sizes/`: the same in every clothing size, the women S, M and L, then the men.
 - `interiors/running_tops/`: the crop top, which swings with the body, in S, M and L, next to a halter top, which does not.
+- `interiors/overlays/`: leggings and tights painted onto the skin (overlays). Front row, size M: black and navy leggings, black tights under shorts, tan tights at 30% and 40% under a tunic and barefoot, to show the feet. Back row: sizes S and L, then two men: `./run viewer --interior=testbed/interiors/overlays`.
 - `interiors/wardrobe_fantasy/` and `interiors/wardrobe_modern/`: more of them, in ten and fourteen outfits.
 - `interiors/wardrobe_tops/`: the tops no other wardrobe wears, in eight outfits. With the three wardrobes, every garment of `female_medium_humanoid_m` is worn.
 - `interiors/sizes_female/`: the same three outfits on `young_human` in each clothing size, `female_medium_humanoid_s`, `_m` and `_l`, left to right.

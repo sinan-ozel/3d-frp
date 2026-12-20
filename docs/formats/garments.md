@@ -1,12 +1,12 @@
 # What characters wear: overlays, garments and drapes
 
-**Garments are built. Overlays and drapes are planned.**
+**Garments and overlays are built. Drapes are planned.**
 
 ## Three kinds
 
 | Path | Name | How | For | Status |
 | --- | --- | --- | --- | --- |
-| **A** | **overlay** | Painted onto the skin. No mesh of its own. | Skin-tight things: body paint, tattoos, stockings | later |
+| **A** | **overlay** | Painted onto the skin. No mesh of its own. | Skin-tight things: leggings, tights, body paint, tattoos | built |
 | **B** | **garment** | A mesh on the group's skeleton. The engine leaves out the body's triangles under it. | Most clothes and armour | built |
 | **C** | **drape** | Moves by simulation and collides with the body. | Cloaks, capes, long skirts | later |
 
@@ -51,10 +51,10 @@ Slot names are reserved words, and each group has one list of them. The nine abo
 
 A garment that names a slot its group does not have is an error, so a typing mistake such as `thigh` does not quietly become a new slot. Packs that add garments to another pack's group use that group's list. `./run packcheck` and the viewer both check this.
 
-### Slots and the other kinds (planned)
+### Slots and the other kinds
 
-- Garments and drapes share the slots, since both are meshes and could clip. A cloak worn over a top will need a slot of its own, such as `back`.
-- Overlays have the same slots, counted separately: an overlay has no mesh, so it cannot clip, and stockings can be worn under a skirt.
+- Garments and drapes (planned) share the slots, since both are meshes and could clip. A cloak worn over a top will need a slot of its own, such as `back`.
+- Overlays have the same slots, counted separately: an overlay has no mesh, so it cannot clip, and leggings can be worn under shorts or a tunic. Two overlays cannot share a slot.
 
 ## Files
 
@@ -107,7 +107,46 @@ swing: true       # default: false
 
 With `swing: true` the cloth follows the soft bones with the weights it already has. Without it, the garment holds still every soft bone it lies on, skin and all, as otherwise the skin would swing through the cloth. So under trousers the buttocks do not swing, and with a top that swings above them, the breasts do. If two garments lie on the same bone, both must swing. Only `crop_top` does today. It needs no new fitting: change the line and the viewer reloads.
 
-Overlays and drapes will go in `<group>/overlays/` and `<group>/drapes/`.
+## Overlays
+
+An overlay is a texture laid out like the group's skin, drawn over the body. It has no mesh, so it bends, stretches and follows every slider exactly as the skin does, and nothing can poke through it. Parts of it can be see-through: where its texture is clear, the skin shows; where it is half clear, as in tights, the skin shows dimmed.
+
+```text
+<group>/overlays/leggings/
+├── overlay.yaml               its slots
+├── textures/
+│   ├── black_leggings.png     RGBA, the size and layout of the group's skins
+│   ├── black_leggings.normal.png   optional: knit, seams
+│   └── navy_leggings.png
+├── black_leggings.yaml        a look, as for garments
+├── navy_leggings.yaml
+└── provenance.yaml
+```
+
+```yaml
+# overlay.yaml
+slots: [legs, thighs, waist]
+```
+
+Looks are as for garments: a `.yaml` file with `label` and `texture`. In an NPC file an overlay is listed with the garments (below). Overlays are drawn in the order listed, a later one over an earlier one.
+
+**Making one.** Any picture painted over a copy of the group's skin (`skins/<name>.png`) works: paint, keep the layout, make the rest transparent. For a band of the body in one colour, a tool does it for every group at once, each from its own body:
+
+```bash
+./run overlay band packs/core/groups/*_medium_humanoid_? leggings black_leggings --color 1d1d22 --slots legs thighs waist
+./run overlay band packs/core/groups/*_medium_humanoid_? tights black_tights --to sole --color 141416 --opacity 0.55 --slots feet legs thighs waist
+```
+
+`--from` and `--to` name heights from the bones: `waist` (just below the navel), `hips`, `knee`, `ankle`, and `sole` (feet included). Arms are never painted, though the hands hang below the waist. `--slots` is needed the first time, when `overlay.yaml` is written. The slots belong to the overlay, not the look, so leggings (to the ankle) and tights (feet too, so the `feet` slot as well) are two overlays.
+
+The texture belongs to the group's body: men and women have different layouts, so each group has its own. `./run sliders size` copies them into `_s` and `_l`, whose layout is the same.
+
+**Limits.**
+- It is paint: no thickness, no folds, and the outline of the body shows as it is. For tight clothes this is right.
+- It covers the body only, not the head.
+- It shades like cloth (duller than skin), but a pass is drawn per overlay: a few per NPC.
+
+Drapes will go in `<group>/drapes/`.
 
 ## In an NPC file
 
@@ -117,7 +156,15 @@ initial_outfit:
   - crop_top/star_crop_top
 ```
 
-When the other kinds exist, they go in the same list, and a name such as `jeans` can be used only once among a group's overlays, garments and drapes.
+Overlays go in the same list:
+
+```yaml
+initial_outfit:
+  - tights/black_tights
+  - loose_shorts/blue_loose_shorts
+```
+
+A name such as `jeans` can be used only once among a group's overlays and garments (and, later, drapes).
 
 ## Making a garment
 

@@ -79,6 +79,14 @@ public sealed class Groups
                                        $"(looked in {string.Join(", ", searched.Select(Rel))})");
     }
 
+    /// <summary>Whether the group has a part of this category and name, in any pack.</summary>
+    public bool Has(string group, string category, string name)
+    {
+        var searched = new List<string> { Folder(group) };
+        if (Extended.TryGetValue(group, out var ext)) searched.AddRange(ext);
+        return searched.Any(f => Directory.Exists(Path.Combine(f, category, name)) || File.Exists(Path.Combine(f, category, name) + ".png"));
+    }
+
     /// <summary>The asset ID of a path inside a pack: pack/groups/... without the packs root.</summary>
     private string Id(string path)
     {

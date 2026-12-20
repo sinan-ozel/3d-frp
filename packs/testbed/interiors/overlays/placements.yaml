@@ -1,0 +1,18 @@
+# Leggings and tights, painted onto the skin (overlays): front row size M, alone, under shorts and
+# under a tunic (tan at 30% and 40%); back row the other sizes and the men. ./run viewer --interior=testbed/interiors/overlays
+lamp1: {object: core/static/lamps/ceiling_lamp, at: [-1.6, 3.0, 2.0]}
+lamp2: {object: core/static/lamps/ceiling_lamp, at: [0.0, 3.0, 2.0]}
+lamp3: {object: core/static/lamps/ceiling_lamp, at: [1.6, 3.0, 2.0]}
+lamp4: {object: core/static/lamps/ceiling_lamp, at: [-1.6, 3.0, 0.0]}
+lamp5: {object: core/static/lamps/ceiling_lamp, at: [0.0, 3.0, 0.0]}
+lamp6: {object: core/static/lamps/ceiling_lamp, at: [1.6, 3.0, 0.0]}
+
+black_leggings: {npc: testbed/npc/overlays/black_leggings, at: [-1.2, 0.0, 1.2]}
+navy_leggings: {npc: testbed/npc/overlays/navy_leggings, at: [-0.4, 0.0, 1.2]}
+black_tights: {npc: testbed/npc/overlays/black_tights, at: [0.4, 0.0, 1.2]}
+tan_tights: {npc: testbed/npc/overlays/tan_tights, at: [1.2, 0.0, 1.2]}
+tan_tights_40: {npc: testbed/npc/overlays/tan_tights_40, at: [2.0, 0.0, 1.2]}
+woman_s: {npc: testbed/npc/overlays/woman_s, at: [-1.2, 0.0, 0.0]}
+woman_l: {npc: testbed/npc/overlays/woman_l, at: [-0.4, 0.0, 0.0]}
+man_m: {npc: testbed/npc/overlays/man_m, at: [0.4, 0.0, 0.0]}
+man_l: {npc: testbed/npc/overlays/man_l, at: [1.2, 0.0, 0.0]}

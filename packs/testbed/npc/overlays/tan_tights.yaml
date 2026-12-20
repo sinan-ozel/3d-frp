@@ -1,0 +1,9 @@
+group: female_medium_humanoid_m
+body: young_human
+skin: young_human
+head: young_human
+face: young_human
+animation: idle_loop
+initial_outfit:
+  - tights/tan_tights
+  - boho_tunic/black_boho_tunic

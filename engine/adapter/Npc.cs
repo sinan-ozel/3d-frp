@@ -77,7 +77,7 @@ public static class Npc
                 spec.Eyes is null ? null : groups.Part(spec.Group, "eyes", spec.Eyes));
             var outfit = new Outfit();
             foreach (var garment in spec.InitialOutfit ?? [])
-                outfit.Equip(Garment.Load(groups, spec.Group, garment));
+                outfit.Equip(groups, spec.Group, garment);
             return Build(loader, spec, p, outfit, id);
         }
         catch (InvalidDataException e)
@@ -97,6 +97,8 @@ public static class Npc
         root.Name = id.Replace('/', '_');
         if (p.Skin is not null)
             loader.ApplyTextureSet(root, p.Skin);
+        var bodyMeshes = AssetLoader.Walk(root).OfType<MeshInstance3D>().ToList();
+        Overlays(loader, bodyMeshes, outfit);
         var skeleton = SkeletonOf(root, p.Body);
         var physics = new NpcPhysics { Name = "Physics" };
         physics.Collect(root);
@@ -143,6 +145,37 @@ public static class Npc
         AnimateFace(loader, root, skeleton, spec, id);
         return root;
     }
+
+    /// <summary>Draws the overlays over the body, each a pass of its own over the skin
+    /// (GeometryInstance3D.MaterialOverlay, then NextPass): see-through where their texture is.</summary>
+    private static void Overlays(AssetLoader loader, List<MeshInstance3D> body, Outfit outfit)
+    {
+        if (outfit.Overlays.Count == 0)
+            return;
+        Material? first = null;
+        StandardMaterial3D? last = null;
+        foreach (var o in outfit.Overlays)
+        {
+            var pass = new StandardMaterial3D
+            {
+                AlbedoTexture = loader.Texture(o.Texture + ".png"),
+                Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+                Roughness = OverlayRoughness,
+            };
+            if (loader.Texture(o.Texture + ".normal.png") is { } normal)
+            {
+                pass.NormalEnabled = true;
+                pass.NormalTexture = normal;
+            }
+            if (last is null) first = pass;
+            else last.NextPass = pass;
+            last = pass;
+        }
+        foreach (var mesh in body)
+            mesh.MaterialOverlay = first;
+    }
+
+    private const float OverlayRoughness = 0.85f;            // cloth: duller than skin
 
     /// <summary>Puts the garments on the body's skeleton and takes off the skin they cover. Returns the
     /// soft bones that garments without `swing` lie on: those stay still, or the skin would swing

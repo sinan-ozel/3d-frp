@@ -15,7 +15,7 @@ without extensions so that a texture's companion maps (ecorche.normal.png) count
 
 Garments (docs/formats/garments.md), <group>/garments/<name>/, are checked too: the mesh, garment.yaml
 with slots the group has, and every look's texture. A group's slots are SLOTS, or the list in the
-slots.yaml of the pack that defines it.
+slots.yaml of the pack that defines it. Overlays, <group>/overlays/<name>/, likewise, without a mesh.
 """
 
 import sys
@@ -28,6 +28,7 @@ DEFINES = ("reference", "skeleton")
 NOT_PARTS = {"provenance.yaml"}
 SLOTS = ("feet", "legs", "thighs", "waist", "torso", "left_arm", "right_arm", "left_forearm", "right_forearm")
 GARMENT_FILES = ("garment", "provenance")          # the .yaml files of a garment that are not looks
+OVERLAY_FILES = ("overlay", "provenance")          # and of an overlay
 
 
 def pack_folders(root):
@@ -66,8 +67,20 @@ def slot_errors(slots, known, group):
         [f"the slot '{s}' is listed twice" for s in sorted({s for s in slots if slots.count(s) > 1})]
 
 
+def look_errors(folder, where, not_looks):
+    errors = []
+    looks = [x for x in sorted(folder.glob("*.yaml")) if x.stem not in not_looks]
+    if not looks:
+        errors.append(f"{where} has no look, such as {folder.name}.yaml with a label and a texture")
+    for look in looks:
+        texture = (yaml.safe_load(look.read_text()) or {}).get("texture")
+        if not texture or not (folder / "textures" / texture).is_file():
+            errors.append(f"{where}/{look.name}: " + (f"no file textures/{texture}" if texture else "no texture"))
+    return errors
+
+
 def garment_errors(group, known, root):
-    """What is wrong with the garments in one group folder."""
+    """What is wrong with the garments and overlays in one group folder."""
     errors = []
     for g in sorted(x for x in (group / "garments").glob("*") if x.is_dir()):
         where = g.relative_to(root)
@@ -78,13 +91,15 @@ def garment_errors(group, known, root):
         errors += [f"{where}/garment.yaml: {e}" for e in slot_errors(data.get("slots"), known, group.name)]
         if not isinstance(data.get("swing", False), bool):
             errors.append(f"{where}/garment.yaml: swing is true or false, not {data['swing']!r}")
-        looks = [x for x in sorted(g.glob("*.yaml")) if x.stem not in GARMENT_FILES]
-        if not looks:
-            errors.append(f"{where} has no look, such as {g.name}.yaml with a label and a texture")
-        for look in looks:
-            texture = (yaml.safe_load(look.read_text()) or {}).get("texture")
-            if not texture or not (g / "textures" / texture).is_file():
-                errors.append(f"{where}/{look.name}: " + (f"no file textures/{texture}" if texture else "no texture"))
+        errors += look_errors(g, where, GARMENT_FILES)
+    for o in sorted(x for x in (group / "overlays").glob("*") if x.is_dir()):
+        where = o.relative_to(root)
+        f = o / "overlay.yaml"
+        data = (yaml.safe_load(f.read_text()) or {}) if f.exists() else {}
+        errors += [f"{where}/overlay.yaml: {e}" for e in slot_errors(data.get("slots"), known, group.name)]
+        errors += look_errors(o, where, OVERLAY_FILES)
+        if (group / "garments" / o.name).is_dir():
+            errors.append(f"{where}: the group has a garment of the same name; an NPC file could not tell them apart")
     return errors
 
 

@@ -55,7 +55,13 @@ Not planned: `OpenPose` as a rig to import. It has no finger bones, and it is a 
   - [x] the same for the man: both skins of `male_medium_humanoid_m`, with briefs
   - [x] remove the undressed skins from the local commits
   - [x] replace the history on GitHub (force-pushed; GitHub keeps the old Git LFS files, which no commit points to)
-- [ ] **Overlays (Path A):** skin-tight clothes, painted onto the skin: a texture, no mesh. Candidates already found in MakeHuman's packs:
+- [ ] **Overlays (Path A):** skin-tight clothes, painted onto the skin: a texture, no mesh ([docs/formats/garments.md](docs/formats/garments.md), Overlays).
+  - [x] the overlay kind: `<group>/overlays/`, slots of their own, drawn over the body in the engine, see-through where the texture is; `./run overlay band` paints a band of the body for every group
+  - [x] `leggings` (to the ankle: black, navy) and `tights` (sheer, feet too: black, tan at 30% and 40%), in every group (`testbed/interiors/overlays`)
+  - [ ] sheer tights look denser at the body's outline, where the eye sees through more cloth: a shader that adds opacity at grazing angles
+  - [ ] tattoos: an easy way to place a picture on the body (a decal from the viewer, baked into the overlay's layout)
+  - [ ] put on and take off at runtime, with garments
+  - Candidates already found in MakeHuman's packs:
   - skinny jeans and disco pants, striped shirt, tube top, crop tops (pants02, shirts02, shirts03)
   - hero, heroine, body and skin suits, wetsuit, triathlon suit (suits02, suits03)
   - over-knee boots that fit like stockings (shoes01)
@@ -89,7 +95,7 @@ The game shares a 12 GB card with the LLM. See [docs/texture_memory.md](docs/tex
 
 ## More Notes and TODO from Sinan
 - I am note so sure about striped shirts or tops for the Path A. I am interested in tattoos, however, and furthermore, I want these to be very easy to create.
-- [ ] For Path A, I think that we want leggings. I would like to add one garment called leggins, and then add multiple textures to it, includeing opaque and transparent ones for different effects, i.e. leggings vs tights. The idea is to test the tranparency, but also give a good way to deal with the pants and tops clipping issue.
+- [x] For Path A, I think that we want leggings. I would like to add one garment called leggins, and then add multiple textures to it, includeing opaque and transparent ones for different effects, i.e. leggings vs tights. The idea is to test the tranparency, but also give a good way to deal with the pants and tops clipping issue.
 - All of the garments, whether Path A, B, or C, share the slots. It makes sense for Path A garments to take zero slots, some time.
 - [ ] Garments should get a description. This should go into garment.yaml. It should also have stand-ins with curly brackets, particular for color. For example, garment.yaml could have description that reads "Military uniform: {color} pants with {belt_color} belt", and then the file navy_uniform_pants.yaml would have color: nacy and belt_color: black. (And then it is easy to change to miltary colors) This will eventually show up on the interface, but will also feed into an LLM for NPCs to choose colors, so they sort of have to be brief not to exhaust context window in desktop environments.
 - [ ] We will have a concept called wardrobes, and this is different than static. The idea is that it will contain garments, and NPC can wear them. They don't always ahve to have a warbrobe shape, they can be

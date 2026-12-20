@@ -262,6 +262,9 @@ public sealed class AssetLoader
 
     private const string SeeThrough = "see_through";          // on a texture with see-through parts
 
+    /// <summary>A texture file, shared with every other user of the same file. Null if there is none.</summary>
+    public Texture2D? Texture(string path) => LoadTexture(Path.GetDirectoryName(path)!, Path.GetFileName(path));
+
     private Texture2D? LoadTexture(string folder, string file)
     {
         var path = Path.Combine(folder, file);

@@ -1,0 +1,9 @@
+group: female_medium_humanoid_s
+body: young_human
+skin: young_human
+head: young_human
+face: young_human
+animation: idle_loop
+initial_outfit:
+  - tights/black_tights
+  - crop_top/star_crop_top

@@ -69,6 +69,12 @@ services:
     entrypoint: [python, /repo/tools/importers/garment.py]
     network_mode: none
 
+  overlay:
+    <<: *tool
+    build: tools/importers
+    entrypoint: [python, /repo/tools/importers/overlay.py]
+    network_mode: none
+
   # What MakeHuman clothes hang on (tools/importers/mhclo.py). Clothes themselves: garment.
   mhclo:
     <<: *tool

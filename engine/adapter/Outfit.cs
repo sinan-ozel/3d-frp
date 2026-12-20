@@ -15,9 +15,9 @@ public sealed record Garment(string Id, string Folder, IReadOnlyList<string> Slo
         .WithNamingConvention(UnderscoredNamingConvention.Instance).IgnoreUnmatchedProperties().Build();
 
     /// <summary>The .yaml files in a garment's folder that are not looks.</summary>
-    public static readonly string[] NotLooks = ["garment", "provenance"];
+    public static readonly string[] NotLooks = ["garment", "overlay", "provenance"];
 
-    private sealed class MeshFile { public List<string>? Slots { get; set; } public bool Swing { get; set; } }
+    internal sealed class MeshFile { public List<string>? Slots { get; set; } public bool Swing { get; set; } }
     private sealed class LookFile { public string? Label { get; set; } public string? Texture { get; set; } }
 
     /// <summary>Reads garment/look, such as jeans/blue_jeans, from the group in whichever pack has it.</summary>
@@ -28,27 +28,41 @@ public sealed record Garment(string Id, string Folder, IReadOnlyList<string> Slo
         return Read(groups.Part(group, "garments", name), look, SlotsOf(groups, group), group);
     }
 
-    public static Garment Read(string folder, string look, IReadOnlyList<string> known, string group)
+    /// <summary>The look's file, label and texture (without .png), shared by garments and overlays.</summary>
+    internal static (string Label, string Texture) ReadLook(string folder, string look)
     {
         var name = Path.GetFileName(folder);
-        var made = Parse<MeshFile>(Path.Combine(folder, "garment.yaml"));
-        var slots = made?.Slots ?? [];
-        if (slots.Count == 0)
-            throw new InvalidDataException($"{name}/garment.yaml: no slots");
-        foreach (var s in slots)
-            if (!known.Contains(s))
-                throw new InvalidDataException($"{name}/garment.yaml: the group '{group}' has no slot '{s}' " +
-                                               $"(it has {string.Join(", ", known)})");
         var file = Path.Combine(folder, look + ".yaml");
         var spec = (NotLooks.Contains(look) ? null : Parse<LookFile>(file))
-                   ?? throw new InvalidDataException($"the garment '{name}' has no look '{look}' " +
+                   ?? throw new InvalidDataException($"'{name}' has no look '{look}' " +
                                                      $"(it has {string.Join(", ", Looks(folder))})");
         var texture = Path.Combine(folder, "textures", spec.Texture ?? "");
         if (string.IsNullOrEmpty(spec.Texture) || !File.Exists(texture))
             throw new InvalidDataException($"{name}/{look}.yaml: " + (string.IsNullOrEmpty(spec.Texture) ? "no texture" : $"no file textures/{spec.Texture}"));
+        return (spec.Label ?? look, Path.ChangeExtension(texture, null));
+    }
+
+    /// <summary>The slots in a garment.yaml or overlay.yaml, checked against the group's.</summary>
+    internal static List<string> ReadSlots(List<string>? slots, string file, IReadOnlyList<string> known, string group)
+    {
+        if (slots is null || slots.Count == 0)
+            throw new InvalidDataException($"{file}: no slots");
+        foreach (var s in slots)
+            if (!known.Contains(s))
+                throw new InvalidDataException($"{file}: the group '{group}' has no slot '{s}' " +
+                                               $"(it has {string.Join(", ", known)})");
+        return slots;
+    }
+
+    public static Garment Read(string folder, string look, IReadOnlyList<string> known, string group)
+    {
+        var name = Path.GetFileName(folder);
+        var made = Parse<MeshFile>(Path.Combine(folder, "garment.yaml"));
+        var slots = ReadSlots(made?.Slots, $"{name}/garment.yaml", known, group);
+        var (label, texture) = ReadLook(folder, look);
         if (!File.Exists(Path.Combine(folder, "mesh.glb")))
             throw new InvalidDataException($"the garment '{name}' has no mesh.glb");
-        return new Garment($"{name}/{look}", folder, slots, spec.Label ?? look, Path.ChangeExtension(texture, null), made?.Swing ?? false);
+        return new Garment($"{name}/{look}", folder, slots, label, texture, made?.Swing ?? false);
     }
 
     public static IEnumerable<string> Looks(string folder) =>
@@ -61,16 +75,74 @@ public sealed record Garment(string Id, string Folder, IReadOnlyList<string> Slo
     private static readonly List<string> DefaultSlots =
         ["feet", "legs", "thighs", "waist", "torso", "left_arm", "right_arm", "left_forearm", "right_forearm"];
 
-    private static T? Parse<T>(string file) where T : class =>
+    internal static T? Parse<T>(string file) where T : class =>
         File.Exists(file) ? Yaml.Deserialize<T>(File.ReadAllText(file)) : null;
 }
 
-/// <summary>What someone wears. One garment per slot: an occupied slot takes nothing else.</summary>
+/// <summary>
+/// One way to wear an overlay: a texture laid out like the group's skin, drawn over the body
+/// (docs/formats/garments.md, Overlays). No mesh, so it cannot clip: its slots are counted apart
+/// from the garments', and leggings can be worn under a skirt.
+/// </summary>
+public sealed record Overlay(string Id, string Folder, IReadOnlyList<string> Slots, string Label, string Texture)
+{
+    /// <summary>Reads overlay/look, such as leggings/black_leggings, from the group in whichever pack has it.</summary>
+    public static Overlay Load(Groups groups, string group, string id)
+    {
+        if (id.Split('/') is not [var name, var look])
+            throw new InvalidDataException($"'{id}' is not an overlay and a look, such as leggings/black_leggings");
+        var folder = groups.Part(group, "overlays", name);
+        var made = Garment.Parse<Garment.MeshFile>(Path.Combine(folder, "overlay.yaml"));
+        var slots = Garment.ReadSlots(made?.Slots, $"{name}/overlay.yaml", Garment.SlotsOf(groups, group), group);
+        var (label, texture) = Garment.ReadLook(folder, look);
+        return new Overlay($"{name}/{look}", folder, slots, label, texture);
+    }
+}
+
+/// <summary>What someone wears. One garment per slot: an occupied slot takes nothing else.
+/// Overlays have slots of their own, one overlay per slot.</summary>
 public sealed class Outfit
 {
     private readonly Dictionary<string, Garment> _bySlot = new();
+    private readonly Dictionary<string, Overlay> _overlayBySlot = new();
+    private readonly List<Overlay> _overlays = new();
 
     public IEnumerable<Garment> Garments => _bySlot.Values.Distinct();
+
+    /// <summary>Overlays in the order they were put on: a later one is drawn over an earlier one.</summary>
+    public IReadOnlyList<Overlay> Overlays => _overlays;
+
+    /// <summary>Puts on a garment or an overlay, such as jeans/blue_jeans or leggings/black_leggings.
+    /// A name can be a garment or an overlay of the group, not both.</summary>
+    public void Equip(Groups groups, string group, string id)
+    {
+        var name = id.Split('/')[0];
+        bool garment = groups.Has(group, "garments", name), overlay = groups.Has(group, "overlays", name);
+        if (garment && overlay)
+            throw new InvalidDataException($"the group '{group}' has both a garment and an overlay named '{name}': rename one");
+        if (overlay)
+            Equip(Overlay.Load(groups, group, id));
+        else
+            Equip(Garment.Load(groups, group, id));
+    }
+
+    public void Equip(Overlay o)
+    {
+        if (o.Slots.Select(s => _overlayBySlot.GetValueOrDefault(s)).FirstOrDefault(x => x is not null) is { } other)
+            throw new InvalidDataException($"{o.Id} and {other.Id} both take the overlay slot " +
+                                           $"'{o.Slots.First(s => _overlayBySlot.GetValueOrDefault(s) == other)}': only one can be worn");
+        foreach (var s in o.Slots)
+            _overlayBySlot[s] = o;
+        _overlays.Add(o);
+    }
+
+    public void Unequip(Overlay o)
+    {
+        foreach (var s in o.Slots)
+            if (_overlayBySlot.GetValueOrDefault(s) == o)
+                _overlayBySlot.Remove(s);
+        _overlays.Remove(o);
+    }
 
     /// <summary>The garment worn in one of the slots this one needs, or null if it can be put on.</summary>
     public Garment? InTheWay(Garment g) =>
