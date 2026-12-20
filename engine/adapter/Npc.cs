@@ -137,6 +137,7 @@ public static class Npc
         root.AddChild(bones);
         bones.Build(skeleton, physics);
         GD.Print($"  {id}: {bones.Summary}");
+        NpcSoft.Attach(skeleton, p.Group);
         ApplySliders(root, spec, id);
         Animate(loader, root, skeleton, spec, p.Group, id);
         AnimateFace(loader, root, skeleton, spec, id);

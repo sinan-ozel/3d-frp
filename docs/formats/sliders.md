@@ -82,6 +82,20 @@ Some sliders move bones, in the engine (`engine/adapter/NpcBones.cs`):
 - **The upper arms** move out when a key broadens the shoulders, as far as the skin of the hand does (`ARMS` in `tools/importers/sliders.py`), and the whole arm goes along. At a man's `upper_body_tone` 1 that is 39 mm on each side.
 - **Soft-tissue end bones**, `LeftBreast`, `RightBreast`, `LeftButtock` and `RightButtock` (`SOFT` in `tools/importers/sliders.py`), follow the shape keys that move their skin. `refresh` stores in each body's extras, as `bone_moves`, how far each moves with each key: the mean of its skin's movement, by weight. The engine moves the bone by as much, and its bind poses back by as much, so the skin stays where the shape key put it and only the pivot follows: whatever swings the breasts later swings them about their middle.
 
+## Swing: `<group>/skeleton/soft_bones.yaml`
+
+The soft-tissue end bones swing as the body moves (`engine/adapter/NpcSoft.cs`). Each is a weight on a damped spring, whose other end is where the animation puts the bone. The skin, the garments and the collision shapes on it follow. The file gives each bone three numbers:
+
+```yaml
+LeftBreast: {frequency: 3.0, damping: 0.25, limit: 0.09}
+```
+
+- `frequency`: swings per second when left alone. Higher is stiffer.
+- `damping`: 0 swings on for ever, 1 does not swing back.
+- `limit`: the furthest the bone gets from its place, in metres. These bones carry at most 0.4 of the skin's weight, so the skin moves at most 0.4 of it. Forward and back, the swing is halved.
+
+A group without the file has no swing. `_s` and `_l` have none yet, as their soft bones still rest where `_m`'s do, and `./run sliders size` leaves the file out. The sliders do not change the swing yet. To tune it, open `testbed/interiors/running` in the viewer and save the file: the room reloads. `J` turns the swing off and on, and `L` is slow motion.
+
 ## Refresh: bones too
 
 `refresh` also adds bones that the group's skeleton has and a piece lacks. It places them relative to their parent as in the skeleton, carrying no weight. So end bones added to `skeleton/mesh.glb` by hand, such as a ponytail chain under Head, reach every head and body. A head takes only the bones below Neck. Painting weights on them is a separate, per-piece job.

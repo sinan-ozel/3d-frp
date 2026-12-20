@@ -1,0 +1,7 @@
+# How the soft bones swing as the body moves (docs/formats/sliders.md, Swing). A group without this file has none.
+# frequency: swings per second, higher is stiffer. damping: 0 swings on for ever, 1 does not swing back.
+# limit: the furthest the bone gets from its place, in metres. The skin moves at most 0.4 of it.
+LeftBreast: {frequency: 6.0, damping: 0.35, limit: 0.015}
+RightBreast: {frequency: 6.0, damping: 0.35, limit: 0.015}
+LeftButtock: {frequency: 5.0, damping: 0.35, limit: 0.02}
+RightButtock: {frequency: 5.0, damping: 0.35, limit: 0.02}

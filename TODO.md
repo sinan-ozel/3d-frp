@@ -32,7 +32,9 @@ Not planned: `OpenPose` as a rig to import. It has no finger bones, and it is a 
   - [x] the same three for men, `male_medium_humanoid_s`, `_m` and `_l`, with their garments
   - [ ] later: `(male|female)_small_humanoid_(s|m|l)`, for hobbits, halflings, gnomes, dwarves, perhaps goblins. They do not meet the medium groups at the borders; keep their ranges reasonable. Needs bodies and garments that fit them; not every conversion may work.
 - [ ] **Bone weights of their own for each group**, if the look asks for it: men and women have the same peak weights on every bone today, and the three sizes the same weights throughout. The breast bones stay on the man. `_s` and `_l` are copied from `_m`, so a size's own weights need a step in `./run sliders size`, or they are lost when it runs again; garments take the body's weights, so they are fitted again after.
-  - [ ] before jiggle physics: `_s` and `_l` keep `_m`'s resting places for the breast and buttock bones, while the skin there has moved (24 mm forward at the breast on the woman's `_l`)
+  - [x] breasts and buttocks swing on `_m`, as `skeleton/soft_bones.yaml` says (docs/formats/sliders.md, Swing)
+  - [ ] the same for `_s` and `_l`: first, `_s` and `_l` keep `_m`'s resting places for the breast and buttock bones, while the skin there has moved (24 mm forward at the breast on the woman's `_l`)
+  - [ ] let the sliders change the swing: more with `breasts` and `weight`, less with the tones
 - [x] **A height slider** for real-life heights: 155 to 191 cm for men, 143 to 176 cm for women, the same for every clothing size. It scales the bones and what is on them in the engine (`NpcBones`), collision shapes and mass too.
   - [ ] still to scale with it: walking speed and step height
 - [ ] **Weight to the end of the healthy range for women too**, as for men (75 kg at 173 cm is a body mass index of 25; for her 159 cm that is 63 kg, and `_m` at 1 is about 53). Changes the shape of `_l`, so her 72 garments are fitted again in all three sizes.
@@ -84,4 +86,4 @@ Not planned: `OpenPose` as a rig to import. It has no finger bones, and it is a 
 - We may want to have some tools and descriptives for people to generate garments with an LLM assistance.
 - We may want to include an MCP server or something of the sort to help an LLM generate interiors and NPCs.
 - Just like each NPC can behave like an MCP server and an LLM, we might want to have a Dungeon Master/Game Master Agent. This one has access to a wider set of tools that actually change the world.
-
+- [ ] Extend *_medium_humanoid_m bodies to satyrs, and whatever D&D models you can find, perhaps even some cartoonish characters.

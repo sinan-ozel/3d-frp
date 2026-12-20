@@ -17,6 +17,7 @@ namespace NpcWorld.Viewer;
 /// zooms. Arrow keys turn it too. R resets the camera. C toggles clay view (NPCs untextured).
 /// Keys 1 to 9 and 0 (10) look at that NPC's neck and face, from the front (numbered as printed
 /// on load); with Shift, NPC 11 to 20.
+/// J turns the swinging of soft bones off and on. L plays in slow motion, and at normal speed again.
 /// User arguments (after "--"):
 ///   --interior=testbed/interiors/test_room
 ///   --screenshot=path.png   render, save and quit
@@ -27,11 +28,13 @@ namespace NpcWorld.Viewer;
 ///                           to the NPC's front (0 front, 90 its left side, 180 back)
 ///   --clay                  start in clay view
 ///   --sliders=weight=1,belly=-0.5   set these sliders on every NPC, as a game script would
+///   --stiff                 start with the soft bones' swinging off
+///   --seed=N                start the animations at the same moments every time
 ///   --collisions            show the collision shapes
 ///   --sweep=build/sweep     photograph every NPC alone, front and back, at each of SweepSettings,
 ///                           into FOLDER/&lt;npc&gt;/&lt;setting&gt;_front.png, then quit
 ///   --only=outfit_03,outfit_05   with --sweep: only these NPCs
-///   --trace                 print rigid body positions 10 times a second
+///   --trace                 print rigid body positions and soft bones' swings 10 times a second
 /// </summary>
 public partial class Viewer : Node3D
 {
@@ -113,6 +116,8 @@ public partial class Viewer : Node3D
         UpdateCamera();
 
         _clay = _args.ContainsKey("clay");
+        _stiff = _args.ContainsKey("stiff");
+        if (_args.TryGetValue("seed", out var seed)) GD.Seed(ulong.Parse(seed));
         GetTree().DebugCollisionsHint = _args.ContainsKey("collisions");
         LoadInterior();
         if (_args.TryGetValue("focus", out var f))
@@ -159,6 +164,7 @@ public partial class Viewer : Node3D
                      $"{next.PlacementCount} placements, {next.ViewerWalls.Count} viewer walls");
             var npcs = Npcs();
             ApplyClay();
+            ApplyStiff();
             foreach (var pair in _args.GetValueOrDefault("sliders", "").Split(',', StringSplitOptions.RemoveEmptyEntries))
             {
                 var kv = pair.Split('=', 2);
@@ -305,11 +311,15 @@ public partial class Viewer : Node3D
 
     private int _physicsTick;
 
-    /// <summary>--trace prints every rigid body's position 10 times a second.</summary>
+    /// <summary>--trace prints every rigid body's position 10 times a second, and how far each soft bone has swung.</summary>
     public override void _PhysicsProcess(double delta)
     {
         if (_interior is null || !_args.ContainsKey("trace") || _physicsTick++ % 6 != 0)
             return;
+        foreach (var npc in Npcs())
+            foreach (var soft in AssetLoader.Walk(npc).OfType<NpcSoft>())
+                foreach (var (bone, o) in soft.Offsets)
+                    GD.Print($"  t={_physicsTick / 60f:0.0}s {npc.GetParent().Name} {bone}: {o.X * 1000:0} {o.Y * 1000:0} {o.Z * 1000:0} mm");
         foreach (var n in AssetLoader.Walk(_interior.Root))
             if (n is RigidBody3D b && IsInstanceValid(b))
                 GD.Print($"  t={_physicsTick / 60f:0.0}s {b.GetParent().Name}: y={b.GlobalPosition.Y:0.000} " +
@@ -363,6 +373,14 @@ public partial class Viewer : Node3D
             case InputEventKey { Pressed: true, Keycode: Key.Down }:
                 Orbit(0, -0.1f);
                 break;
+            case InputEventKey { Pressed: true, Echo: false, Keycode: Key.J }:
+                _stiff = !_stiff;
+                ApplyStiff();
+                return;
+            case InputEventKey { Pressed: true, Echo: false, Keycode: Key.L }:
+                Engine.TimeScale = Engine.TimeScale < 1.0 ? 1.0 : 0.2;
+                GD.Print(Engine.TimeScale < 1.0 ? "Slow motion, a fifth of the speed (L)" : "Normal speed (L)");
+                return;
             case InputEventKey { Pressed: true, Keycode: Key.C }:
                 _clay = !_clay;
                 ApplyClay();
@@ -392,6 +410,17 @@ public partial class Viewer : Node3D
     {
         _yaw -= right;
         _pitch = Mathf.Clamp(_pitch + up, Mathf.DegToRad(-85), Mathf.DegToRad(85));
+    }
+
+    private bool _stiff;
+
+    /// <summary>Stiff: the soft bones do not swing (NpcSoft), to compare with when they do.</summary>
+    private void ApplyStiff()
+    {
+        var soft = Npcs().SelectMany(AssetLoader.Walk).OfType<NpcSoft>().ToList();
+        foreach (var s in soft)
+            s.Active = !_stiff;
+        GD.Print($"Swinging {(_stiff ? "off" : "on")} for {soft.Count} NPCs (J)");
     }
 
     private bool _clay;

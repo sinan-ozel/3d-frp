@@ -662,7 +662,7 @@ def cmd_size(args):
     mid = SIZES[args.size][0]
     key, k = ("weight" if mid > 0 else "weight" + LESS), abs(mid) / SIZES["m"][1]
     print(f"Making {dst.name} from {src.name}: every body and garment moved by {k:g} of its {key}")
-    shutil.copytree(src, dst, ignore=shutil.ignore_patterns(SLIDERS.split("/")[0]))
+    shutil.copytree(src, dst, ignore=shutil.ignore_patterns(SLIDERS.split("/")[0], "soft_bones.yaml"))
     for f in dst.rglob("*.glb"):
         relabel(f, str(src), str(dst))
     move_group(src, dst, key, k, weight_at(mid),
