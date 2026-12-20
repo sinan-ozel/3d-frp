@@ -90,6 +90,16 @@ public partial class Viewer : Node3D
         }
         _loader = new AssetLoader(_repoRoot);
         _interiorId = _args.GetValueOrDefault("interior", _interiorId);
+        if (!Directory.Exists(Path.Combine(_repoRoot, "packs", _interiorId)) && !Directory.Exists(Path.Combine(_repoRoot, "mods", _interiorId))
+            && !Directory.Exists(Path.Combine(_repoRoot, "games", _interiorId)))
+        {
+            GD.PrintErr($"There is no interior '{_interiorId}'. There are:\n  {string.Join("\n  ", Interiors())}");
+            SetProcess(false);
+            SetPhysicsProcess(false);
+            SetProcessInput(false);
+            GetTree().Quit(1);
+            return;
+        }
         if (_args.TryGetValue("yaw", out var y)) _yaw = Mathf.DegToRad(float.Parse(y));
         if (_args.TryGetValue("pitch", out var p)) _pitch = Mathf.DegToRad(float.Parse(p));
         if (_args.TryGetValue("distance", out var d)) _distance = float.Parse(d);
@@ -129,6 +139,12 @@ public partial class Viewer : Node3D
         SdfgiBounceFeedback = 0.9f,       // light keeps bouncing between walls, floor and ceiling
         SdfgiEnergy = 1.3f,
     };
+
+    /// <summary>The ID of every interior in every pack, for the message when a name is mistyped.</summary>
+    private IEnumerable<string> Interiors() =>
+        new[] { "packs", "mods", "games" }.Select(f => Path.Combine(_repoRoot, f)).Where(Directory.Exists)
+            .SelectMany(root => Directory.GetDirectories(root).Select(pack => Path.Combine(pack, "interiors")).Where(Directory.Exists)
+                .SelectMany(Directory.GetDirectories).Select(d => Path.GetRelativePath(root, d).Replace('\\', '/'))).Order();
 
     private void LoadInterior()
     {

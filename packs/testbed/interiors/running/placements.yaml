@@ -1,0 +1,10 @@
+# A man and a woman in painted underwear only, jogging on the spot, to watch how bodies move. ./run viewer --interior=testbed/interiors/running
+lamp1: {object: core/static/lamps/ceiling_lamp, at: [-1.6, 3.0, 2.0]}
+lamp2: {object: core/static/lamps/ceiling_lamp, at: [0.0, 3.0, 2.0]}
+lamp3: {object: core/static/lamps/ceiling_lamp, at: [1.6, 3.0, 2.0]}
+lamp4: {object: core/static/lamps/ceiling_lamp, at: [-1.6, 3.0, 0.0]}
+lamp5: {object: core/static/lamps/ceiling_lamp, at: [0.0, 3.0, 0.0]}
+lamp6: {object: core/static/lamps/ceiling_lamp, at: [1.6, 3.0, 0.0]}
+
+woman: {npc: testbed/npc/running/woman, at: [-0.6, 0.0, 0.6]}
+man: {npc: testbed/npc/running/man, at: [0.6, 0.0, 0.6]}

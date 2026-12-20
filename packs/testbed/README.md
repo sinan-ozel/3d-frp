@@ -6,6 +6,7 @@ The smallest pack that exercises the platform's contracts, built from generated 
 - `interiors/female_medium_humanoid_m/`: only the front row, which loads faster: `./run viewer --interior=testbed/interiors/female_medium_humanoid_m`.
 - `interiors/wardrobe/`: the garments of `female_medium_humanoid_m` in fourteen outfits (`npc/wardrobe/`): `./run viewer --interior=testbed/interiors/wardrobe`.
 - `interiors/people/`: the bodies of `female_medium_humanoid_m` and `male_medium_humanoid_m` in both complexions, in their painted underwear: `./run viewer --interior=testbed/interiors/people`.
+- `interiors/running/`: a man and a woman in their painted underwear, jogging on the spot, to watch how bodies move: `./run viewer --interior=testbed/interiors/running`. Add `--collisions` for the collision shapes.
 - `interiors/wardrobe_fantasy/` and `interiors/wardrobe_modern/`: more of them, in ten and fourteen outfits.
 - `interiors/wardrobe_tops/`: the tops no other wardrobe wears, in eight outfits. With the three wardrobes, every garment of `female_medium_humanoid_m` is worn.
 - `interiors/sizes_female/`: the same three outfits on `young_human` in each clothing size, `female_medium_humanoid_s`, `_m` and `_l`, left to right.

@@ -120,7 +120,8 @@ public partial class NpcPhysics : Node3D
                 continue;
             var attach = new BoneAttachment3D { Name = group.Key + "_physics", BoneName = group.Key };
             skeleton.AddChild(attach);
-            var body = new AnimatableBody3D { Name = "Body" };
+            // with SyncToPhysics, its default, a body ignores the movement of the bone it hangs on
+            var body = new AnimatableBody3D { Name = "Body", SyncToPhysics = false };
             attach.AddChild(body);
             int n = 0;
             foreach (var p in group)
