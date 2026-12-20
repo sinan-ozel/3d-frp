@@ -1,4 +1,4 @@
-# Hair from MakeHuman's community on the MPFB head, hair_women. Long hair swings (docs/formats/hair.md).
+# Hair from MakeHuman's community, and pigtails from Sketchfab, on the MPFB head, hair_women. Long hair swings (docs/formats/hair.md).
 # ./run viewer --interior=testbed/interiors/hair_women
 lamp_m16_2: {object: core/static/lamps/ceiling_lamp, at: [-1.6, 3.0, 2.0]}
 lamp_m16_0: {object: core/static/lamps/ceiling_lamp, at: [-1.6, 3.0, 0.0]}
@@ -7,15 +7,16 @@ lamp_0_0: {object: core/static/lamps/ceiling_lamp, at: [0.0, 3.0, 0.0]}
 lamp_16_2: {object: core/static/lamps/ceiling_lamp, at: [1.6, 3.0, 2.0]}
 lamp_16_0: {object: core/static/lamps/ceiling_lamp, at: [1.6, 3.0, 0.0]}
 
-long: {npc: testbed/npc/hair_women/long, at: [-2.0, 0.0, 1.2]}
-long_wavy: {npc: testbed/npc/hair_women/long_wavy, at: [-1.2, 0.0, 1.2]}
-shoulder: {npc: testbed/npc/hair_women/shoulder, at: [-0.4, 0.0, 1.2]}
-french_braid: {npc: testbed/npc/hair_women/french_braid, at: [0.4, 0.0, 1.2]}
-afro_ponytail: {npc: testbed/npc/hair_women/afro_ponytail, at: [1.2, 0.0, 1.2]}
-medium: {npc: testbed/npc/hair_women/medium, at: [2.0, 0.0, 1.2]}
+long: {npc: testbed/npc/hair_women/long, at: [-2.1, 0.0, 1.2]}
+long_wavy: {npc: testbed/npc/hair_women/long_wavy, at: [-1.4, 0.0, 1.2]}
+shoulder: {npc: testbed/npc/hair_women/shoulder, at: [-0.7, 0.0, 1.2]}
+french_braid: {npc: testbed/npc/hair_women/french_braid, at: [0.0, 0.0, 1.2]}
+afro_ponytail: {npc: testbed/npc/hair_women/afro_ponytail, at: [0.7, 0.0, 1.2]}
+medium: {npc: testbed/npc/hair_women/medium, at: [1.4, 0.0, 1.2]}
 ponytail: {npc: testbed/npc/hair_women/ponytail, at: [-2.0, 0.0, 0.0]}
 blunt_bob: {npc: testbed/npc/hair_women/blunt_bob, at: [-1.2, 0.0, 0.0]}
 bob_bangs: {npc: testbed/npc/hair_women/bob_bangs, at: [-0.4, 0.0, 0.0]}
 wavy_bob: {npc: testbed/npc/hair_women/wavy_bob, at: [0.4, 0.0, 0.0]}
 messy_bun: {npc: testbed/npc/hair_women/messy_bun, at: [1.2, 0.0, 0.0]}
 afro: {npc: testbed/npc/hair_women/afro, at: [2.0, 0.0, 0.0]}
+pigtails: {npc: testbed/npc/hair_women/pigtails, at: [2.1, 0.0, 1.2]}

@@ -74,7 +74,7 @@ Not planned: `OpenPose` as a rig to import. It has no finger bones, and it is a 
   - medieval: viking dress, celtic skirt and bodice, chitons, medieval dress, ponchos, capes (community 143, 12, 1962, 1379, 64, 2048)
   - trench coat (community 1815)
   - leather jacket and denim jacket over a T-shirt (community 1203 with 1955, and with 954): two layers in one mesh, so the shirt shows through the jacket when the sliders move. Removed from the library until then
-- [x] **Hair**, as a kind of its own ([docs/formats/hair.md](docs/formats/hair.md)): `<group>/hair/<name>/`, `hair: name/look` in an NPC file. 23 hairs from MakeHuman's community (CC0, CC-BY): 11 for men, 11 for women and the afro for both, in every size (`testbed/interiors/hair_men`, `hair_women`). Long hair swings on chains of its own and collides with the body.
+- [x] **Hair**, as a kind of its own ([docs/formats/hair.md](docs/formats/hair.md)): `<group>/hair/<name>/`, `hair: name/look` in an NPC file. 24 hairs: 23 from MakeHuman's community (CC0, CC-BY), 11 for men, 11 for women and the afro for both, in every size, and long pigtails from Sketchfab (CC-BY) with chains of their own, for women (`testbed/interiors/hair_men`, `hair_women`). Long hair swings on chains of its own and collides with the body.
   - [ ] more colours: `--tint` makes them, one import per colour; a tool that adds a look without fitting the mesh again would be quicker
   - [ ] beards and moustaches: 18 in the community (Facialhair), as a kind of their own or as hair
   - [ ] chains that collide with garments too (collars, hoods), and a high ponytail that swings from where it is tied

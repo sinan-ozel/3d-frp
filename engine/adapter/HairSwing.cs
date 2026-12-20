@@ -7,12 +7,14 @@ namespace NpcWorld.Adapter;
 /// <summary>
 /// Swings the chains of a hair (docs/formats/hair.md, Swinging): bones named Hair_&lt;where&gt;_a, _b, ...
 /// from the head down, the last at the tip. Godot's SpringBoneSimulator3D moves them; they collide
-/// with a sphere on the head and capsules on the neck and the upper back, shoulder to shoulder, so the hair
+/// with a sphere on the head and capsules on the neck, the upper back, shoulder to shoulder, and the back down to the waist, so the hair
 /// lies on the body instead of going through it.
 /// </summary>
 public static class HairSwing
 {
-    private const float Stiffness = 1.5f;     // how fast a chain goes back to where the clip puts it
+    private const float Stiffness = 1.5f;     // how fast a chain of Bones bones goes back to where the clip puts it
+    private const int Bones = 4;              // a chain with more bones has each held stiffer, as much as it has more
+                                              // (a long braid of ten would otherwise fly out behind)
     private const float Drag = 0.55f;         // how fast its swing dies
     private const float Gravity = 0.05f;      // metres a second: the hair hangs already, this keeps it down
     private const float Radius = 0.012f;      // of each joint, against the collision shapes
@@ -34,7 +36,7 @@ public static class HairSwing
             sim.SetEndBoneName(i, chains[i][^1]);
             sim.SetExtendEndBone(i, false);
             sim.SetCenterFrom(i, SpringBoneSimulator3D.CenterFrom.WorldOrigin);
-            sim.SetStiffness(i, Stiffness);
+            sim.SetStiffness(i, Stiffness * Mathf.Max(1f, (chains[i].Count - 1) / (float)Bones));
             sim.SetDrag(i, Drag);
             sim.SetGravity(i, Gravity);
             sim.SetGravityDirection(i, Vector3.Down);
@@ -47,6 +49,8 @@ public static class HairSwing
         // across the top of the back, from shoulder to shoulder
         Capsule(sim, skeleton, "UpperChest", 0.07f, 0.38f, new Vector3(0, 0.2f, -0.03f), new Vector3(0, 0, Mathf.Pi / 2));
         Capsule(sim, skeleton, "UpperChest", 0.11f, 0.34f, new Vector3(0, 0.05f, -0.01f), Vector3.Zero);
+        // the middle and small of the back, for hair that hangs to the waist: forward of the bone, its back on the skin
+        Capsule(sim, skeleton, "Chest", 0.085f, 0.34f, new Vector3(0, 0.02f, 0.06f), Vector3.Zero);
         return sim;
     }
 

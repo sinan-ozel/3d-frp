@@ -1,6 +1,6 @@
 # Hair
 
-**Built: hair from MakeHuman's community; long hair swings.**
+**Built: hair from MakeHuman's community and rigged hair from Sketchfab; long hair swings.**
 
 Hair is its own kind of asset, apart from heads and garments. A head is the head alone, bald; the hair goes on it. One head with five hairstyles makes five people who look different, and the same hairstyle can go on every head of the group.
 
@@ -55,10 +55,21 @@ Hair comes from MakeHuman's community collection, like garments:
 
 The texture is the one the `.mhmat` file names. Some hairs made for Blender's Cycles name only a colour, with a grey map whose name has `alpha` in it; the tool makes the picture from those two. Hair drawn in white or grey strands, to be coloured, takes `--tint`, such as `--tint 4a3020` for brown; the same option makes more colours of any hair, each a look of its own (`--look black_ponytail --tint 1a1410 --overwrite`).
 
+### A rigged hair from Sketchfab
+
+A hair that comes with bones of its own, such as long pigtails, is a `.glb` with a bone named `Head` and chains of bones under it:
+
+```bash
+./run hair downloaded/hair/white_long_pigtails_with_bones.glb packs/core/groups/female_medium_humanoid_? \
+    --name pigtails --look white_pigtails --head young_human
+```
+
+It was not made for our heads, so `--head` names the head whose skull it is fitted to. Its cap, the part weighted to the head alone, is scaled and moved onto that skull: a little more front to back than across, since skulls are longer than most caps. Its chains keep their own weights and are renamed `Hair_<where>_a`, `_b`, ... as below; a chain that starts in front of the face is put on the head, since nothing stops it swinging into the face. Its pictures are cropped to what the hair uses and put into one. The author and licence come from the file, where Sketchfab writes them.
+
 ## Swinging
 
 Hair that hangs more than 6 cm below the base of the skull gets chains of bones of its own, made by `./run hair` from the hair's shape (tools/importers/hair_swing.py). The hanging hair is split by where it hangs: behind, behind to the left or right, at the left or right side. Each part with enough hair gets a chain down its middle, `Hair_back_a`, `Hair_back_b`, ... from the head to the tip, one bone for about every 9 cm, at most four. Each vertex is weighted along its chain by height, and shared with the chain next to it, so the parts do not tear apart. Short hair gets no chain and stays still with the head.
 
-The engine adds the chains' bones to the skeleton and swings them with Godot's `SpringBoneSimulator3D` (engine/adapter/HairSwing.cs). They collide with a sphere on the head and capsules on the neck and the upper back, so the hair lies on the body instead of going through it. In the viewer, J (or `--stiff`) stops the swinging of hair and soft bones together, to compare.
+The engine adds the chains' bones to the skeleton and swings them with Godot's `SpringBoneSimulator3D` (engine/adapter/HairSwing.cs). They collide with a sphere on the head and capsules on the neck, the upper back and the back down to the waist, so the hair lies on the body instead of going through it. A chain of more than four bones has each bone held stiffer, as many times as it has more: a braid of ten would otherwise fly out behind. In the viewer, J (or `--stiff`) stops the swinging of hair and soft bones together, to compare.
 
 Limits: the chains collide with the body, not with garments, so long hair can pass into a thick collar or a hood. A ponytail tied high swings only below the base of the skull.
