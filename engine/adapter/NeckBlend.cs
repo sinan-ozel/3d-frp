@@ -40,17 +40,33 @@ public static class NeckBlend
 
     /// <summary>Gives the body (and not its garments) a skin that continues the face.
     /// Returns what was done, for the log, or null if head or body has no strip.</summary>
-    public static string? Apply(IEnumerable<MeshInstance3D> body, string skinFile, IEnumerable<MeshInstance3D> head, Skeleton3D headSkeleton, string faceFile)
+    public static string? Apply(AssetCache cache, IEnumerable<MeshInstance3D> body, string skinFile, IEnumerable<MeshInstance3D> head, Skeleton3D headSkeleton, string faceFile)
+    {
+        // a face belongs to one head, so the two pictures decide the result: NPCs with both share it
+        var meshes = body.Where(m => HasStrip(m)).ToList();
+        var headMeshes = head.ToList();
+        if (meshes.Count == 0 || !headMeshes.Any(HasStrip))
+            return null;
+        var texture = cache.Share($"skin {cache.Hash(skinFile)} {cache.Hash(faceFile)}",
+                                  () => Blend(meshes[0], skinFile, headMeshes, headSkeleton, faceFile));
+        foreach (var mesh in meshes)
+            for (int s = 0; s < mesh.Mesh.GetSurfaceCount(); s++)
+                if (mesh.GetSurfaceOverrideMaterial(s) is BaseMaterial3D mat)
+                    mat.AlbedoTexture = texture;
+        return texture.GetMeta(Done).AsString();
+    }
+
+    private const string Done = "done";                      // on a blended texture: what was done, for the log
+
+    private static bool HasStrip(MeshInstance3D mesh) => StripOf(mesh, 4096) is not null;
+
+    private static ImageTexture Blend(MeshInstance3D body, string skinFile, List<MeshInstance3D> headMeshes, Skeleton3D headSkeleton, string faceFile)
     {
         var face = Load(faceFile);
         var skin = Load(skinFile);
         int w = skin.GetWidth(), h = skin.GetHeight();
-        var headMeshes = head.ToList();
-        var from = headMeshes.Select(m => StripOf(m, face.GetHeight())).FirstOrDefault(s => s is not null);
-        var meshes = body.Where(m => StripOf(m, h) is not null).ToList();
-        if (from is not { } f || meshes.Count == 0)
-            return null;
-        var (top, rows) = StripOf(meshes[0], h)!.Value;
+        var f = headMeshes.Select(m => StripOf(m, face.GetHeight())).First(s => s is not null)!.Value;
+        var (top, rows) = StripOf(body, h)!.Value;
 
         // the head's strip, at the size of the body's
         var part = face.GetRegion(new Rect2I(0, f.Top, face.GetWidth(), Math.Max((int)(f.Rows * HeadShare), 1)));
@@ -83,11 +99,8 @@ public static class NeckBlend
         var image = Image.CreateFromData(w, h, false, Image.Format.Rgb8, data);
         image.GenerateMipmaps();
         var texture = ImageTexture.CreateFromImage(image);
-        foreach (var mesh in meshes)
-            for (int s = 0; s < mesh.Mesh.GetSurfaceCount(); s++)
-                if (mesh.GetSurfaceOverrideMaterial(s) is BaseMaterial3D mat)
-                    mat.AlbedoTexture = texture;
-        return $"skin tone x{tone[0]:0.00} {tone[1]:0.00} {tone[2]:0.00} to match the face";
+        texture.SetMeta(Done, $"skin tone x{tone[0]:0.00} {tone[1]:0.00} {tone[2]:0.00} to match the face");
+        return texture;
     }
 
     private static Image Load(string file)

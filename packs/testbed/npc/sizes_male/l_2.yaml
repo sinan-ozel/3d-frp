@@ -1,0 +1,10 @@
+group: male_medium_humanoid_l
+body: young_man
+skin: young_man
+head: young_man
+face: young_man
+animation: idle_loop
+initial_outfit:
+  - t_shirt/basic_t_shirt
+  - cargo_pants/black_cargo_pants
+  - medieval_boots/brown_medieval_boots

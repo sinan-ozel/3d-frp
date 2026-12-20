@@ -17,7 +17,7 @@ ball:
   object: core/static/toys/bouncy_ball
   at: [1.4, 2.2, 0.9]         # in midair beside the table; falls when the room loads
 
-# The female_humanoid group: three heads on young_human's body, in a row at the front of the room,
+# The female_medium_humanoid_m group: three heads on young_human's body, in a row at the front of the room,
 # facing the viewer. In the viewer, keys 1 to 3 look at each one's neck and face.
 young_human:
   npc: testbed/npc/young_human
@@ -31,8 +31,8 @@ claudia_head:
   npc: testbed/npc/claudia_head_young_human_body
   at: [0.9, 0.0, 1.3]
 
-# Seam test, man group: five heads on the ecorche body, in a row behind the table.
-# In the viewer, keys 4 to 8 look at each one.
+# Seam test, male_medium_humanoid_m: four heads on the young_man body, in a row behind the table.
+# In the viewer, keys 4 to 7 look at each one.
 lamp3:
   object: core/static/lamps/ceiling_lamp
   at: [-1.0, 3.0, -0.2]       # hangs in front of the back row
@@ -41,22 +41,18 @@ lamp4:
   object: core/static/lamps/ceiling_lamp
   at: [1.0, 3.0, -0.2]
 
-eric_on_ecorche:
-  npc: testbed/npc/eric_head_ecorche_body
-  at: [-1.6, 0.0, -1.1]
+trekker_on_young_man:
+  npc: testbed/npc/trekker_head_young_man_body
+  at: [-1.2, 0.0, -1.1]
 
-trekker_on_ecorche:
-  npc: testbed/npc/trekker_head_ecorche_body
-  at: [-0.8, 0.0, -1.1]
+black_tee_on_young_man:
+  npc: testbed/npc/black_tee_head_young_man_body
+  at: [-0.4, 0.0, -1.1]
 
-black_tee_on_ecorche:
-  npc: testbed/npc/black_tee_head_ecorche_body
-  at: [0.0, 0.0, -1.1]
+bearded_black_tee_on_young_man:
+  npc: testbed/npc/bearded_black_tee_head_young_man_body
+  at: [0.4, 0.0, -1.1]
 
-bearded_black_tee_on_ecorche:
-  npc: testbed/npc/bearded_black_tee_head_ecorche_body
-  at: [0.8, 0.0, -1.1]
-
-white_tee_on_ecorche:
-  npc: testbed/npc/white_tee_head_ecorche_body
-  at: [1.6, 0.0, -1.1]
+white_tee_on_young_man:
+  npc: testbed/npc/white_tee_head_young_man_body
+  at: [1.2, 0.0, -1.1]

@@ -1,8 +1,0 @@
-title: t_shirt_basic_tucked, denim_jacket
-source: http://files.makehumancommunity.org/sites/default/files/clothes/1968/1807494466/t_shirt_basic_tucked.mhmat, http://files.makehumancommunity.org/sites/default/files/clothes/1665/509580966/denim_jacket.mhmat
-file: t_shirt_basic_tucked.mhclo, denim_jacket.mhclo
-author: MargaretToigo, punkduck
-licence: CC-BY-3.0
-fetched: '2026-12-15'
-changes: a MakeHuman garment, hung on the body's base mesh by tools/importers/mhclo.py; put on the group's skeleton, with
-  the sliders of bodies/young_human; textures at most 2048 pixels wide, and no sharper than needed

@@ -116,10 +116,12 @@ def decode(text):
     return np.frombuffer(base64.b64decode(text), "<i2").astype(float).reshape(-1, 3) * UNIT
 
 
-def physics(c, morphs, density):
+def physics(c, morphs, density, gained=None):
     """The piece's shapes and masses (the extras' `physics`), or None if no bone has skin. morphs:
     its shape keys [(name, dp, dn)]; density: kg/m³ by slider name (the slider mesh's extras), a key
-    named X_minus taking X's. Keys without a density (face shapes) are left out."""
+    named X_minus taking X's. Keys without a density (face shapes) are left out. gained: (key, times), for a body that rests
+    with that many times the key's volume already on it, which then has the key's density too: a
+    clothing size made of another by its weight."""
     own = owners(c)
     tri_owner = own[c.faces[:, 0]]                            # a triangle goes with its first corner's bone
     bones = np.unique(tri_owner[tri_owner >= 0])
@@ -151,6 +153,11 @@ def physics(c, morphs, density):
         out["keys"][name] = {"density": rho(name),
                              "volume": [round(float(x), 7) for x in dv],
                              "points": encode(np.concatenate([d[chosen[b]] for b in bones]))}
+    if gained and gained[0] in out["keys"]:
+        key = out["keys"][gained[0]]
+        for b, dv in zip(out["bones"], key["volume"]):
+            on = gained[1] * dv
+            b["density"] = round((b["density"] * (b["volume"] - on) + key["density"] * on) / b["volume"], 1)
     return out
 
 

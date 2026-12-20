@@ -22,7 +22,7 @@ Every ring follows the same curve, offset by its distance from the seam.
 
 The rings are measured, then straightened: along each of the 32 columns, the radius is made a straight-line function of height, fitted to what was measured. A shirt collar or a fold on the source leaves no bump for every head and body to copy, and the seam keeps its measured shape around the neck.
 
-| | `female_humanoid` group | `man` group |
+| | `female_medium_humanoid_m` group | `man` group |
 | --- | --- | --- |
 | Rings | 5, from 1 cm below the seam to 1 cm above it | same |
 | Points per ring | 32 | same |

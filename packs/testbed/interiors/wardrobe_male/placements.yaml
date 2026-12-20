@@ -1,0 +1,16 @@
+# Every garment of male_medium_humanoid_m, in eight outfits, on the group's heads. ./run viewer --interior=testbed/interiors/wardrobe_male
+lamp1: {object: core/static/lamps/ceiling_lamp, at: [-1.6, 3.0, 2.0]}
+lamp2: {object: core/static/lamps/ceiling_lamp, at: [0.0, 3.0, 2.0]}
+lamp3: {object: core/static/lamps/ceiling_lamp, at: [1.6, 3.0, 2.0]}
+lamp4: {object: core/static/lamps/ceiling_lamp, at: [-1.6, 3.0, 0.0]}
+lamp5: {object: core/static/lamps/ceiling_lamp, at: [0.0, 3.0, 0.0]}
+lamp6: {object: core/static/lamps/ceiling_lamp, at: [1.6, 3.0, 0.0]}
+
+outfit_01: {npc: testbed/npc/wardrobe_male/outfit_01, at: [-2.1, 0.0, 0.6]}
+outfit_02: {npc: testbed/npc/wardrobe_male/outfit_02, at: [-1.5, 0.0, 0.6]}
+outfit_03: {npc: testbed/npc/wardrobe_male/outfit_03, at: [-0.9, 0.0, 0.6]}
+outfit_04: {npc: testbed/npc/wardrobe_male/outfit_04, at: [-0.3, 0.0, 0.6]}
+outfit_05: {npc: testbed/npc/wardrobe_male/outfit_05, at: [0.3, 0.0, 0.6]}
+outfit_06: {npc: testbed/npc/wardrobe_male/outfit_06, at: [0.9, 0.0, 0.6]}
+outfit_07: {npc: testbed/npc/wardrobe_male/outfit_07, at: [1.5, 0.0, 0.6]}
+outfit_08: {npc: testbed/npc/wardrobe_male/outfit_08, at: [2.1, 0.0, 0.6]}

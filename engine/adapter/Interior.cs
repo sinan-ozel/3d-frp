@@ -32,6 +32,18 @@ public sealed class Interior
 
     public static Interior Load(AssetLoader loader, string id)
     {
+        try
+        {
+            return Build(loader, id);
+        }
+        finally
+        {
+            loader.Release();
+        }
+    }
+
+    private static Interior Build(AssetLoader loader, string id)
+    {
         var folder = loader.Folder(id);
         var root = new Node3D { Name = id.Replace('/', '_') };
 

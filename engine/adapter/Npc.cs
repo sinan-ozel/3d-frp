@@ -96,10 +96,15 @@ public static class Npc
         var root = loader.LoadGlb(Path.Combine(p.Body, "mesh.glb"));
         root.Name = id.Replace('/', '_');
         if (p.Skin is not null)
-            AssetLoader.ApplyTextureSet(root, p.Skin);
+            loader.ApplyTextureSet(root, p.Skin);
         var skeleton = SkeletonOf(root, p.Body);
         var physics = new NpcPhysics { Name = "Physics" };
         physics.Collect(root);
+        var bones = new NpcBones { Name = "Bones" };
+        bones.Collect(root);
+        foreach (var mesh in AssetLoader.Walk(root).OfType<MeshInstance3D>())
+            if (mesh.HasMeta("extras") && mesh.GetMeta("extras").AsGodotDictionary() is { } extras && extras.ContainsKey(Eased))
+                root.SetMeta(Eased, extras[Eased]);
         float eyeScale = 1f;
         Dress(loader, root, skeleton, spec, outfit, id);
 
@@ -107,14 +112,14 @@ public static class Npc
         {
             var head = loader.LoadGlb(Path.Combine(p.Head, "mesh.glb"));
             if (p.Face is not null)
-                AssetLoader.ApplyTextureSet(head, p.Face);
+                loader.ApplyTextureSet(head, p.Face);
             var headSkeleton = SkeletonOf(head, p.Head);
             foreach (var m in AssetLoader.Walk(head).OfType<MeshInstance3D>())
                 if (m.HasMeta("extras") && m.GetMeta("extras").AsGodotDictionary() is var x && x.ContainsKey("eye_scale"))
                     eyeScale = (float)x["eye_scale"].AsDouble();     // the head's eye size over the group eyeball's
             if (p.Skin is not null && p.Face is not null)
             {
-                var done = NeckBlend.Apply(AssetLoader.Walk(root).OfType<MeshInstance3D>(), p.Skin + ".png",
+                var done = NeckBlend.Apply(loader.Cache, AssetLoader.Walk(root).OfType<MeshInstance3D>(), p.Skin + ".png",
                                            AssetLoader.Walk(head).OfType<MeshInstance3D>(), headSkeleton, p.Face + ".png");
                 if (done is null)
                     GD.PushWarning($"{id}: the head or the body has no neck_strip in its mesh.glb, so their skins are not blended. Import it again.");
@@ -129,6 +134,9 @@ public static class Npc
             AttachEyes(loader, skeleton, p, eyeScale);
         root.AddChild(physics);
         physics.Build(skeleton);
+        root.AddChild(bones);
+        bones.Build(skeleton, physics);
+        GD.Print($"  {id}: {bones.Summary}");
         ApplySliders(root, spec, id);
         Animate(loader, root, skeleton, spec, p.Group, id);
         AnimateFace(loader, root, skeleton, spec, id);
@@ -143,7 +151,7 @@ public static class Npc
         foreach (var garment in outfit.Garments)
         {
             var worn = loader.LoadGlb(Path.Combine(garment.Folder, "mesh.glb"));
-            AssetLoader.ApplyTextureSet(worn, garment.Texture);
+            loader.ApplyTextureSet(worn, garment.Texture);
             if (!covered.Add(worn, spec.Body))
                 GD.PushWarning($"{id}: the garment {garment.Id} was not made for the body '{spec.Body}', which may show through it");
             MoveMeshes(worn, SkeletonOf(worn, garment.Id), skeleton);
@@ -173,7 +181,7 @@ public static class Npc
             GD.PushWarning($"{id}: no facial clip {file}");
             return;
         }
-        var scene = loader.LoadGlb(file);
+        var scene = AssetLoader.ReadGlb(file);
         var source = AssetLoader.Walk(scene).OfType<AnimationPlayer>().FirstOrDefault();
         var name = source?.GetAnimationList().FirstOrDefault();
         if (name is null)
@@ -236,12 +244,39 @@ public static class Npc
     /// <summary>
     /// Sets a slider of an NPC that <see cref="Load"/> made, at any time, -1 to 1: the shape key
     /// of its name takes the positive part and the one named name_minus the negative, on every head,
-    /// body and garment that has them; the collision shapes and masses follow. Returns whether any
-    /// part has the slider.
+    /// body and garment that has them; the collision shapes and masses follow, and so do the bones
+    /// that sliders move (<see cref="NpcBones"/>: `height`, the breast and buttock bones). The body's
+    /// extras may say that a slider counts for less as another goes up (`eased`): muscle tone takes
+    /// off fat, so `weight` adds less to a toned man. Returns whether any part has the slider.
     /// </summary>
     public static bool SetSlider(Node3D npc, string name, float value)
     {
-        value = Mathf.Clamp(value, -1f, 1f);
+        var values = npc.HasMeta(Values) ? npc.GetMeta(Values).AsGodotDictionary() : new Godot.Collections.Dictionary();
+        values[name] = value = Mathf.Clamp(value, -1f, 1f);
+        npc.SetMeta(Values, values);
+        var eased = npc.HasMeta(Eased) ? npc.GetMeta(Eased).AsGodotDictionary() : new Godot.Collections.Dictionary();
+        bool found = SetKeys(npc, name, Ease(name, value));
+        foreach (var (other, by) in eased)                    // the sliders this one eases
+            if (other.AsString() != name && by.AsGodotDictionary().ContainsKey(name) && values.ContainsKey(other))
+                SetKeys(npc, other.AsString(), Ease(other.AsString(), (float)values[other].AsDouble()));
+        return found;
+
+        float Ease(string slider, float v)
+        {
+            if (v > 0f && eased.TryGetValue(slider, out var by))
+                foreach (var (other, share) in by.AsGodotDictionary())
+                    if (values.TryGetValue(other, out var at))
+                        v -= value_(slider) * (float)share.AsDouble() * Mathf.Max((float)at.AsDouble(), 0f);
+            return v;
+        }
+        float value_(string slider) => (float)values[slider].AsDouble();
+    }
+
+    private const string Values = "sliders";                  // on the NPC: its sliders' values
+    private const string Eased = "eased";                     // and which sliders count for less as others go up
+
+    private static bool SetKeys(Node3D npc, string name, float value)
+    {
         bool found = false;
         foreach (var mesh in AssetLoader.Walk(npc).OfType<MeshInstance3D>())
         {
@@ -254,6 +289,8 @@ public static class Npc
         }
         if (npc.GetNodeOrNull<NpcPhysics>("Physics") is { } physics)
             found |= physics.SetSlider(name, value);
+        if (npc.GetNodeOrNull<NpcBones>("Bones") is { } bones)
+            found |= bones.SetSlider(name, value);
         return found;
     }
 
@@ -268,11 +305,31 @@ public static class Npc
         var folder = Path.Combine(group, "animations");
         if (!Directory.Exists(folder))
             return;
-        var library = new AnimationLibrary();
+        var files = Directory.GetFiles(folder, "*.glb").OrderBy(f => f).ToList();
         var target = root.GetPathTo(skeleton).ToString();
-        foreach (var file in Directory.GetFiles(folder, "*.glb").OrderBy(f => f))
+        var bones = string.Join(",", Enumerable.Range(0, skeleton.GetBoneCount()).Select(skeleton.GetBoneName));
+        var library = loader.Cache.Share($"clips {loader.Cache.Hash(files)} {target} {bones}", () => Clips(files, skeleton, target));
+        var player = new AnimationPlayer { Name = "AnimationPlayer" };
+        player.AddAnimationLibrary("", library);
+        root.AddChild(player);
+        var play = spec.Animation ?? "idle_talkingphone_loop";
+        if (!library.HasAnimation(play))
         {
-            var scene = loader.LoadGlb(file);
+            GD.PushWarning($"{id}: no animation '{play}' in {folder}");
+            return;
+        }
+        player.Play(play);
+        player.Seek(GD.Randf() * library.GetAnimation(play).Length, true);
+    }
+
+    /// <summary>One clip per file, aimed at the bones of a skeleton at this path from the NPC's root.
+    /// Every NPC with the same path and bones shares them.</summary>
+    private static AnimationLibrary Clips(List<string> files, Skeleton3D skeleton, string target)
+    {
+        var library = new AnimationLibrary();
+        foreach (var file in files)
+        {
+            var scene = AssetLoader.ReadGlb(file);
             var source = AssetLoader.Walk(scene).OfType<AnimationPlayer>().FirstOrDefault();
             foreach (var name in source?.GetAnimationList() ?? System.Array.Empty<string>())
             {
@@ -291,17 +348,7 @@ public static class Npc
             }
             scene.Free();
         }
-        var player = new AnimationPlayer { Name = "AnimationPlayer" };
-        player.AddAnimationLibrary("", library);
-        root.AddChild(player);
-        var play = spec.Animation ?? "idle_talkingphone_loop";
-        if (!library.HasAnimation(play))
-        {
-            GD.PushWarning($"{id}: no animation '{play}' in {folder}");
-            return;
-        }
-        player.Play(play);
-        player.Seek(GD.Randf() * library.GetAnimation(play).Length, true);
+        return library;
     }
 
     private static Skeleton3D SkeletonOf(Node root, string id) =>
@@ -358,7 +405,7 @@ public static class Npc
     private static void AttachEyes(AssetLoader loader, Skeleton3D skeleton, PartPaths p, float scale)
     {
         var eyes = loader.LoadGlb(Path.Combine(p.Group, "reference", "eyes", "mesh.glb"));
-        AssetLoader.ApplyTextureSet(eyes, p.Eyes!);
+        loader.ApplyTextureSet(eyes, p.Eyes!);
         foreach (var side in new[] { "LeftEye", "RightEye" })
         {
             var mesh = AssetLoader.Walk(eyes).OfType<MeshInstance3D>().FirstOrDefault(m => m.Name == side);

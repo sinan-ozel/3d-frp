@@ -1,0 +1,10 @@
+group: male_medium_humanoid_m
+body: young_man
+skin: young_man
+head: young_man
+face: young_man
+animation: idle_loop
+initial_outfit:
+  - viking_tunic/viking_tunic
+  - loose_shorts/blue_loose_shorts
+  - viking_boots/viking_boots

@@ -1,0 +1,10 @@
+group: male_medium_humanoid_m
+body: young_man
+skin: young_man
+head: trekker
+face: trekker
+animation: idle_loop
+initial_outfit:
+  - shirt/black_shirt
+  - trousers/black_trousers
+  - cloth_shoes/black_cloth_shoes

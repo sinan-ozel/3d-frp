@@ -28,7 +28,37 @@ public sealed class AssetLoader
         return root;
     }
 
+    public AssetCache Cache { get; } = new();
+
+    private readonly Dictionary<string, Node3D> _scenes = new();
+
+    /// <summary>
+    /// The scene of a GLB file. Until <see cref="Release"/>, a file is read once: each call gives a copy
+    /// of its nodes, with the same meshes and embedded textures. Skins are the copy's own, as an NPC's
+    /// sliders change them.
+    /// </summary>
     public Node3D LoadGlb(string path)
+    {
+        if (!_scenes.TryGetValue(path, out var scene))
+            _scenes[path] = scene = ReadGlb(path);
+        var copy = (Node3D)scene.Duplicate();
+        foreach (var mesh in Walk(copy).OfType<MeshInstance3D>())
+            if (mesh.Skin is not null)
+                mesh.Skin = (Skin)mesh.Skin.Duplicate();
+        return copy;
+    }
+
+    /// <summary>Forgets the scenes read so far. What is in use stays; the rest leaves the memory.
+    /// Call it when a room is loaded.</summary>
+    public void Release()
+    {
+        foreach (var scene in _scenes.Values)
+            scene.Free();
+        _scenes.Clear();
+    }
+
+    /// <summary>Reads a GLB file, for one use.</summary>
+    public static Node3D ReadGlb(string path)
     {
         if (!File.Exists(path))
             throw new FileNotFoundException($"Missing asset file: {path}");
@@ -178,7 +208,7 @@ public sealed class AssetLoader
     /// A single-file texture asset, such as a skin, face or eye texture: ID path + ".png", with
     /// optional companions ".normal.png", ".roughness.png" and ".ao.png" beside it.
     /// </summary>
-    public static void ApplyTextureSet(Node3D root, string basePath, Color? tint = null)
+    public void ApplyTextureSet(Node3D root, string basePath, Color? tint = null)
     {
         var dir = Path.GetDirectoryName(basePath)!;
         var name = Path.GetFileName(basePath);
@@ -191,7 +221,7 @@ public sealed class AssetLoader
     private static void ApplyMaps(Node3D root, Texture2D? albedo, Texture2D? normal, Texture2D? roughness, Texture2D? ao, Color? tint)
     {
         // A texture with see-through parts (hair cards, eyebrows, lashes) cuts holes in the mesh.
-        bool cutout = albedo is ImageTexture t0 && t0.GetImage().DetectAlpha() != Image.AlphaMode.None;
+        bool cutout = albedo is not null && albedo.HasMeta(SeeThrough);
         foreach (var node in Walk(root))
         {
             if (node is not MeshInstance3D mi || mi.Mesh is null)
@@ -230,14 +260,23 @@ public sealed class AssetLoader
         }
     }
 
-    private static Texture2D? LoadTexture(string folder, string file)
+    private const string SeeThrough = "see_through";          // on a texture with see-through parts
+
+    private Texture2D? LoadTexture(string folder, string file)
     {
         var path = Path.Combine(folder, file);
         if (!File.Exists(path))
             return null;
-        var image = Image.LoadFromFile(path);
-        image.GenerateMipmaps();
-        return ImageTexture.CreateFromImage(image);
+        return Cache.Share("texture " + Cache.Hash(path), () =>
+        {
+            var image = Image.LoadFromFile(path);
+            bool seeThrough = image.DetectAlpha() != Image.AlphaMode.None;
+            image.GenerateMipmaps();
+            var texture = ImageTexture.CreateFromImage(image);
+            if (seeThrough)
+                texture.SetMeta(SeeThrough, true);
+            return texture;
+        });
     }
 
     private static bool ReadExtra(Node node, string key, bool fallback)

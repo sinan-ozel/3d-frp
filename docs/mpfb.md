@@ -66,9 +66,9 @@ From the repository's folder, in a terminal:
 ```
 
 - `--pack`: your mod's folder. It is created if it is new. Use `packs/local` for something you only want to try: git ignores it.
-- `--group`: the group's name. It has to be new: `female_humanoid`, `male_humanoid` and `man` are taken by the core pack.
+- `--group`: the group's name. It has to be new: `female_medium_humanoid_m`, `male_medium_humanoid_m` and `man` are taken by the core pack.
 - `--name`: this person's name. Lowercase letters, digits and underscores.
-- `--sex`: `female` or `male`, for a new group only: the group's body sliders (weight, muscle tone, breasts, waist, belly, hips, thighs) are MakeHuman's own, for women or for men. A group named with `female` or `male` needs none.
+- `--sex`: `female` or `male`, for a new group only: the group's body sliders (weight, muscle tone, breasts, belly, hips, thighs) are MakeHuman's own, for women or for men. A group named with `female` or `male` needs none.
 
 It takes a few minutes, and ends with `passed`. It wrote:
 
@@ -80,7 +80,7 @@ mods/my_people/
 │   ├── skeleton/           the bones every elf shares
 │   ├── animations/         84 clips, converted from the core group
 │   ├── expressions/        51 face shapes: blinks, smiles, mouth shapes for talking
-│   ├── sliders/            the sliders: weight, tones, breasts, waist, belly, hips, thighs, nose width
+│   ├── sliders/            the sliders: weight, tones, breasts, belly, hips, thighs, nose width
 │   ├── heads/lyra/         her head, with eyes, teeth and hair
 │   ├── faces/lyra.png      its texture
 │   ├── bodies/lyra/        her body, and what clothes hang on (makehuman.glb)
@@ -151,7 +151,7 @@ MakeHuman has no skin with plain underwear, only the "special suits". So the und
 
 ```bash
 ./run makehuman get 3006
-M=downloaded/makehuman K=packs/core/groups/female_humanoid
+M=downloaded/makehuman K=packs/core/groups/female_medium_humanoid_m
 for s in young_human darker_complexion; do
   ./run paint_skin $K/skins/$s.png $M/community/3006_sports_bra/*.mhclo $M/pants01/clothes/cortu_jeans_shorts/*.mhclo --body $K/bodies/young_human
 done
@@ -164,7 +164,7 @@ done
 
 ## A man, in two complexions
 
-How the core pack's group `male_humanoid` was made, as an example of the whole path. An MPFB man does not fit the older core group `man`, so he started a group of his own.
+How the core pack's group `male_medium_humanoid_m` was made, as an example of the whole path. An MPFB man does not fit the older core group `man`, so he started a group of his own.
 
 1. Make him as in step 2: `Gender` at 1, `Height` near the middle (about 1.7 to 1.8 m). Load a male skin, such as `young caucasian male`, and eyes, eyebrows, eyelashes, teeth and tongue. No clothes.
 2. Save the `.blend` file: the second complexion needs the same person.
@@ -173,9 +173,9 @@ How the core pack's group `male_humanoid` was made, as an example of the whole p
 5. Run:
 
 ```bash
-./run mpfb created/male_base.glb --pack packs/core --group male_humanoid --name young_man
-./run mpfb created/male_darker_complexion.glb --pack packs/core --group male_humanoid --name darker_complexion --only skin
-./run mpfb created/male_darker_complexion.glb --pack packs/core --group male_humanoid --name darker_complexion --only head
+./run mpfb created/male_base.glb --pack packs/core --group male_medium_humanoid_m --name young_man
+./run mpfb created/male_darker_complexion.glb --pack packs/core --group male_medium_humanoid_m --name darker_complexion --only skin
+./run mpfb created/male_darker_complexion.glb --pack packs/core --group male_medium_humanoid_m --name darker_complexion --only head
 ```
 
    The last line adds the face that goes with the darker skin. Leave it out if only the body's skin is wanted.
@@ -184,7 +184,7 @@ How the core pack's group `male_humanoid` was made, as an example of the whole p
 
 ```bash
 ./run makehuman get 3461
-K=packs/core/groups/male_humanoid
+K=packs/core/groups/male_medium_humanoid_m
 for s in young_man darker_complexion; do
   ./run paint_skin $K/skins/$s.png downloaded/makehuman/community/3461_boxer_briefs/*.mhclo --body $K/bodies/young_man
 done
@@ -192,7 +192,7 @@ done
 
    Delete `packs/core/npc/`, which the import writes: the core pack has no people of its own.
 
-7. Dress him: [docs/formats/garments.md](formats/garments.md), with `--group male_humanoid`.
+7. Dress him: [docs/formats/garments.md](formats/garments.md), with `--group male_medium_humanoid_m`.
 
 ## Licences
 

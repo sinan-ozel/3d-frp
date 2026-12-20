@@ -11,7 +11,7 @@ One skinned glTF mesh: the body of the neck contract's source, untextured, with 
 - **Neck:** placed as in the neck contract (`docs/formats/neck_contract.md`).
 - **Pose:** the source's rest pose. In `man` that is the Renderpeople A-pose, arms about 45 degrees down.
 
-| | `female_humanoid` | `man` |
+| | `female_medium_humanoid_m` | `man` |
 | --- | --- | --- |
 | Source | `young_human`, made with MPFB | Eric Rigged 001 |
 | Bones | 64 | 89 |

@@ -16,28 +16,33 @@ Not planned: `OpenPose` as a rig to import. It has no finger bones, and it is a 
 
 ## Characters
 
-- [x] **A man's body** (Sinan). Made with MakeHuman (MPFB), undressed, as a new group `male_humanoid`: an MPFB body does not fit the group `man`, whose proportions come from a scan. Steps: [docs/mpfb.md](docs/mpfb.md), "A man, in two complexions".
+- [x] **A man's body** (Sinan). Made with MakeHuman (MPFB), undressed, as a new group `male_medium_humanoid_m`: an MPFB body does not fit the group `man`, whose proportions come from a scan. Steps: [docs/mpfb.md](docs/mpfb.md), "A man, in two complexions".
 - [x] **The man's darker complexion** (Sinan). The same person exported again with another skin, and imported with `--only skin`.
-- [ ] **Retire the group `man`** once `male_humanoid` stands: refit its heads to the new group, or drop them.
+- [ ] **Retire the group `man`** once `male_medium_humanoid_m` stands: refit its heads to the new group, or drop them.
 - [ ] **Groups that are not human.** The engine plays any skeleton; the import tools ask for a humanoid one. Add an importer for one-piece creatures (deer, dragon), whose file brings its own skeleton and clips.
 
 ## What characters wear
 
 - [x] **Garments (Path B)** ([docs/formats/garments.md](docs/formats/garments.md)): clothes and armour as separate meshes, with the skin under them left out.
-- [x] **A library of garments**, with pants, shoes, boots and armour: 74, listed in [packs/core/README.md](packs/core/README.md).
+- [x] **A library of garments**, with pants, shoes, boots and armour: 72 for the woman and 19 of them for the man, in each clothing size, listed in [packs/core/README.md](packs/core/README.md).
 - [ ] **Garments on a second body.** A group is one clothing size, so every body in it should wear the group's garments as fitted (a satyr next to a human: same skeleton, same size, another mesh). Still to do: a check that measures a new body against every garment, where they overlap, and says where skin comes through.
 - [ ] **Groups by size.** Name groups by sex, D&D 5e size and clothing size.
-  - [ ] rename `female_humanoid` to `female_medium_humanoid_m`
-  - [ ] make `female_medium_humanoid_s` and `female_medium_humanoid_l`, with their garments. Neighbouring sizes meet at their borders: the lightest `_m` is the heaviest `_s`, and the heaviest `_m` the lightest `_l`, so an NPC can be moved to the next size, perhaps even in the game.
-  - [ ] the same three for men, `male_medium_humanoid_s`, `_m` and `_l`, with their garments
+  - [x] rename `female_humanoid` to `female_medium_humanoid_m`
+  - [x] make `female_medium_humanoid_s` and `female_medium_humanoid_l`, with their garments. Neighbouring sizes meet at their borders: the lightest `_m` is the heaviest `_s`, and the heaviest `_m` the lightest `_l`, so an NPC can be moved to the next size, perhaps even in the game. Made by `./run sliders size` from the `_m` group (docs/formats/sliders.md).
+  - [x] the same three for men, `male_medium_humanoid_s`, `_m` and `_l`, with their garments
   - [ ] later: `(male|female)_small_humanoid_(s|m|l)`, for hobbits, halflings, gnomes, dwarves, perhaps goblins. They do not meet the medium groups at the borders; keep their ranges reasonable. Needs bodies and garments that fit them; not every conversion may work.
-- [ ] **A height slider** that changes height only a little: every clothing size of one creature size has the same height, and stretching bones fails at larger ranges. It sets bone offsets (cheap at runtime); the Hips' movement in clips, collision shapes, mass, walking speed and step height scale with it. The breast bones move the same way with the breasts slider (docs/design.md, Body).
+- [ ] **Bone weights of their own for each group**, if the look asks for it: men and women have the same peak weights on every bone today, and the three sizes the same weights throughout. The breast bones stay on the man. `_s` and `_l` are copied from `_m`, so a size's own weights need a step in `./run sliders size`, or they are lost when it runs again; garments take the body's weights, so they are fitted again after.
+  - [ ] before jiggle physics: `_s` and `_l` keep `_m`'s resting places for the breast and buttock bones, while the skin there has moved (24 mm forward at the breast on the woman's `_l`)
+- [x] **A height slider** for real-life heights: 155 to 191 cm for men, 143 to 176 cm for women, the same for every clothing size. It scales the bones and what is on them in the engine (`NpcBones`), collision shapes and mass too.
+  - [ ] still to scale with it: walking speed and step height
+- [ ] **Weight to the end of the healthy range for women too**, as for men (75 kg at 173 cm is a body mass index of 25; for her 159 cm that is 63 kg, and `_m` at 1 is about 53). Changes the shape of `_l`, so her 72 garments are fitted again in all three sizes.
 - [ ] **Tucked in or left out.** A top and trousers both reach the waist, so one shows through the other. The NPC file could say which is tucked in; that one would lose its triangles under the other. Not designed yet.
+- [ ] **Keys that add up.** Each garment key is fitted at its own slider alone; when several move the same place (weight and breasts under the bust), the cloth stands further off than any one key, up to 60–80 mm on a loose T-shirt at every slider at 1. Under a short top the hole left by the skin it hides then shows from below. Fit the sums too, or limit a key where others already move the cloth.
 - [x] **Slider multiplier** for a garment that widens too much or too little: `slider_multiplier.weight.x` in `garment.yaml` (docs/formats/garments.md).
 - [x] **Garments straight from a MakeHuman download**, with one command and without Blender.
 - [x] **Family-friendly skins**, before anything is pushed. Plain underwear is painted into the skin itself ([docs/mpfb.md](docs/mpfb.md), "Underwear, painted on"); no garment or layer is added.
-  - [x] both skins of `female_humanoid`, and the body's mesh smoothed under it
-  - [x] the same for the man: both skins of `male_humanoid`, with briefs
+  - [x] both skins of `female_medium_humanoid_m`, and the body's mesh smoothed under it
+  - [x] the same for the man: both skins of `male_medium_humanoid_m`, with briefs
   - [x] remove the undressed skins from the local commits
   - [x] replace the history on GitHub (force-pushed; GitHub keeps the old Git LFS files, which no commit points to)
 - [ ] **Overlays (Path A):** skin-tight clothes, painted onto the skin: a texture, no mesh. Candidates already found in MakeHuman's packs:
@@ -52,12 +57,16 @@ Not planned: `OpenPose` as a rig to import. It has no finger bones, and it is a 
   - skirts and dresses (skirts01, skirts02, dress01 to dress03)
   - medieval: viking dress, celtic skirt and bodice, chitons, medieval dress, ponchos, capes (community 143, 12, 1962, 1379, 64, 2048)
   - trench coat (community 1815)
+  - leather jacket and denim jacket over a T-shirt (community 1203 with 1955, and with 954): two layers in one mesh, so the shirt shows through the jacket when the sliders move. Removed from the library until then
 - [ ] **Hats, helmets and gloves.** They need slots of their own, such as `head` and `hands`. Found: templar, corinthian, leather and horned helmets, chainmail hood and gloves, wizard hat, flat cap, beanie (community 2014, 667, 1457, 1487, 2016, 2018, 1481, 1814, 2088).
-- [x] **Body sliders** ([docs/formats/sliders.md](docs/formats/sliders.md)): weight, upper and lower body tone, breasts, waist, belly, hips and thighs, from MakeHuman's targets, -1 to 1, changeable in the game. Garments hang over the body's hollows and follow every slider.
+- [x] **Body sliders** ([docs/formats/sliders.md](docs/formats/sliders.md)): weight, upper and lower body tone, breasts, belly, hips and thighs, from MakeHuman's targets, -1 to 1, changeable in the game. Garments hang over the body's hollows and follow every slider.
 - [x] **Collision shapes and mass that follow the sliders**: a convex shape per bone, and its mass from the volume inside the skin.
 - [ ] **Ragdolls**, from those shapes and masses, with joint limits.
 - [ ] **Garments that change in the game**, like sliders: put on and taken off at runtime, with their mass.
-- [ ] **Sliders for `male_humanoid`'s garments**, when it has some, and for the older group `man`, or retire it.
+- [x] **Garments for `male_medium_humanoid_m`**, with their sliders.
+  - [x] his chest was soft and every top showed a bust: his chest is now lifted and smooth, without a `breasts` slider (`./run sliders bake`)
+  - [ ] the man's `cargo_pants` show patches of the underwear at the hips and thighs at `weight` 1, and more at `hips` and `thighs` 1. The import's check reports no skin through them, as it looks at vertices only: let it look at the middles of the cloth's large triangles too
+- [ ] **The older group `man`**: its heads, but for `eric` (a shirt collar on the neck), are now in `male_medium_humanoid_m` too; keep it for its scanned body, or retire it.
 - [ ] **High heels.** A heeled shoe needs the foot inside to be posed; today it stays flat.
 
 ## More Notes and TODO from Sinan
@@ -68,7 +77,7 @@ Not planned: `OpenPose` as a rig to import. It has no finger bones, and it is a 
 - [ ] We will have a concept called wardrobes, and this is different than static. The idea is that it will contain garments, and NPC can wear them. They don't always ahve to have a warbrobe shape, they can be
 - Eventually, there will be a prompt-generation function to send to an NPCs, and the NPC will effectively be a prompt + a tool selection defined by the environment. For instance, a tool is "walk" and then the input to that tool is a marker. "stand" is another one, and idle animations are also one. The prompt generation may include things in the environment, and may add tools based on this environment, and will include a message taken from the NPC description. How to incorporate history is an open consideration, probably selectively add to a history if some event is important. It should also include other stuf from the npc.yaml, with some text corrections (sliders should turn into actual height and weight measurements in metric, for instance, or meaningful descriptors - a tall muscled giant, or a giant short by giant standards), in fact, it could simply include all of it, with some definitions, and also what they are seeing in their environment. Much to think on here. However, in a way, the NPC is an agent with a bunch of MCP tools and a prompt. Both of those depend on the environment.
 - At some point I need to design the save game format.
-- I have a consideration around textures. Same textures should not be loaded into memory more than once, identified through a hash. This is an optimization.
+- [x] I have a consideration around textures. Same textures should not be loaded into memory more than once, identified through a hash. This is an optimization. (`engine/adapter/AssetCache.cs`; meshes in one room and animation clips are shared too.)
 - I am planning to run this on a 12GB VRAM, so very limited rooms, small number of NPCs, and somehow the visuals and the LLM agent behaviour all fits without a crash. The LLM _needs to be_ locally hosted.
 - We sort of have to find a way to deal with CTDs. No ownership smeantics in C#, so that's out. Open to suggestions from the LLM.
 - We may want to have some instructions and tools for modder for tattoo generation.

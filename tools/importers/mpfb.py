@@ -3,7 +3,7 @@ body for a group made this way. The clicks in Blender, step by step: docs/mpfb.m
 
   ./run mpfb SOURCE.glb --pack mods/my_people --group elf --name lyra
              [--only head|body|skin] [--overwrite] [--credit "Boxer Briefs by WojackOWL, CC-BY-4.0, https://..."]
-             [--eyes-to-seam M] [--animations-from packs/core/groups/man]
+             [--eyes-to-seam M] [--animations-from packs/core/groups/male_medium_humanoid_m]
 
 SOURCE.glb is Blender's glTF export, best with Apply Modifiers off, of an MPFB human with the rig
 "Mixamo (unity extensions)"; "Default" works too, and is changed to it. What the tool writes:
@@ -62,7 +62,7 @@ NECK_TILT = 10.0                         # degrees a neck leans forward, as the 
 SAME_BODY = 0.001                        # metres: two exports have the same body if their skins are this near
 SAME_UV = 5e-4                           # a texel of a 2048 texture: the neck's cut may move a point by less
 SIZES = (0.75, 1.33)                     # a person joining a group may be scaled by this much
-ANIMATIONS = "packs/core/groups/man"
+ANIMATIONS = "packs/core/groups/male_medium_humanoid_m"
 PACK_YAML = "version: 0.1.0\ndepends: [core@0.1]\n"
 
 
@@ -370,7 +370,7 @@ def main(argv=None):
     ap.add_argument("--credit", action="append", default=[], help="an asset that is not CC0: title, author, licence, address")
     ap.add_argument("--eyes-to-seam", type=float, help="new group: metres from the eye line down to the neck seam (default: just under the chin)")
     ap.add_argument("--sex", choices=("female", "male"), help="new group: whose MakeHuman targets make its body sliders "
-                    "(default: from the group's name, such as female_humanoid)")
+                    "(default: from the group's name, such as female_medium_humanoid_m)")
     ap.add_argument("--animations-from", default=ANIMATIONS, help="new group: the group folder whose clips are converted")
     args = ap.parse_args(argv)
     for what, value in (("--group", args.group), ("--name", args.name)):

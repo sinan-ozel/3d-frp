@@ -1,6 +1,20 @@
 # core pack
 
-The platform's base pack. For now it holds three groups, `female_humanoid`, `male_humanoid` and `man` (docs/folder_structure.md, Groups).
+The platform's base pack. It holds seven groups (docs/folder_structure.md, Groups): a woman and a man in three clothing sizes each, and the older group `man`.
+
+| Group | What it is |
+| --- | --- |
+| `female_medium_humanoid_s`, `_m`, `_l` | a woman of D&D's medium size, in clothing sizes S, M and L |
+| `male_medium_humanoid_s`, `_m`, `_l` | a man of the same height, in the same three sizes |
+| `man` | the first group, kept for its scanned body (`ecorche`); its heads are also in `male_medium_humanoid_m` |
+
+A group is one clothing size (docs/design.md, Groups). The `_m` groups are made by hand, below; `_s` and `_l` are made from them, garments included, by `./run sliders size` (docs/formats/sliders.md): every body and garment moves by its own weight key to MakeHuman's weight -0.75 or 0.75, and the weight slider covers the next stretch, so neighbouring sizes meet. Make them again after any change to the `_m` group:
+
+```bash
+for g in female male; do for s in s l; do
+  ./run sliders size $s --group packs/core/groups/${g}_medium_humanoid_m --force
+done; done
+```
 
 ## How heads and bodies meet
 
@@ -12,21 +26,44 @@ The seam follows the jawline: just under the chin at the front, rising under the
 belongs to its own head, and a skin to its own body; the engine gives the body the
 face's tone and continues its texture across the seam when it loads an NPC. Heads keep their own eyes. Heads and bodies do not cross between groups.
 
-The bodies of `man` keep the clothes their source came with. Those of `female_humanoid` and `male_humanoid` have plain underwear painted on their skin, and wear garments (docs/formats/garments.md).
+The bodies of `man` keep the clothes their source came with. Those of `female_medium_humanoid_m` and `male_medium_humanoid_m` have plain underwear painted on their skin, and wear garments (docs/formats/garments.md).
 
 Rebuilding a contract changes the group's neck: every head and body must be fitted again.
 Adding a head or body step by step: docs/agents/recover_head.md.
 
-## male_humanoid
+## male_medium_humanoid_m
 
 One body, `young_man`, with the skins `young_man` and `darker_complexion` and a head for each, made with MPFB.
 How it was made, command by command: docs/mpfb.md, "A man, in two complexions". See him with
-`./run viewer --interior=testbed/interiors/people`. He has no garments yet.
+`./run viewer --interior=testbed/interiors/people`, and his garments with `./run viewer --interior=testbed/interiors/wardrobe_male`.
 
-## female_humanoid
+| Name | Head | Body | Source |
+| --- | --- | --- | --- |
+| `young_man` | yes | yes | MPFB, all CC0 |
+| `darker_complexion` | yes | | MPFB, all CC0 |
+| `trekker`, `black_tee`, `bearded_black_tee`, `white_tee` | yes | | restore50's unrigged scans (the table of `man`, below) |
+
+The last four are heads of `man`, recovered again onto this group's neck contract. `man`'s `eric` is not among them: this
+group's seam sits lower on the neck, where his scan has a shirt collar.
+
+```bash
+G="--group packs/core/groups/male_medium_humanoid_m"
+./run human_group head downloaded/casual_trekker/scene.gltf --name trekker $G
+./run human_group head downloaded/casual_portrait_of_a_man_in_a_black_t-shirt/scene.gltf --name black_tee $G
+./run human_group head downloaded/casual_portrait_in_black_t-shirt/scene.gltf --name bearded_black_tee $G
+./run human_group head downloaded/casual_portrait_in_a_white_t-shirt/scene.gltf --name white_tee $G
+```
+
+His chest at rest is MakeHuman's lifted a little and smoothed into the ribs (`CHEST` in `tools/importers/sliders.py`); the
+men's groups have no `breasts` slider. After importing his body again, and before his garments: `./run sliders bake $G`.
+Then import the garments, and make `_s` and `_l` again.
+
+His garments are nineteen of the woman's, hung on his own base mesh: `boho_tunic`, `hooded_jacket`, `knitted_sweater`, `loose_t_shirt`, `shirt`, `sweater`, `t_shirt`, `viking_tunic`, `cargo_pants`, `jeans`, `leather_pants`, `trousers`, `wool_pants`, `loose_shorts`, `shorts`, `cloth_shoes`, `medieval_boots`, `sneakers` and `viking_boots`. Sources, authors and licences are those of the woman's library, below. To import them, run the woman's `g` lines for these names with `--group male_medium_humanoid_m` in place of hers.
+
+## female_medium_humanoid_m
 
 Made with MPFB from MakeHuman's base mesh (docs/mpfb.md), with its own neck contract, skeleton, face
-shapes and animations. See it with `./run viewer --interior=testbed/interiors/female_humanoid`.
+shapes and animations. See it with `./run viewer --interior=testbed/interiors/female_medium_humanoid_m`.
 
 | Name | Head | Body | Source |
 | --- | --- | --- | --- |
@@ -92,8 +129,6 @@ From MakeHuman's community collection (the number is for `./run makehuman get`).
 | `goth_jacket` | torso, both arms | `black_goth_jacket` | o4saken | CC0-1.0 | 247 |
 | `boho_pants` | legs, thighs, waist | `black_boho_pants` | Elvaerwyn | CC-BY-4.0 | 1809 |
 | `pirate_boots` | feet, legs | `brown_pirate_boots` | grinsegold | CC0-1.0 | 211 |
-| `denim_jacket` | torso, both arms and forearms | `blue_denim_jacket` | MargaretToigo, punkduck | CC-BY-3.0 | 1203, 954 |
-| `leather_jacket` | torso, both arms and forearms | `black_leather_jacket` | MargaretToigo, Elvaerwyn | CC-BY-4.0 | 1203, 1955 |
 | `hooded_cardigan` | torso, both arms and forearms | `purple_hooded_cardigan` | RadicalToast | CC0-1.0 | 674 |
 | `tactical_vest` | torso, both arms | `green_tactical_vest` | MargaretToigo, Mindfront | CC-BY-4.0 | 1203, 847 |
 | `motorcycle_jacket` | torso, both arms and forearms | `black_motorcycle_jacket` | punkduck | CC-BY-3.0 | 835 |
@@ -132,8 +167,8 @@ Download the other models' glTF from Sketchfab into `downloaded/<folder>/` (the 
 the MakeHuman packs named in the table above into `downloaded/makehuman/<pack>/`, then:
 
 ```bash
-./run mpfb created/female_base.glb --pack packs/core --group female_humanoid --name young_human --overwrite
-./run mpfb created/female_darker_complexion.glb --pack packs/core --group female_humanoid --name darker_complexion --only skin
+./run mpfb created/female_base.glb --pack packs/core --group female_medium_humanoid_m --name young_human --overwrite
+./run mpfb created/female_darker_complexion.glb --pack packs/core --group female_medium_humanoid_m --name darker_complexion --only skin
 ./run human_group head downloaded/carla_rigged_001_-_rigged_3d_business_women/scene.gltf --bonemap renderpeople --name carla
 ./run human_group head downloaded/claudia_rigged_002_-_3d_rigged_business_women/scene.gltf --bonemap renderpeople --name claudia
 ```
@@ -143,7 +178,7 @@ The garments:
 ```bash
 M=downloaded/makehuman
 g() { p=$1 n=$2 s=$3 k=$4 l=$5 a=$6 c=$7; shift 7
-  ./run garment "$@" --pack packs/core --group female_humanoid --name $n --slots $s --look $k --label "$l" --author "$a" --licence $c \
+  ./run garment "$@" --pack packs/core --group female_medium_humanoid_m --name $n --slots $s --look $k --label "$l" --author "$a" --licence $c \
     --url https://static.makehumancommunity.org/assets/assetpacks/$p.html --overwrite; }
 g shirts01 bodice torso bodice "Bodice" "MargaretToigo" CC0-1.0 $M/shirts01/clothes/toigo_bodice-style_top/*.mhclo
 g shirts02 boho_tunic torso,left_arm,right_arm,left_forearm,right_forearm black_boho_tunic "Black Boho Tunic" "Elvaerwyn" CC-BY-4.0 $M/shirts02/clothes/elvs_male_boho_top1/*.mhclo
@@ -185,11 +220,11 @@ g suits02 viking_tunic torso,left_arm,right_arm,left_forearm,right_forearm vikin
 The garments with numbers, and the painted underwear:
 
 ```bash
-./run makehuman get 1464 1463 1461 248 251 144 145 2015 2017 409 1849 247 1809 211 1203 954 1955 674 847 835 2091 861 629 661 1104 1799 2909 3122 3646 3647 630 1655 3244 1959 2092 2698 1739 1742 11 130 1566 3633 1741 621 570 748 3006
+./run makehuman get 1464 1463 1461 248 251 144 145 2015 2017 409 1849 247 1809 211 1203 674 847 835 2091 861 629 661 1104 1799 2909 3122 3646 3647 630 1655 3244 1959 2092 2698 1739 1742 11 130 1566 3633 1741 621 570 748 3006
 T=torso,left_arm,right_arm,left_forearm,right_forearm S=torso,left_arm,right_arm L=waist,thighs,legs
 c() { n=$1 s=$2 k=$3 l=$4; shift 4; f=(); o=()
   for i; do case $i in --texture=*) o=(--texture $M/community/${last}_*/${i#*=});; *) f+=($M/community/${i}_*/*.mhclo); last=$i;; esac; done
-  ./run garment "${f[@]}" --pack packs/core --group female_humanoid --name $n --slots $s --look $k --label "$l" "${o[@]}" --overwrite; }
+  ./run garment "${f[@]}" --pack packs/core --group female_medium_humanoid_m --name $n --slots $s --look $k --label "$l" "${o[@]}" --overwrite; }
 c leather_armor torso brown_leather_armor "Leather Armour" 1464
 c plain_leather_pants $L leather "Plain Leather Pants" 1463
 c studded_boots feet brown_studded_boots "Studded Boots" 1461
@@ -199,8 +234,6 @@ c leather_vest torso black_leather_vest "Leather Vest" 1849 --texture=Vest_Base_
 c goth_jacket $S black_goth_jacket "Goth Jacket" 247
 c boho_pants $L black_boho_pants "Boho Pants" 1809
 c pirate_boots feet,legs brown_pirate_boots "Pirate Boots" 211
-c denim_jacket $T blue_denim_jacket "Denim Jacket with T-Shirt" 1203 954
-c leather_jacket $T black_leather_jacket "Leather Jacket with T-Shirt" 1203 1955
 c hooded_cardigan $T purple_hooded_cardigan "Hooded Cardigan" 674
 c tactical_vest $S green_tactical_vest "Tactical Vest with T-Shirt" 1203 847
 c motorcycle_jacket $T black_motorcycle_jacket "Motorcycle Jacket" 835
@@ -229,7 +262,7 @@ c loafers feet beige_loafers "Loafers" 1741
 c monk_strap_shoes feet black_monk_strap_shoes "Monk Strap Shoes" 621
 c running_shoes feet black_running_shoes "Running Shoes" 570
 c tennis_shoes feet white_tennis_shoes "Tennis Shoes" 748
-K=packs/core/groups/female_humanoid
+K=packs/core/groups/female_medium_humanoid_m
 ./run paint_skin $K/skins/darker_complexion.png $M/community/3006_sports_bra/*.mhclo $M/pants01/clothes/cortu_jeans_shorts/*.mhclo --body $K/bodies/young_human
 ./run paint_skin $K/skins/young_human.png $M/community/3006_sports_bra/*.mhclo $M/pants01/clothes/cortu_jeans_shorts/*.mhclo --body $K/bodies/young_human --smooth-chest
 ```
@@ -265,7 +298,7 @@ G="--group packs/core/groups/man"
 
 Each group has one skeleton, one set of skin weights and one set of animations, shared by every
 NPC in it (docs/formats/group_skeleton.md). `skeleton/mesh.glb` is the contract source's skeleton
-and weighted body: `young_human`'s for `female_humanoid`, Eric's for `man`. `contract` writes it, and `body` and
+and weighted body: `young_human`'s for `female_medium_humanoid_m`, Eric's for `man`. `contract` writes it, and `body` and
 `head` fit every piece onto it, so rebuild the contract first.
 
 `animations/` holds 84 clips per group, converted from Quaternius's Universal Animation Library 1
@@ -302,7 +335,7 @@ G="--group packs/core/groups/man"
 
 `young_human` is CC0; all other character assets are CC-BY 4.0. The face shapes of `man` are MIT (the ICT Face Model Light,
 Copyright (c) 2020 USC Institute for Creative Technologies; the licence is in its
-`expressions/ICT-FaceKit.LICENSE.txt`), those of `female_humanoid` CC0; the animations are CC0 (Universal Animation Library 1 and 2 by Quaternius, credited with thanks though not required). Each folder's `provenance.yaml` records the source and the
+`expressions/ICT-FaceKit.LICENSE.txt`), those of `female_medium_humanoid_m` CC0; the animations are CC0 (Universal Animation Library 1 and 2 by Quaternius, credited with thanks though not required). Each folder's `provenance.yaml` records the source and the
 changes made.
 
 - This work is based on "Carla Rigged 001 - Rigged 3D Business Women" (https://sketchfab.com/3d-models/carla-rigged-001-rigged-3d-business-women-acf520f450d14dd799f98a6fede3edf5) by Renderpeople (https://sketchfab.com/renderpeople) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

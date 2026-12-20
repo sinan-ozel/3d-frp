@@ -15,7 +15,7 @@ from PIL import Image, ImageDraw
 
 KEEP = (0.36, 0.0, 0.64, 1.0)     # the part of each shot kept: left, top, right, bottom, as shares
 TILE = 360                        # pixels high per shot on the sheet
-ORDER = ["rest", "weight+1", "weight-1", "tone+1", "tone-1", "breasts+1", "breasts-1", "belly+1", "waist-1",
+ORDER = ["rest", "height+1", "height-1", "weight+1", "weight-1", "tone+1", "tone-1", "breasts+1", "breasts-1", "belly+1", "belly-1",
          "hips_thighs+1", "all+1", "all-1"]
 
 

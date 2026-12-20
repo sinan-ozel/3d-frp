@@ -37,6 +37,12 @@ public partial class NpcPhysics : Node3D
     private readonly List<Piece> _pieces = [];
     private readonly Dictionary<string, float> _keys = new();  // shape key -> 0..1
     private readonly Dictionary<string, AnimatableBody3D> _bodies = new();
+    private readonly Dictionary<string, (Vector3 Offset, Vector3 Scale)> _bone = new();
+
+    /// <summary>How <see cref="NpcBones"/> changed a bone, in the bone's frame: its shapes, which a
+    /// slider's key has moved already, move back by the offset, so they stay on the skin, and scale
+    /// with it, and so does the mass. Call <see cref="Update"/> after the last bone.</summary>
+    public void SetBone(string bone, Vector3 offset, Vector3 scale) => _bone[bone] = (offset, scale);
 
     /// <summary>The NPC's mass in kilograms, at its current slider values.</summary>
     public float Mass { get; private set; }
@@ -134,7 +140,8 @@ public partial class NpcPhysics : Node3D
         return _pieces.Any(p => p.Keys.ContainsKey(name) || p.Keys.ContainsKey(name + "_minus"));
     }
 
-    private void Update()
+    /// <summary>Puts the shapes and masses at the current sliders and bones.</summary>
+    public void Update()
     {
         BoneMass.Clear();
         foreach (var p in _pieces)
@@ -148,6 +155,12 @@ public partial class NpcPhysics : Node3D
                 for (int i = 0; i < points.Length; i++)
                     points[i] += effect.Moves[i] * w;
                 mass += effect.Volume * effect.Density * w;
+            }
+            if (_bone.TryGetValue(p.Bone, out var b))
+            {
+                for (int i = 0; i < points.Length; i++)
+                    points[i] = (points[i] - b.Offset) * b.Scale;
+                mass *= b.Scale.X * b.Scale.Y * b.Scale.Z;
             }
             p.Shape.Points = points;
             BoneMass[p.Bone] = BoneMass.GetValueOrDefault(p.Bone) + mass;

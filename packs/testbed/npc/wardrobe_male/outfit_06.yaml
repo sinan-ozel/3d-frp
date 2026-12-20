@@ -1,0 +1,10 @@
+group: male_medium_humanoid_m
+body: young_man
+skin: young_man
+head: white_tee
+face: white_tee
+animation: idle_loop
+initial_outfit:
+  - sweater/fisherman_sweater
+  - loose_shorts/blue_loose_shorts
+  - viking_boots/viking_boots

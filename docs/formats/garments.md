@@ -118,7 +118,7 @@ No Blender is needed. MakeHuman's community collection has about 1,360 pieces of
 ./run makehuman find leather
 ./run makehuman get 1464
 ./run garment downloaded/makehuman/community/1464_leather_armor/*.mhclo \
-    --pack packs/core --group female_humanoid --name leather_armor --slots torso \
+    --pack packs/core --group female_medium_humanoid_m --name leather_armor --slots torso \
     --look brown_leather_armor --label "Leather Armour"
 ```
 
@@ -126,7 +126,7 @@ The author, the licence and the source come with the download. About 300 of thes
 
 ```bash
 ./run garment downloaded/makehuman/pants01/clothes/toigo_wool_pants/toigo_wool_pants.mhclo \
-    --pack packs/core --group female_humanoid --name wool_pants --slots legs,thighs,waist \
+    --pack packs/core --group female_medium_humanoid_m --name wool_pants --slots legs,thighs,waist \
     --look grey_wool_pants --label "Grey Wool Pants" --author MargaretToigo --licence CC0-1.0 \
     --url https://static.makehumancommunity.org/assets/assetpacks/pants01.html
 ```
@@ -151,7 +151,7 @@ For clothes you made or changed yourself.
 3. Run:
 
 ```bash
-./run garment created/person_in_jeans.glb --pack packs/core --group female_humanoid --name jeans \
+./run garment created/person_in_jeans.glb --pack packs/core --group female_medium_humanoid_m --name jeans \
     --slots legs,thighs,waist --look blue_jeans --label "Blue Jeans" --author "Who made it" --licence CC0-1.0
 ```
 

@@ -1,0 +1,8 @@
+title: cortu_cargo_pants
+source: https://static.makehumancommunity.org/assets/assetpacks/pants01.html
+file: cortu_cargo_pants.mhclo
+author: Cortu
+licence: CC0-1.0
+fetched: '2026-12-20'
+changes: a MakeHuman garment, hung on the body's base mesh by tools/importers/mhclo.py; put on the group's skeleton, with
+  the sliders of bodies/young_man; textures at most 2048 pixels wide, and no sharper than needed

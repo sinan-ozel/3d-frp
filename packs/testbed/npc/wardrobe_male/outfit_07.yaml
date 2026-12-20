@@ -1,0 +1,10 @@
+group: male_medium_humanoid_m
+body: young_man
+skin: darker_complexion
+head: darker_complexion
+face: darker_complexion
+animation: idle_loop
+initial_outfit:
+  - boho_tunic/black_boho_tunic
+  - leather_pants/brown_leather_pants
+  - medieval_boots/brown_medieval_boots

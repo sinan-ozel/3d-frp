@@ -426,6 +426,16 @@ Colour only: normals and roughness are not blended yet. A head or body without `
 
 Acceptance is a number. The colour difference (CIEDE2000) between samples on opposite sides of the seam, under neutral light, must stay below a threshold. The proposed starting value is 2.0 and will be tuned in the testbed. The harness measures every skin against every face in the testbed, and new textures against reference ones, so the algorithm can be replaced freely.
 
+**Shared assets**
+
+NPCs and objects in a room share what is the same (`engine/adapter/AssetCache.cs`):
+
+- **Textures** are found by a hash of the file's content, so the same picture in two groups, such as a garment's in each clothing size, is in memory once. A skin blended with a face is shared by the NPCs that have both.
+- **Meshes** are shared by the NPCs and objects of one room, while it loads. Each body still has its own, without the skin its garments cover.
+- **Animation clips** are one set for all NPCs whose groups have the same clip files and bones.
+
+Nothing is kept for later: what no NPC or object uses any more leaves the memory. A file that changes has a new hash, so edits are picked up.
+
 **Hair**
 
 Hair uses alpha-tested or alpha-blended cards, lit by the same real-time lights as the NPC. A gradient mask at the hairline matches root colour to the scalp.

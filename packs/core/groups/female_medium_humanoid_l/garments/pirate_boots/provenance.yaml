@@ -1,0 +1,9 @@
+title: leatherboots_2cm
+source: http://files.makehumancommunity.org/sites/default/files/clothes/1168/655265636/leatherboots_2cm.mhmat
+file: leatherboots_2cm.mhclo
+author: grinsegold
+licence: CC0-1.0
+fetched: '2026-12-15'
+changes: a MakeHuman garment, hung on the body's base mesh by tools/importers/mhclo.py; put on the group's skeleton,
+  with the sliders of bodies/young_human; textures at most 2048 pixels wide, and no sharper than needed; then, for
+  the clothing size l, moved by 1.5 of its weight key (MakeHuman's weight +0.75; ./run sliders size l from female_medium_humanoid_m)

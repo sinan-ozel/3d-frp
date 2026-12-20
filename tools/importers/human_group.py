@@ -1,4 +1,4 @@
-"""Build a character group (female_humanoid, man) around its neck contract (docs/formats/neck_contract.md).
+"""Build a character group (female_medium_humanoid_m, man) around its neck contract (docs/formats/neck_contract.md).
 
   ./run human_group contract SOURCE --bonemap B --group G  measure the contract from SOURCE's neck
   ./run human_group head SOURCE --bonemap B --name NAME  recover SOURCE's head, fitted to the contract
@@ -6,11 +6,11 @@
   ./run human_group check NAME                           check heads/NAME and bodies/NAME against it
 
 head, body and check take --out FOLDER to write to (or check) a group folder other than GROUP, such as
-packs/local/groups/female_humanoid: a local pack that extends the group and is never committed. A source
+packs/local/groups/female_medium_humanoid_m: a local pack that extends the group and is never committed. A source
 whose licence or rig cannot be redistributed (Character Creator, a licence other than CC0, CC-BY or
 CC-BY-SA, no license.txt) is converted only into a local pack. Character Creator: ./run charactercreator.
 
-GROUP defaults to packs/core/groups/female_humanoid (the other group: packs/core/groups/man). Agents: docs/agents/recover_head.md.
+GROUP defaults to packs/core/groups/female_medium_humanoid_m (the other groups: packs/core/groups/male_medium_humanoid_m, and the older packs/core/groups/man). Agents: docs/agents/recover_head.md.
 
 The contract is a short tube around the neck, in the Neck bone's frame: RINGS rings of ANGLES
 points each, SPACING apart, the middle ring being the seam. A head is the source above the seam;
@@ -41,7 +41,7 @@ from character import Character, Part, components, load_character, load_morphs, 
 from gltfio import Gltf, GlbWriter
 
 Image.MAX_IMAGE_PIXELS = None
-GROUP = Path("packs/core/groups/female_humanoid")
+GROUP = Path("packs/core/groups/female_medium_humanoid_m")
 ANGLES = 32                  # points per ring
 RINGS = 5                    # rings in the contract; the middle one is the seam
 SPACING = 0.005              # metres between rings
@@ -1413,7 +1413,7 @@ def main(argv=None):
         p.add_argument("--pitch", type=float, default=0.0, help="unrigged only: degrees the head is bowed (+) or raised (-) in the source, against looking straight ahead")
         p.add_argument("--name", required=True)
         p.add_argument("--size", type=int, default=4096 if name == "head" else TEX, help="largest texture side, pixels")
-        p.add_argument("--out", help="group folder to write to, if not GROUP: a pack that extends it, such as packs/local/groups/female_humanoid")
+        p.add_argument("--out", help="group folder to write to, if not GROUP: a pack that extends it, such as packs/local/groups/female_medium_humanoid_m")
         pieces.append(p)
     p_chk = sub.add_parser("check", help="check heads/NAME and bodies/NAME against the contract")
     p_chk.add_argument("name")

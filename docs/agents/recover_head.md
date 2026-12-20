@@ -1,6 +1,6 @@
 # Agent instructions: recover a head (or body) and fit it to the neck contract
 
-You are adding a character's head, or body, from a downloaded model to a group: `packs/core/groups/female_humanoid` or `packs/core/groups/man`. Add `--group packs/core/groups/man` to every `human_group` command for the second; it is left out below. The result must join every other head or body in the group seamlessly at the neck. You do this with one tool, `human_group`, and you judge the result by its numbers and by screenshots.
+You are adding a character's head, or body, from a downloaded model to a group: `packs/core/groups/female_medium_humanoid_m` or `packs/core/groups/male_medium_humanoid_m`. Add `--group packs/core/groups/male_medium_humanoid_m` to every `human_group` command for the second; it is left out below. The result must join every other head or body in the group seamlessly at the neck. You do this with one tool, `human_group`, and you judge the result by its numbers and by screenshots.
 
 Read first: `docs/formats/neck_contract.md` (what the contract is), `docs/folder_structure.md` (Groups).
 
@@ -53,7 +53,7 @@ Add `--facing <degrees>` if the person does not face +Z (90 for +X), and `--scal
 The tool:
 
 1. Loads the source and renames its bones to the standard names.
-2. Sets every bone's rest rotation to the canonical form. Moves the Neck bone along the neck so the seam (the contract's distance below the eyes: 13.8 cm for `female_humanoid`, 13 cm for `man`) sits where the contract has it. The log says how far it moved. For an unrigged source it finds the neck from the shape instead (`docs/formats/neck_contract.md`), scales the source, leans the neck forward as the contract source's was (plus `--pitch`), and builds the bones; the log gives the scale and the height of the whole person that implies.
+2. Sets every bone's rest rotation to the canonical form. Moves the Neck bone along the neck so the seam (the contract's distance below the eyes: 13.8 cm for `female_medium_humanoid_m`, 13 cm for `man`) sits where the contract has it. The log says how far it moved. For an unrigged source it finds the neck from the shape instead (`docs/formats/neck_contract.md`), scales the source, leans the neck forward as the contract source's was (plus `--pitch`), and builds the bones; the log gives the scale and the height of the whole person that implies.
 3. Builds the band: the neck next to the seam, 2.5 cm into a head, 4 cm into a body, rebuilt as a clean grid from rays out of the neck's axis. The rays meet skin before hair or a collar. The band starts on the contract's seam and rings, and ends on the source's own surface; in between, the difference between the source's neck and the contract's is taken up gradually. The log line `the source's neck stands … off the contract's rings` says how big that difference is.
 4. Cuts the source where the band ends and keeps everything beyond it: for a head, the head, hair, eyeballs, teeth. Small loose scraps the cut leaves are dropped. The cut edge is zipped to the band's far row.
 5. Gives the band a texture strip of its own, sampled from the source along the same rays. Seam vertices get the contract's normals and 100% Neck weight.
@@ -95,7 +95,7 @@ Add an NPC that puts the new head on an existing body, and one with an existing 
 
 ```yaml
 # packs/testbed/npc/<name>_head_young_human_body.yaml
-group: female_humanoid
+group: female_medium_humanoid_m
 body: young_human
 skin: young_human
 head: <name>
@@ -123,7 +123,7 @@ The viewer prints `neck ring colour, face …, skin …` per NPC. A head on its 
 ### 6. Record it
 
 - `packs/core/README.md`: a row in the sources table, the rebuild command, and the credit line from `license.txt`.
-- `docs/asset_sources.md`: mark the model as in `core/groups/female_humanoid` or `core/groups/man`.
+- `docs/asset_sources.md`: mark the model as in `core/groups/female_medium_humanoid_m` or `core/groups/male_medium_humanoid_m`.
 
 ## When it fails
 

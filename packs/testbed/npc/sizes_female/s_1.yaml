@@ -1,0 +1,10 @@
+group: female_medium_humanoid_s
+body: young_human
+skin: young_human
+head: young_human
+face: young_human
+animation: idle_loop
+initial_outfit:
+  - knitted_sweater/grey_knitted_sweater
+  - jeans/grey_jeans
+  - sneakers/red_sneakers

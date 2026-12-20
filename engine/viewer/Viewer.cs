@@ -55,15 +55,16 @@ public partial class Viewer : Node3D
     private static readonly (string Name, (string Slider, float Value)[] Values)[] SweepSettings =
     [
         ("rest", []),
+        ("height+1", [("height", 1)]), ("height-1", [("height", -1)]),
         ("weight+1", [("weight", 1)]), ("weight-1", [("weight", -1)]),
         ("tone+1", [("upper_body_tone", 1), ("lower_body_tone", 1)]), ("tone-1", [("upper_body_tone", -1), ("lower_body_tone", -1)]),
         ("breasts+1", [("breasts", 1)]), ("breasts-1", [("breasts", -1)]),
-        ("belly+1", [("belly", 1)]), ("waist-1", [("waist", -1)]),
+        ("belly+1", [("belly", 1)]), ("belly-1", [("belly", -1)]),
         ("hips_thighs+1", [("hips", 1), ("thighs", 1)]),
-        ("all+1", [("weight", 1), ("upper_body_tone", 1), ("lower_body_tone", 1), ("breasts", 1), ("waist", 1), ("belly", 1), ("hips", 1), ("thighs", 1)]),
-        ("all-1", [("weight", -1), ("upper_body_tone", -1), ("lower_body_tone", -1), ("breasts", -1), ("waist", -1), ("belly", -1), ("hips", -1), ("thighs", -1)]),
+        ("all+1", [("height", 1), ("weight", 1), ("upper_body_tone", 1), ("lower_body_tone", 1), ("breasts", 1), ("belly", 1), ("hips", 1), ("thighs", 1)]),
+        ("all-1", [("height", -1), ("weight", -1), ("upper_body_tone", -1), ("lower_body_tone", -1), ("breasts", -1), ("belly", -1), ("hips", -1), ("thighs", -1)]),
     ];
-    private static readonly string[] SweepSliders = ["weight", "upper_body_tone", "lower_body_tone", "breasts", "waist", "belly", "hips", "thighs"];
+    private static readonly string[] SweepSliders = ["height", "weight", "upper_body_tone", "lower_body_tone", "breasts", "belly", "hips", "thighs"];
     private readonly Queue<(int Npc, string Setting, bool Back)> _sweep = new();
     private (int Npc, string Setting, bool Back)? _shot;
 
@@ -220,9 +221,10 @@ public partial class Viewer : Node3D
                 var only = _args.GetValueOrDefault("only")?.Split(',');
                 for (int i = 0; i < all.Count; i++)
                     if (only is null || only.Contains(all[i].GetParent().Name.ToString()))
-                    foreach (var (name, _) in SweepSettings)
-                        foreach (var back in new[] { false, true })
-                            _sweep.Enqueue((i, name, back));
+                    foreach (var (name, values) in SweepSettings)
+                        if (values.Length == 0 || values.Count(v => Npc.SetSlider((Node3D)all[i].GetParent(), v.Slider, 0f)) > 0)   // a man has no breasts slider
+                            foreach (var back in new[] { false, true })
+                                _sweep.Enqueue((i, name, back));
                 _sweep.Enqueue((-1, "", false));
             }
             if (_shot is { } done && --_framesLeft <= 0)
@@ -231,6 +233,13 @@ public partial class Viewer : Node3D
                 var path = Path.GetFullPath(Path.Combine(_repoRoot, sweepFolder, npc.Name, $"{done.Setting}_{(done.Back ? "back" : "front")}.png"));
                 Directory.CreateDirectory(Path.GetDirectoryName(path)!);
                 GetViewport().GetTexture().GetImage().SavePng(path);
+                if (!done.Back)
+                {
+                    var s = Npcs()[done.Npc];
+                    var top = (s.GlobalTransform * s.GetBoneGlobalPose(s.FindBone("Head")).Origin).Y;
+                    var mass = npc.GetNodeOrNull<NpcPhysics>("Physics")?.Mass ?? 0f;
+                    GD.Print($"Sweep {npc.Name} {done.Setting}: Head bone at {top:F3} m, mass {mass:F1} kg");
+                }
                 _shot = null;
             }
             if (_shot is null)

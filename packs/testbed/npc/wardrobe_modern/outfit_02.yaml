@@ -1,10 +1,10 @@
-group: female_humanoid
+group: female_medium_humanoid_m
 body: young_human
 skin: young_human
 head: young_human
 face: young_human
 animation: idle_loop
 initial_outfit:
-  - leather_jacket/black_leather_jacket
+  - hooded_jacket/navy_hooded_jacket
   - casual_pants/flowered_casual_pants
   - running_shoes/black_running_shoes

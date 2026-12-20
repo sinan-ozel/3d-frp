@@ -1,0 +1,10 @@
+group: male_medium_humanoid_m
+body: young_man
+skin: young_man
+head: black_tee
+face: black_tee
+animation: idle_loop
+initial_outfit:
+  - loose_t_shirt/camouflage_t_shirt
+  - shorts/denim_shorts
+  - sneakers/red_sneakers

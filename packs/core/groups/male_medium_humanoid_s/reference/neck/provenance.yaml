@@ -1,0 +1,8 @@
+source: https://static.makehumancommunity.org/mpfb.html
+file: male_base.glb
+title: Character made with MPFB from MakeHuman's base mesh and assets
+author: MakeHuman Community
+licence: CC0-1.0
+licence_url: https://creativecommons.org/publicdomain/zero/1.0/
+fetched: '2026-12-15'
+changes: measured from the source's neck surface in its Neck bone frame

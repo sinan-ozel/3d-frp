@@ -1,0 +1,53 @@
+young_human.png:
+  source: https://static.makehumancommunity.org/mpfb.html
+  file: female_base.glb
+  title: Character made with MPFB from MakeHuman's base mesh and assets
+  author: MakeHuman Community
+  licence: CC0-1.0
+  licence_url: https://creativecommons.org/publicdomain/zero/1.0/
+  fetched: '2026-12-14'
+  changes: cropped from the source texture to the head's UVs, with a strip for the neck band sampled from it
+carla.png:
+  source: https://sketchfab.com/3d-models/carla-rigged-001-rigged-3d-business-women-acf520f450d14dd799f98a6fede3edf5
+  title: Carla Rigged 001 - Rigged 3D Business Women
+  author: Renderpeople
+  author_url: https://sketchfab.com/renderpeople
+  licence: CC-BY-4.0
+  licence_url: http://creativecommons.org/licenses/by/4.0/
+  attribution: This work is based on "Carla Rigged 001 - Rigged 3D Business Women" (https://sketchfab.com/3d-models/carla-rigged-001-rigged-3d-business-women-acf520f450d14dd799f98a6fede3edf5)
+    by Renderpeople (https://sketchfab.com/renderpeople) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  fetched: '2026-12-14'
+  changes: cropped from the source texture to the head's UVs, with a strip for the neck band sampled from it
+carla.normal.png:
+  source: https://sketchfab.com/3d-models/carla-rigged-001-rigged-3d-business-women-acf520f450d14dd799f98a6fede3edf5
+  title: Carla Rigged 001 - Rigged 3D Business Women
+  author: Renderpeople
+  author_url: https://sketchfab.com/renderpeople
+  licence: CC-BY-4.0
+  licence_url: http://creativecommons.org/licenses/by/4.0/
+  attribution: This work is based on "Carla Rigged 001 - Rigged 3D Business Women" (https://sketchfab.com/3d-models/carla-rigged-001-rigged-3d-business-women-acf520f450d14dd799f98a6fede3edf5)
+    by Renderpeople (https://sketchfab.com/renderpeople) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  fetched: '2026-12-14'
+  changes: cropped from the source texture to the head's UVs, with a strip for the neck band sampled from it
+claudia.png:
+  source: https://sketchfab.com/3d-models/claudia-rigged-002-3d-rigged-business-women-c659bd0accab47c6bbe390cf822a2b92
+  title: Claudia Rigged 002 - 3D Rigged Business Women
+  author: Renderpeople
+  author_url: https://sketchfab.com/renderpeople
+  licence: CC-BY-4.0
+  licence_url: http://creativecommons.org/licenses/by/4.0/
+  attribution: This work is based on "Claudia Rigged 002 - 3D Rigged Business Women" (https://sketchfab.com/3d-models/claudia-rigged-002-3d-rigged-business-women-c659bd0accab47c6bbe390cf822a2b92)
+    by Renderpeople (https://sketchfab.com/renderpeople) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  fetched: '2026-12-14'
+  changes: cropped from the source texture to the head's UVs, with a strip for the neck band sampled from it
+claudia.normal.png:
+  source: https://sketchfab.com/3d-models/claudia-rigged-002-3d-rigged-business-women-c659bd0accab47c6bbe390cf822a2b92
+  title: Claudia Rigged 002 - 3D Rigged Business Women
+  author: Renderpeople
+  author_url: https://sketchfab.com/renderpeople
+  licence: CC-BY-4.0
+  licence_url: http://creativecommons.org/licenses/by/4.0/
+  attribution: This work is based on "Claudia Rigged 002 - 3D Rigged Business Women" (https://sketchfab.com/3d-models/claudia-rigged-002-3d-rigged-business-women-c659bd0accab47c6bbe390cf822a2b92)
+    by Renderpeople (https://sketchfab.com/renderpeople) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  fetched: '2026-12-14'
+  changes: cropped from the source texture to the head's UVs, with a strip for the neck band sampled from it

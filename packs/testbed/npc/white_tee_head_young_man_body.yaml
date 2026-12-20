@@ -1,0 +1,6 @@
+# Seam test (male_medium_humanoid_m): the white_tee head on the young_man body.
+group: male_medium_humanoid_m
+body: young_man
+skin: young_man
+head: white_tee
+face: white_tee

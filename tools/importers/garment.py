@@ -1,6 +1,6 @@
 """Turn something an MPFB character wears into a garment of its group (docs/formats/garments.md).
 
-  ./run garment SOURCE --pack packs/core --group female_humanoid --name jeans
+  ./run garment SOURCE --pack packs/core --group female_medium_humanoid_m --name jeans
                 --slots legs,thighs,waist --look blue_jeans --label "Blue Jeans"
                 --author "Who made it" --licence CC0-1.0 [--body young_human] [--url https://...]
                 [--part jeans_mesh] [--shorten 0.1] [--overwrite]

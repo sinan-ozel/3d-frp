@@ -1,4 +1,4 @@
-# Fantasy, medieval and old clothes of female_humanoid. ./run viewer --interior=testbed/interiors/wardrobe_fantasy
+# Fantasy, medieval and old clothes of female_medium_humanoid_m. ./run viewer --interior=testbed/interiors/wardrobe_fantasy
 lamp1: {object: core/static/lamps/ceiling_lamp, at: [-1.6, 3.0, 2.0]}
 lamp2: {object: core/static/lamps/ceiling_lamp, at: [0.0, 3.0, 2.0]}
 lamp3: {object: core/static/lamps/ceiling_lamp, at: [1.6, 3.0, 2.0]}
