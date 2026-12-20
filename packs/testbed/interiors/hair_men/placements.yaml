@@ -1,0 +1,21 @@
+# Hair from MakeHuman's community on the MPFB head, hair_men. Long hair swings (docs/formats/hair.md).
+# ./run viewer --interior=testbed/interiors/hair_men
+lamp_m16_2: {object: core/static/lamps/ceiling_lamp, at: [-1.6, 3.0, 2.0]}
+lamp_m16_0: {object: core/static/lamps/ceiling_lamp, at: [-1.6, 3.0, 0.0]}
+lamp_0_2: {object: core/static/lamps/ceiling_lamp, at: [0.0, 3.0, 2.0]}
+lamp_0_0: {object: core/static/lamps/ceiling_lamp, at: [0.0, 3.0, 0.0]}
+lamp_16_2: {object: core/static/lamps/ceiling_lamp, at: [1.6, 3.0, 2.0]}
+lamp_16_0: {object: core/static/lamps/ceiling_lamp, at: [1.6, 3.0, 0.0]}
+
+short: {npc: testbed/npc/hair_men/short, at: [-2.0, 0.0, 1.2]}
+spiky: {npc: testbed/npc/hair_men/spiky, at: [-1.2, 0.0, 1.2]}
+half_bald: {npc: testbed/npc/hair_men/half_bald, at: [-0.4, 0.0, 1.2]}
+low_fade: {npc: testbed/npc/hair_men/low_fade, at: [0.4, 0.0, 1.2]}
+dreads: {npc: testbed/npc/hair_men/dreads, at: [1.2, 0.0, 1.2]}
+short_b: {npc: testbed/npc/hair_men/short_b, at: [2.0, 0.0, 1.2]}
+messy: {npc: testbed/npc/hair_men/messy, at: [-2.0, 0.0, 0.0]}
+side_part: {npc: testbed/npc/hair_men/side_part, at: [-1.2, 0.0, 0.0]}
+swept: {npc: testbed/npc/hair_men/swept, at: [-0.4, 0.0, 0.0]}
+tousled: {npc: testbed/npc/hair_men/tousled, at: [0.4, 0.0, 0.0]}
+cornrows: {npc: testbed/npc/hair_men/cornrows, at: [1.2, 0.0, 0.0]}
+afro: {npc: testbed/npc/hair_men/afro, at: [2.0, 0.0, 0.0]}

@@ -1,0 +1,8 @@
+title: Dreads with Taper Fade
+source: http://files.makehumancommunity.org/sites/default/files/clothes/8124/941856388/Dreads_with_Fade.mhmat
+file: Dreads_with_Fade.mhclo
+author: WojackOWL
+licence: CC-BY-4.0
+fetched: '2026-12-20'
+changes: a MakeHuman hair, hung on the base mesh of bodies/young_man by tools/importers/mhclo.py; put on the group's skeleton,
+  weighted to the head, and below it to chains of its own that swing; texture at most 2048 pixels wide

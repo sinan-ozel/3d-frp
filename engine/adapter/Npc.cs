@@ -20,6 +20,8 @@ public sealed class NpcSpec
     public string? Skin { get; set; }
     public string? Face { get; set; }
     public string? Eyes { get; set; }
+    /// <summary>A hairstyle of the group and its look, such as ponytail/brown_ponytail (docs/formats/hair.md).</summary>
+    public string? Hair { get; set; }
     /// <summary>The clip to play, a file name in &lt;group&gt;/animations without .glb. Default: idle_talkingphone_loop.</summary>
     public string? Animation { get; set; }
     /// <summary>A facial clip to loop over the body clip: a file name in core/animations/face without
@@ -76,9 +78,10 @@ public static class Npc
                 spec.Face is null ? null : groups.Part(spec.Group, "faces", spec.Face),
                 spec.Eyes is null ? null : groups.Part(spec.Group, "eyes", spec.Eyes));
             var outfit = new Outfit();
+            var hair = spec.Hair is null ? null : Hair.Load(groups, spec.Group, spec.Hair);
             foreach (var garment in spec.InitialOutfit ?? [])
                 outfit.Equip(groups, spec.Group, garment);
-            return Build(loader, spec, p, outfit, id);
+            return Build(loader, spec, p, outfit, hair, id);
         }
         catch (InvalidDataException e)
         {
@@ -91,7 +94,7 @@ public static class Npc
     /// <summary>Where the NPC's group and parts are on disk.</summary>
     private sealed record PartPaths(string Group, string Body, string? Head, string? Skin, string? Face, string? Eyes);
 
-    private static Node3D Build(AssetLoader loader, NpcSpec spec, PartPaths p, Outfit outfit, string id)
+    private static Node3D Build(AssetLoader loader, NpcSpec spec, PartPaths p, Outfit outfit, Hair? hair, string id)
     {
         var root = loader.LoadGlb(Path.Combine(p.Body, "mesh.glb"));
         root.Name = id.Replace('/', '_');
@@ -132,6 +135,8 @@ public static class Npc
             AttachHead(skeleton, headSkeleton, p.Head);
             head.QueueFree();
         }
+        if (hair is not null)
+            Wear(loader, skeleton, hair);
         if (p.Eyes is not null)
             AttachEyes(loader, skeleton, p, eyeScale);
         root.AddChild(physics);
@@ -201,6 +206,34 @@ public static class Npc
             GD.PushWarning($"{id}: the body '{spec.Body}' has changed since its garments were made, and may show through them. " +
                            $"Run: ./run sliders refresh --group <the folder of {spec.Group}>");
         return held;
+    }
+
+    /// <summary>Puts the hair on the skeleton: it is skinned to the head and the bones under it, and to
+    /// chains of its own that swing (<see cref="HairSwing"/>), which are added to the skeleton.</summary>
+    private static void Wear(AssetLoader loader, Skeleton3D skeleton, Hair hair)
+    {
+        var worn = loader.LoadGlb(Path.Combine(hair.Folder, "mesh.glb"));
+        loader.ApplyTextureSet(worn, hair.Texture);
+        var own = SkeletonOf(worn, hair.Id);
+        var added = new List<string>();
+        for (int i = 0; i < own.GetBoneCount(); i++)
+        {
+            var name = own.GetBoneName(i);
+            if (skeleton.FindBone(name) >= 0)
+                continue;
+            var parent = skeleton.FindBone(own.GetBoneName(own.GetBoneParent(i)));
+            if (parent < 0)
+                throw new InvalidDataException($"hair {hair.Id}: its bone {name} hangs on one the skeleton does not have");
+            int b = skeleton.GetBoneCount();
+            skeleton.AddBone(name);
+            skeleton.SetBoneParent(b, parent);
+            skeleton.SetBoneRest(b, own.GetBoneRest(i));
+            skeleton.ResetBonePose(b);
+            added.Add(name);
+        }
+        MoveMeshes(worn, own, skeleton);
+        worn.Free();
+        HairSwing.Attach(skeleton, added);
     }
 
     private const string FaceClips = "core/animations/face";

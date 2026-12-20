@@ -15,7 +15,7 @@ public sealed record Garment(string Id, string Folder, IReadOnlyList<string> Slo
         .WithNamingConvention(UnderscoredNamingConvention.Instance).IgnoreUnmatchedProperties().Build();
 
     /// <summary>The .yaml files in a garment's folder that are not looks.</summary>
-    public static readonly string[] NotLooks = ["garment", "overlay", "provenance"];
+    public static readonly string[] NotLooks = ["garment", "overlay", "hair", "provenance"];
 
     internal sealed class MeshFile { public List<string>? Slots { get; set; } public bool Swing { get; set; } }
     private sealed class LookFile { public string? Label { get; set; } public string? Texture { get; set; } }
@@ -28,7 +28,7 @@ public sealed record Garment(string Id, string Folder, IReadOnlyList<string> Slo
         return Read(groups.Part(group, "garments", name), look, SlotsOf(groups, group), group);
     }
 
-    /// <summary>The look's file, label and texture (without .png), shared by garments and overlays.</summary>
+    /// <summary>The look's file, label and texture (without .png), shared by garments, overlays and hair.</summary>
     internal static (string Label, string Texture) ReadLook(string folder, string look)
     {
         var name = Path.GetFileName(folder);
@@ -96,6 +96,21 @@ public sealed record Overlay(string Id, string Folder, IReadOnlyList<string> Slo
         var slots = Garment.ReadSlots(made?.Slots, $"{name}/overlay.yaml", Garment.SlotsOf(groups, group), group);
         var (label, texture) = Garment.ReadLook(folder, look);
         return new Overlay($"{name}/{look}", folder, slots, label, texture);
+    }
+}
+
+/// <summary>A hairstyle and its look, &lt;group&gt;/hair/&lt;name&gt;/ (docs/formats/hair.md): a mesh on the
+/// group's skeleton, worn on the head. It has no slots: an NPC has one hair or none.</summary>
+public sealed record Hair(string Id, string Folder, string Label, string Texture)
+{
+    /// <summary>Reads hair/look, such as ponytail/brown_ponytail, from the group in whichever pack has it.</summary>
+    public static Hair Load(Groups groups, string group, string id)
+    {
+        if (id.Split('/') is not [var name, var look])
+            throw new InvalidDataException($"hair: '{id}' is not a hair and a look, such as ponytail/brown_ponytail");
+        var folder = groups.Part(group, "hair", name);
+        var (label, texture) = Garment.ReadLook(folder, look);
+        return new Hair($"{name}/{look}", folder, label, texture);
     }
 }
 

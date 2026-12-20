@@ -17,7 +17,7 @@ namespace NpcWorld.Viewer;
 /// zooms. Arrow keys turn it too. R resets the camera. C toggles clay view (NPCs untextured).
 /// Keys 1 to 9 and 0 (10) look at that NPC's neck and face, from the front (numbered as printed
 /// on load); with Shift, NPC 11 to 20.
-/// J turns the swinging of soft bones off and on. L plays in slow motion, and at normal speed again.
+/// J turns the swinging of soft bones and hair off and on. L plays in slow motion, and at normal speed again.
 /// User arguments (after "--"):
 ///   --interior=testbed/interiors/test_room
 ///   --screenshot=path.png   render, save and quit
@@ -28,7 +28,7 @@ namespace NpcWorld.Viewer;
 ///                           to the NPC's front (0 front, 90 its left side, 180 back)
 ///   --clay                  start in clay view
 ///   --sliders=weight=1,belly=-0.5   set these sliders on every NPC, as a game script would
-///   --stiff                 start with the soft bones' swinging off
+///   --stiff                 start with the soft bones' and hair's swinging off
 ///   --seed=N                start the animations at the same moments every time
 ///   --collisions            show the collision shapes
 ///   --sweep=build/sweep     photograph every NPC alone, front and back, at each of SweepSettings,
@@ -414,10 +414,10 @@ public partial class Viewer : Node3D
 
     private bool _stiff;
 
-    /// <summary>Stiff: the soft bones do not swing (NpcSoft), to compare with when they do.</summary>
+    /// <summary>Stiff: the soft bones (NpcSoft) and hair (HairSwing) do not swing, to compare with when they do.</summary>
     private void ApplyStiff()
     {
-        var soft = Npcs().SelectMany(AssetLoader.Walk).OfType<NpcSoft>().ToList();
+        var soft = Npcs().SelectMany(AssetLoader.Walk).Where(n => n is NpcSoft or SpringBoneSimulator3D).Cast<SkeletonModifier3D>().ToList();
         foreach (var s in soft)
             s.Active = !_stiff;
         GD.Print($"Swinging {(_stiff ? "off" : "on")} for {soft.Count} NPCs (J)");

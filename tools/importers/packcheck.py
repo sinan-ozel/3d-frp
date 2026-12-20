@@ -16,6 +16,7 @@ without extensions so that a texture's companion maps (ecorche.normal.png) count
 Garments (docs/formats/garments.md), <group>/garments/<name>/, are checked too: the mesh, garment.yaml
 with slots the group has, and every look's texture. A group's slots are SLOTS, or the list in the
 slots.yaml of the pack that defines it. Overlays, <group>/overlays/<name>/, likewise, without a mesh.
+Hair (docs/formats/hair.md), <group>/hair/<name>/: the mesh, provenance and every look's texture.
 """
 
 import sys
@@ -29,6 +30,7 @@ NOT_PARTS = {"provenance.yaml"}
 SLOTS = ("feet", "legs", "thighs", "waist", "torso", "left_arm", "right_arm", "left_forearm", "right_forearm")
 GARMENT_FILES = ("garment", "provenance")          # the .yaml files of a garment that are not looks
 OVERLAY_FILES = ("overlay", "provenance")          # and of an overlay
+HAIR_FILES = ("hair", "provenance")                # and of a hair
 
 
 def pack_folders(root):
@@ -80,7 +82,7 @@ def look_errors(folder, where, not_looks):
 
 
 def garment_errors(group, known, root):
-    """What is wrong with the garments and overlays in one group folder."""
+    """What is wrong with the garments, overlays and hair in one group folder."""
     errors = []
     for g in sorted(x for x in (group / "garments").glob("*") if x.is_dir()):
         where = g.relative_to(root)
@@ -100,6 +102,10 @@ def garment_errors(group, known, root):
         errors += look_errors(o, where, OVERLAY_FILES)
         if (group / "garments" / o.name).is_dir():
             errors.append(f"{where}: the group has a garment of the same name; an NPC file could not tell them apart")
+    for h in sorted(x for x in (group / "hair").glob("*") if x.is_dir()):
+        where = h.relative_to(root)
+        errors += [f"{where} has no {f}" for f in ("mesh.glb", "provenance.yaml") if not (h / f).exists()]
+        errors += look_errors(h, where, HAIR_FILES)
     return errors
 
 
