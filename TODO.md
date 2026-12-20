@@ -25,13 +25,14 @@ Not planned: `OpenPose` as a rig to import. It has no finger bones, and it is a 
 
 - [x] **Garments (Path B)** ([docs/formats/garments.md](docs/formats/garments.md)): clothes and armour as separate meshes, with the skin under them left out.
 - [x] **A library of garments**, with pants, shoes, boots and armour: 80, listed in [packs/core/README.md](packs/core/README.md).
-- [ ] **Garments on a second body.** The command fits a download to any MPFB body, one at a time. Still to do: let one garment hold a mesh for each body of its group.
+- [ ] **Garments on a second body.** A group is one clothing size, so every body in it should wear the group's garments as fitted (a satyr next to a human: same skeleton, same size, another mesh). Still to do: a check that measures a new body against every garment, where they overlap, and says where skin comes through.
+- [ ] **Groups by size.** Name groups by sex, D&D 5e size and clothing size: `female_medium_humanoid_s`, `female_medium_humanoid_m`, `female_medium_humanoid_l` (and the same for men). `female_humanoid` becomes one of them; the others are new groups with their own bodies, heads and garments, refitted from the same MakeHuman downloads.
 - [x] **Garments straight from a MakeHuman download**, with one command and without Blender.
-- [ ] **Family-friendly skins**, before anything is pushed. Plain underwear is painted into the skin itself ([docs/mpfb.md](docs/mpfb.md), "Underwear, painted on"); no garment or layer is added.
+- [x] **Family-friendly skins**, before anything is pushed. Plain underwear is painted into the skin itself ([docs/mpfb.md](docs/mpfb.md), "Underwear, painted on"); no garment or layer is added.
   - [x] both skins of `female_humanoid`, and the body's mesh smoothed under it
   - [x] the same for the man: both skins of `male_humanoid`, with briefs
   - [x] remove the undressed skins from the local commits
-  - [ ] replace the history on GitHub, which still has the first two (a force push, or a fresh repository, since GitHub keeps Git LFS files)
+  - [x] replace the history on GitHub (force-pushed; GitHub keeps the old Git LFS files, which no commit points to)
 - [ ] **Overlays (Path A):** skin-tight clothes, painted onto the skin: a texture, no mesh. Candidates already found in MakeHuman's packs:
   - skinny jeans and disco pants, striped shirt, tube top, crop tops (pants02, shirts02, shirts03)
   - hero, heroine, body and skin suits, wetsuit, triathlon suit (suits02, suits03)
@@ -45,4 +46,9 @@ Not planned: `OpenPose` as a rig to import. It has no finger bones, and it is a 
   - medieval: viking dress, celtic skirt and bodice, chitons, medieval dress, ponchos, capes (community 143, 12, 1962, 1379, 64, 2048)
   - trench coat (community 1815)
 - [ ] **Hats, helmets and gloves.** They need slots of their own, such as `head` and `hands`. Found: templar, corinthian, leather and horned helmets, chainmail hood and gloves, wizard hat, flat cap, beanie (community 2014, 667, 1457, 1487, 2016, 2018, 1481, 1814, 2088).
+- [x] **Body sliders** ([docs/formats/sliders.md](docs/formats/sliders.md)): weight, upper and lower body tone, breasts, waist, belly, hips and thighs, from MakeHuman's targets, -1 to 1, changeable in the game. Garments hang over the body's hollows and follow every slider.
+- [x] **Collision shapes and mass that follow the sliders**: a convex shape per bone, and its mass from the volume inside the skin.
+- [ ] **Ragdolls**, from those shapes and masses, with joint limits.
+- [ ] **Garments that change in the game**, like sliders: put on and taken off at runtime, with their mass.
+- [ ] **Sliders for `male_humanoid`'s garments**, when it has some, and for the older group `man`, or retire it.
 - [ ] **High heels.** A heeled shoe needs the foot inside to be posed; today it stays flat.

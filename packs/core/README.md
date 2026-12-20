@@ -299,11 +299,10 @@ Each group's `sliders/mesh.glb` and `expressions/mesh.glb` hold its sliders and 
 shapes, as shape keys on the reference body (docs/formats/sliders.md, docs/formats/expressions.md).
 `refresh` carries both onto every head and body; `head` and `body` do it for the piece they write.
 
-`./run mpfb` makes both for a new group, with MakeHuman's own face shapes. For `man`:
+`./run mpfb` makes both for a new group, with MakeHuman's own face shapes and body sliders. `man` keeps its starter sliders, `weight` and `nose_width`, made before the body sliders came from MakeHuman's targets: `seed` now needs a body with a `makehuman.glb`. Its face shapes:
 
 ```bash
 G="--group packs/core/groups/man"
-./run sliders seed $G             # once: the starter sliders
 ./run expressions seed $G         # once: the face shapes, from ICT-FaceKit
 ./run sliders refresh $G
 ```

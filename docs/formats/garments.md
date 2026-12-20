@@ -154,9 +154,10 @@ For clothes you made or changed yourself.
 ## How it works
 
 - **Same skeleton.** The garment is put on the group's skeleton with its own weights, so every animation moves it.
-- **Same sliders.** Each point of the garment takes the movement of the skin under it, so cloth and skin grow together.
+- **Cloth that hangs.** Cloth does not dip into the body's hollows. Where the skin dips (under the bust, the small of the back), the cloth is stretched across, up to 6 cm on the chest and belly and 1.5 to 2 cm where the limbs meet, so trousers do not bridge the crotch. Below a bulge of the torso, such as the bust, the cloth falls nearly straight down: per metre it falls, it comes back in by 15 cm at most. A garment hangs only from bulges it covers, so trousers do not hang from the bust. Cloth is never moved closer to the skin.
+- **Same sliders.** Each point of the garment takes the movement of the skin under it, smoothed so the cloth keeps its shape rather than copying every bump of the skin. Then it is hung over the body at that slider again, so a fuller belly or bust lifts the cloth in front of it as a whole.
 - **The same place as in MakeHuman.** Each point of a MakeHuman garment hangs on three points of MakeHuman's base mesh. A body made with MPFB keeps that mesh, in its own shape, in `bodies/<name>/makehuman.glb`, so the garment lands where Blender would put it.
-- **Covered skin.** A point of skin is covered if the cloth is just over it, with each slider at 0 and at 1. Covered triangles are left out when the NPC is built, except 1.2 cm along the garment's edges, and more where the cloth is loose, so no gap shows at a hem or in a neckline. Skin that the author of a MakeHuman garment hides, such as toes in a shoe, counts as covered too. That strip is moved inwards, at least 4 mm and as far as it takes to stay under the cloth.
+- **Covered skin.** A point of skin is covered if the cloth is just over it, with each slider at 0, at 1 and at -1, and with all of them at 1 together and at -1 together. Covered triangles are left out when the NPC is built, except 1.2 cm along the garment's edges, and more where the cloth is loose, so no gap shows at a hem or in a neckline. Skin that the author of a MakeHuman garment hides, such as toes in a shoe, counts as covered too. That strip is moved inwards, at least 4 mm and as far as it takes to stay under the cloth.
 - **Soles.** A shoe's sole reaches below the bare foot. Its depth is in the extras (`sole`, metres), and the engine raises the person by it, so they stand on the floor.
 - The list of covered skin is in the extras of `mesh.glb`: `body`, `body_triangles`, `body_vertices`, `hidden` (one bit per triangle), `tuck` (one byte per vertex, in 0.1 mm) and, from a MakeHuman download, `given` (the author's hidden skin, one bit per vertex), all in base64.
 
@@ -164,7 +165,7 @@ The body files never change. `./run sliders refresh` and importing the body agai
 
 ## Limits
 
-- **One body.** A garment is fitted to one body of the group. On another, it can be worn, with a warning, but skin may show through.
-- Several sliders at once are not tested together, only each at its ends.
+- **One body.** A garment is fitted to one body of the group. On another, it can be worn, with a warning, but skin may show through. By design every body in a group has its clothing size (docs/design.md, Groups), so one fit is meant to serve them all; another size is another group.
+- Sliders at once are tested together only all at 1 and all at -1, besides each at its ends.
 - **High heels** stand on the floor, but the foot inside stays flat, so they look wrong. Use flat shoes.
 - Looser garments, with cloth more than 3 cm from the skin, hide less skin.

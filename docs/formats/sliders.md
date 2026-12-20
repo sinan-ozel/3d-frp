@@ -1,6 +1,6 @@
 # Sliders: `<group>/sliders/mesh.glb`
 
-A slider changes an NPC's shape: fuller or slimmer, a wider nose. A group defines its sliders once, and every head and body in the group gets them. An NPC file sets their values. Sliders change the mesh only, never the bones (CH-04, CH-07), so animations, physics and the neck seam are unaffected.
+A slider changes an NPC's shape: fuller or slimmer, more or less muscle, a wider nose. A group defines its sliders once, and every head, body and garment in the group gets them. An NPC file sets their values, and a game script can change them at any time (below). Sliders change the mesh, the collision shapes and the mass, never the bones (CH-04, CH-07), so animations and the neck seam are unaffected.
 
 ## The slider mesh
 
@@ -10,14 +10,25 @@ A slider changes an NPC's shape: fuller or slimmer, a wider nose. A group define
 - **Face sliders** move the head, such as `nose_width`.
 - A slider may move both.
 
-At 1.0 a shape key moves its vertices fully. NPC files take values from 0 to 1. A slider that makes things smaller is a separate key (`thin`), not a negative value.
+Each slider goes from -1 to 1, and has two shape keys: one for 0 to 1, named as the slider (`waist`), and one for 0 to -1, named with `_minus` (`waist_minus`). At a value of 1 the first moves its vertices fully; at -1 the second does. A slider with one key, such as `nose_width`, goes from 0 to 1.
 
-| | `female_humanoid` | `man` |
+The body sliders of `female_humanoid` and `male_humanoid` are MakeHuman's own targets (CC0), on the base mesh in the shape of the group's first body. Each moves the body as far as MakeHuman's slider at its end.
+
+| Slider | What it changes | MakeHuman's targets, at 1 and at -1 |
 | --- | --- | --- |
-| `weight` | up to 3.9 cm out at the belly; hips, thighs and upper arms less; hands, feet and head not at all | the same, 4.2 cm |
-| `nose_width` | the nostrils 6.5 mm wider on each side | 6.1 mm |
+| `weight` | everything: fuller or thinner | the young average-muscle body at maximum and minimum weight, less the average one |
+| `upper_body_tone` | muscle above the waist: arms, shoulders, chest, back | the same at maximum and minimum muscle, from the waist up |
+| `lower_body_tone` | muscle below the waist: hips, buttocks, legs | the same, from the waist down |
+| `breasts` | breast size | the maximum and minimum cup, at average firmness |
+| `waist` | waist width | `measure-waist-circ-incr` and `-decr` |
+| `belly` | the stomach | half of `stomach-pregnant-incr`, and all of `-decr` |
+| `hips` | hips and buttocks | `measure-hips-circ`, with half of `buttocks-volume` |
+| `thighs` | the thighs | `measure-thigh-circ` |
+| `nose_width` | the nostrils, 6.5 mm wider on each side (0 to 1) | drawn by the tool |
 
-These two are starters, made by `./run sliders seed`. Make better ones by hand.
+`weight` and the two tones set who the person is; the rest fine-tune them. A woman's group takes MakeHuman's female targets and a man's the male ones (`--sex`). The older group `man` has its starter `weight` and `nose_width` only, both 0 to 1.
+
+`./run sliders seed --group <group> --force` makes them again. It needs a body with `makehuman.glb` (docs/mpfb.md) and `tools/importers/mh_targets.npz`, which `./run sliders targets FOLDER` packs from MPFB's `data/targets` folder (in Blender's extensions folder; copy it into `build/` first, since tools see only the repository).
 
 ## Adding or editing a slider
 
@@ -44,10 +55,22 @@ The result is a shape key of the same name in the piece's `mesh.glb`. The group'
 group: female_humanoid
 body: young_human
 head: claudia
-sliders: { weight: 0.8, nose_width: 1.0 }
+sliders: { weight: 0.8, upper_body_tone: -0.3, nose_width: 1.0 }
 ```
 
-The engine sets each named shape key on every part of the NPC that has it. A name no part has gives a warning. A slider left out is 0.
+The engine sets each slider's keys on every part of the NPC that has them: head, body and garments. A name no part has gives a warning. A slider left out is 0.
+
+## Changing a slider in the game
+
+`Npc.SetSlider(npc, "weight", 0.4f)` (engine/adapter/Npc.cs) changes a slider of an NPC at any time, as a script would after weeks of play. The mesh, the garments it wears, its collision shapes and its mass follow at once. The viewer does the same for every NPC with `--sliders=weight=1,belly=-0.5`.
+
+## Physics
+
+Every head and body has, in its `mesh.glb` extras (`physics`), a convex collision shape for each bone that carries skin, its volume and density, and how each slider key moves the shape's points and changes the volume. `./run sliders refresh` writes them (tools/importers/physics.py).
+
+- **Shapes.** Up to 40 points of the skin each bone moves most, chosen at rest and at every key's end, so the shape fits at any value. Fingers count as the hand, toes as the foot, eyes and jaw as the head. In the engine each bone gets an `AnimatableBody3D` that follows the animation and pushes what it touches. A slider moves the points, so a heavier NPC is wider to the touch.
+- **Mass.** The volume inside the skin is shared out among the bones. Each bone's density is that of what it is mostly made of: 1100 kg/m³ for hands and feet, 1070 for the head, 1060 to 1080 for the limbs, 980 to 1010 for the torso, which holds the lungs. What a slider adds is fat (900 kg/m³; breasts 940) or, for the tones, muscle (1060); taking away tone adds fat. So the mass is volume times density, at any slider values. `female_humanoid`'s `young_human` with a head weighs about 51 kg at 1.6 m; `weight` at 1 adds about 6 kg.
+- Each bone's mass is in its body's `mass` metadata, and `NpcPhysics.Mass` is the NPC's total, ready for ragdolls. `--collisions` in the viewer shows the shapes.
 
 ## Refresh: bones too
 

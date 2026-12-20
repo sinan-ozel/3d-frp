@@ -1,7 +1,14 @@
 """A group's sliders, and refreshing its heads and bodies from the group (docs/formats/sliders.md).
 
-  ./run sliders seed [--group G] [--force]    write <group>/sliders/mesh.glb with the starter sliders
+  ./run sliders seed [--group G] [--force]    write <group>/sliders/mesh.glb with the group's sliders
   ./run sliders refresh [--group G] [--only heads/carla]
+  ./run sliders targets FOLDER                once: pack MakeHuman's targets (*.target.gz) into
+                                              tools/importers/mh_targets.npz
+
+The body sliders are made from MakeHuman's own targets (CC0), which MPFB keeps in its data/targets
+folder, applied to the base mesh in the shape of the group's first body (its makehuman.glb). Each
+slider has a key for 0 to 1 (`waist`) and one for 0 to -1 (`waist_minus`, LESS): an NPC file gives
+values from -1 to 1.
 
 Sliders are shape keys on one mesh per group, `<group>/sliders/mesh.glb`: the group's reference
 body (from `skeleton/mesh.glb`, untextured, head included) with one shape key per slider. Body
@@ -22,6 +29,7 @@ never the bones (CH-04, CH-07).
 """
 
 import argparse
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -31,6 +39,8 @@ import yaml
 from scipy.spatial import cKDTree
 
 import human_group as hg
+import mhclo
+import physics
 import rig as rigmod
 import wrap as wrapmod
 from gltfio import Gltf
@@ -46,11 +56,34 @@ SMOOTH = 3            # rounds of neighbour averaging of a head's carried moveme
 EYE_CLEAR = 0.001     # metres a shape key keeps the skin above an eyeball's surface
 JAW_LOWER, JAW_UPPER = 0.7, 0.3   # Jaw weight above which a vertex is lower lip or chin, below which upper lip
 
-# starter body slider: how much each bone's region swells (bones not listed take their parent's)
-WEIGHT = {"Hips": 1.0, "Spine": 1.0, "Chest": 0.8, "UpperChest": 0.6, "Neck": 0.2, "Head": 0.0,
-          "Shoulder": 0.4, "UpperArm": 0.7, "LowerArm": 0.35, "Hand": 0.05,
-          "UpperLeg": 0.9, "LowerLeg": 0.4, "Foot": 0.05}
-WEIGHT_MAX = 0.03      # metres the most swollen region moves out at 1.0
+TARGETS = Path(__file__).with_name("mh_targets.npz")
+LESS = "_minus"        # the key of a slider's negative half: waist_minus
+BODY_POINTS = 13380    # MakeHuman's base mesh: its first points are the body, the rest helper shapes
+
+# The body sliders: (more, less), each a sum of MakeHuman targets times a share. {sex} is the group's.
+# A macro target is the whole body at an age, muscle and weight; a slider is the step between two.
+_MACRO = "universal-{sex}-young-%s"
+_AVERAGE = [(_MACRO % "averagemuscle-averageweight", -1.0)]
+_CUP = "female-young-averagemuscle-averageweight-%scup-averagefirmness"
+BODY_SLIDERS = {
+    "weight": ([(_MACRO % "averagemuscle-maxweight", 1.0), *_AVERAGE],
+               [(_MACRO % "averagemuscle-minweight", 1.0), *_AVERAGE]),
+    "upper_body_tone": ([(_MACRO % "maxmuscle-averageweight", 1.0), *_AVERAGE],
+                        [(_MACRO % "minmuscle-averageweight", 1.0), *_AVERAGE]),
+    "lower_body_tone": ([(_MACRO % "maxmuscle-averageweight", 1.0), *_AVERAGE],
+                        [(_MACRO % "minmuscle-averageweight", 1.0), *_AVERAGE]),
+    "breasts": ([(_CUP % "max", 1.0)], [(_CUP % "min", 1.0)]),
+    "waist": ([("measure-waist-circ-incr", 1.0)], [("measure-waist-circ-decr", 1.0)]),
+    "belly": ([("stomach-pregnant-incr", 0.5)], [("stomach-pregnant-decr", 1.0)]),
+    "hips": ([("measure-hips-circ-incr", 1.0), ("buttocks-volume-incr", 0.5)],
+             [("measure-hips-circ-decr", 1.0), ("buttocks-volume-decr", 0.5)]),
+    "thighs": ([("measure-thigh-circ-incr", 1.0)], [("measure-thigh-circ-decr", 1.0)]),
+}
+# the tone sliders split the body at the waist: the upper one moves these bones' regions
+UPPER = {"Spine": 1.0, "Hips": 0.0, "UpperLeg": 0.0}
+# kilograms per cubic metre of what a slider adds or takes away (docs/formats/sliders.md, Physics)
+DENSITY = {"weight": 900, "belly": 900, "waist": 900, "hips": 900, "thighs": 900, "breasts": 940,
+           "upper_body_tone": 1060, "lower_body_tone": 1060, "upper_body_tone_minus": 900, "lower_body_tone_minus": 900}
 NOSE_WIDTH = 0.7       # at 1.0, the nose's sides move out by this share of their distance from its middle
 
 
@@ -92,16 +125,81 @@ def eye_vertices(ref):
     return dense[:, eyes].sum(1) > 0.5 if eyes else np.zeros(len(ref.verts), bool)
 
 
-def weight_key(ref):
-    """Fuller everywhere below the neck, most at the belly, hips and thighs."""
+def cmd_targets(args):
+    """Pack the targets the sliders use, from a folder of MakeHuman *.target.gz files (looked for
+    in its subfolders too), into TARGETS."""
+    import gzip
+    wanted = {name.format(sex=sex) for more, less in BODY_SLIDERS.values() for name, _ in more + less
+              for sex in ("female", "male")}
+    found, out = {p.name.removesuffix(".target.gz"): p for p in Path(args.folder).rglob("*.target.gz")}, {}
+    if missing := sorted(wanted - set(found)):
+        raise SystemExit(f"{args.folder} lacks {', '.join(missing)}: give MPFB's data/targets folder")
+    for name in sorted(wanted):
+        rows = [line.split() for line in gzip.open(found[name], "rt") if line.strip() and not line.startswith("#")]
+        a = np.array(rows, float).reshape(-1, 4)
+        out[name + ".index"] = a[:, 0].astype(np.uint16)
+        out[name + ".move"] = (a[:, 1:4] * 0.1).astype(np.float32)          # decimetres to metres
+    np.savez_compressed(TARGETS, **out)
+    print(f"wrote {TARGETS.name}: {len(wanted)} targets, {TARGETS.stat().st_size / 1024:.0f} KB")
+
+
+def group_sex(group):
+    name = Path(group).name
+    for word, sex in (("female", "female"), ("woman", "female"), ("male", "male"), ("man", "male")):
+        if word in name:
+            return sex
+    raise SystemExit(f"the group's name, {name}, does not say whether its body sliders are MakeHuman's female or male ones: give --sex")
+
+
+def first_form(group, ref):
+    """The base mesh in the shape of the group's body that is nearest its reference body, put on
+    the group's skeleton: (form, its vertices there)."""
+    best = None
+    for path in sorted((Path(group) / "bodies").glob("*/makehuman.glb")):
+        f = load_cooked(path)
+        on = rigmod.conform(replace(f, verts=f.verts.copy(), normals=f.normals.copy()), ref)[0].verts
+        far = np.quantile(cKDTree(on[:BODY_POINTS]).query(ref.verts[~eye_vertices(ref)])[0], 0.9)
+        if best is None or far < best[0]:
+            best = (far, f, on, path)
+    if best is None:
+        raise SystemExit(f"{group} has no body with a makehuman.glb: the body sliders come from MakeHuman's base mesh. "
+                         f"Import the group's first body again with ./run mpfb (Apply Modifiers off).")
+    far, f, on, path = best
+    print(f"  base mesh of {path.parent.name}: 90% of the reference body within {far * 1000:.1f} mm of it")
+    return f, on
+
+
+def body_keys(group, ref, sex):
+    """The body sliders on the reference body: [(name, deltas)], each slider's key and its LESS key."""
+    t = np.load(TARGETS)
+    form, on = first_form(group, ref)
+    faces = np.load(mhclo.BASEMESH)["faces"].astype(int)
+    faces = faces[(faces < BODY_POINTS).all(1)]
+    names, deltas = [], []
+    for slider, halves in BODY_SLIDERS.items():
+        for half, recipe in zip(("", LESS), halves):
+            d = np.zeros_like(form.verts)
+            for target, share in recipe:
+                key = target.format(sex=sex)
+                d[t[key + ".index"].astype(int)] += share * t[key + ".move"]
+            moved = rigmod.conform(replace(form, verts=form.verts + d, normals=form.normals.copy()), ref)[0].verts
+            names.append(slider + half)
+            deltas.append(moved - on)
+    moved, dist = carry(on, faces, np.stack(deltas, 1), ref.verts, ref.faces)
+    print(f"  carried onto the reference body: nearest point median {np.median(dist) * 1000:.1f} mm, "
+          f"95% {np.quantile(dist, 0.95) * 1000:.1f} mm")
+    moved[eye_vertices(ref)] = 0
     dense = rigmod.dense_weights(ref.joints, ref.weights, len(ref.names))
-    f = dense @ bone_factor(ref, WEIGHT)
-    n = smooth_normals(ref.verts, ref.faces)
-    torso = dense @ bone_factor(ref, {"Hips": 1.0, "Spine": 1.0, "Chest": 0.5, "UpperLeg": 0.0, "Neck": 0.0})
-    forward = ref.rest[ref.bone("Hips")][:3, 2]
-    f = f * (1 + 0.5 * torso * np.clip(n @ forward, 0, 1))      # the belly comes forward most
-    f = smooth_field(f, ref.verts, ref.faces)
-    return n * (WEIGHT_MAX * f)[:, None]
+    upper = smooth_field(dense @ bone_factor(ref, UPPER), ref.verts, ref.faces, rounds=6)
+    out = []
+    for q, name in enumerate(names):
+        d = moved[:, q]
+        if name.startswith("upper_body_tone"):
+            d = d * upper[:, None]
+        elif name.startswith("lower_body_tone"):
+            d = d * (1 - upper)[:, None]
+        out.append((name, d))
+    return out
 
 
 def nose_key(ref):
@@ -128,18 +226,20 @@ def cmd_seed(args):
     if out.exists() and not args.force:
         raise SystemExit(f"{out} exists: edit it in Blender, or pass --force to start over (its sliders are lost)")
     ref = hg.load_group_skeleton(group)
-    weight = weight_key(ref)
+    body = body_keys(group, ref, args.sex or group_sex(group))
     nose, tip = nose_key(ref)
-    write_glb(out, ref, name="sliders", extras={"sliders_of": str(group)},
-              morphs=[("weight", weight, None), ("nose_width", nose, None)])
+    write_glb(out, ref, name="sliders", extras={"sliders_of": str(group), "density": DENSITY},
+              morphs=[*((n, d, None) for n, d in body), ("nose_width", nose, None)])
     prov_path = group / "skeleton" / "provenance.yaml"
     prov = yaml.safe_load(prov_path.read_text()) if prov_path.exists() else {}
     prov.pop("changes", None)
-    hg.write_provenance(out.parent, prov, "the group's reference body, untextured, with the starter sliders as "
-                        "shape keys, made by tools/importers/sliders.py: weight and nose_width")
-    print(f"Wrote {out}: the reference body ({len(ref.verts)} vertices) with sliders\n"
-          f"  weight: up to {np.linalg.norm(weight, axis=1).max() * 1000:.1f} mm out\n"
-          f"  nose_width: up to {np.linalg.norm(nose, axis=1).max() * 1000:.1f} mm out; nose tip found "
+    hg.write_provenance(out.parent, prov, "the group's reference body, untextured, with its sliders as shape keys, "
+                        "made by tools/importers/sliders.py: the body sliders from MakeHuman's targets (CC0) on the "
+                        "base mesh in the shape of the group's first body; nose_width")
+    print(f"Wrote {out}: the reference body ({len(ref.verts)} vertices) with sliders")
+    for n, d in body:
+        print(f"  {n}: up to {np.linalg.norm(d, axis=1).max() * 1000:.1f} mm")
+    print(f"  nose_width: up to {np.linalg.norm(nose, axis=1).max() * 1000:.1f} mm out; nose tip found "
           f"{tip[2] * 100:.1f} cm in front of the Head bone")
 
 
@@ -375,6 +475,12 @@ def refresh_piece(path, side, group, ref=None, sliders=None, log=print):
     morphs = []
     if sl is not None and keys:
         morphs = transfer(c, side, sl, keys, float(extras["seam_height"]), log)
+    density = load_extras(group / SLIDERS).get("density", {}) if (group / SLIDERS).exists() else {}
+    shapes = physics.physics(c, morphs, density)
+    extras.pop("physics", None)
+    if shapes:
+        extras["physics"] = shapes
+        log("    physics: " + physics.summary(shapes))
     bones = c.subtree(c.bone("Neck")) if side > 0 else None
     write_glb(path, c, bones=bones, name="head" if side > 0 else "body", extras=extras, morphs=morphs,
               tangents=load_tangents(path))
@@ -402,12 +508,15 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
     p_seed = sub.add_parser("seed", help="write the group's slider mesh with the starter sliders")
     p_seed.add_argument("--force", action="store_true")
+    p_seed.add_argument("--sex", choices=("female", "male"), help="whose MakeHuman targets make the body sliders (default: from the group's name)")
+    p_tg = sub.add_parser("targets", help="pack MakeHuman's targets that the body sliders use")
+    p_tg.add_argument("folder")
     p_ref = sub.add_parser("refresh", help="add new group bones and carry the sliders onto every head and body")
     p_ref.add_argument("--only", help="one piece, such as heads/carla")
     for p in (p_seed, p_ref):
         p.add_argument("--group", default=str(hg.GROUP))
     args = ap.parse_args(argv)
-    {"seed": cmd_seed, "refresh": cmd_refresh}[args.cmd](args)
+    {"seed": cmd_seed, "refresh": cmd_refresh, "targets": cmd_targets}[args.cmd](args)
 
 
 if __name__ == "__main__":

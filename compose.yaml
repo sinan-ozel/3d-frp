@@ -124,6 +124,12 @@ services:
     entrypoint: [python, /repo/tools/importers/sliders.py]
     network_mode: none
 
+  sweep_sheets:
+    <<: *tool
+    build: tools/importers
+    entrypoint: [python, /repo/tools/importers/sweep_sheets.py]
+    network_mode: none
+
   expressions:
     <<: *tool
     build: tools/importers

@@ -62,12 +62,13 @@ Save the scene as a `.blend` file, so you can come back to it.
 From the repository's folder, in a terminal:
 
 ```bash
-./run mpfb downloaded/lyra.glb --pack mods/my_people --group elf --name lyra
+./run mpfb downloaded/lyra.glb --pack mods/my_people --group elf --name lyra --sex female
 ```
 
 - `--pack`: your mod's folder. It is created if it is new. Use `packs/local` for something you only want to try: git ignores it.
 - `--group`: the group's name. It has to be new: `female_humanoid`, `male_humanoid` and `man` are taken by the core pack.
 - `--name`: this person's name. Lowercase letters, digits and underscores.
+- `--sex`: `female` or `male`, for a new group only: the group's body sliders (weight, muscle tone, breasts, waist, belly, hips, thighs) are MakeHuman's own, for women or for men. A group named with `female` or `male` needs none.
 
 It takes a few minutes, and ends with `passed`. It wrote:
 
@@ -79,7 +80,7 @@ mods/my_people/
 │   ├── skeleton/           the bones every elf shares
 │   ├── animations/         84 clips, converted from the core group
 │   ├── expressions/        51 face shapes: blinks, smiles, mouth shapes for talking
-│   ├── sliders/            two starter sliders, weight and nose width
+│   ├── sliders/            the sliders: weight, tones, breasts, waist, belly, hips, thighs, nose width
 │   ├── heads/lyra/         her head, with eyes, teeth and hair
 │   ├── faces/lyra.png      its texture
 │   ├── bodies/lyra/        her body, and what clothes hang on (makehuman.glb)

@@ -10,7 +10,7 @@ SOURCE.glb is Blender's glTF export, best with Apply Modifiers off, of an MPFB h
 
   <pack>/pack.yaml                             if the pack is new
   <pack>/groups/<group>/reference, skeleton    the neck contract and skeleton, from this character
-                       /sliders                the starter sliders (weight, nose_width)
+                       /sliders                the sliders: MakeHuman's targets for weight, tone and shape, and nose_width
                        /expressions            the 51 ARKit face shapes MakeHuman has for its mesh
                        /animations             the core group's clips, converted to this skeleton
                        /heads, faces           the head with its eyes, lashes, teeth and hair
@@ -369,6 +369,8 @@ def main(argv=None):
     ap.add_argument("--overwrite", action="store_true", help="replace the head and body of this name, if the group has them already")
     ap.add_argument("--credit", action="append", default=[], help="an asset that is not CC0: title, author, licence, address")
     ap.add_argument("--eyes-to-seam", type=float, help="new group: metres from the eye line down to the neck seam (default: just under the chin)")
+    ap.add_argument("--sex", choices=("female", "male"), help="new group: whose MakeHuman targets make its body sliders "
+                    "(default: from the group's name, such as female_humanoid)")
     ap.add_argument("--animations-from", default=ANIMATIONS, help="new group: the group folder whose clips are converted")
     args = ap.parse_args(argv)
     for what, value in (("--group", args.group), ("--name", args.name)):
@@ -416,7 +418,6 @@ def main(argv=None):
         used = np.unique(c.faces[np.isin(c.face_part, [*base, *short])])
         seam = args.eyes_to_seam or seam_below_eyes(c, base, jaw)
         hg.cmd_contract(SimpleNamespace(source=args.source, group=str(group), eyes_to_seam=seam), ref, prov)
-        sl.cmd_seed(SimpleNamespace(group=str(group), force=False))
         seed_expressions(group, ref, names, moved[used], prov)
         convert_animations(Path(args.animations_from), group)
     else:
@@ -446,6 +447,17 @@ def main(argv=None):
             hg.piece(options, side, part_c, prov)
             fits = add_skin(Path(tmp), group, args.name)
         print(f"wrote {group}/skins/{args.name}.png, for the body {', '.join(fits)}")
+
+    if new and (group / "bodies" / args.name / mhclo.FORM).exists():
+        # the body sliders are MakeHuman's targets on this body's base mesh, which now exists
+        try:
+            sl.cmd_seed(SimpleNamespace(group=str(group), force=False, sex=args.sex))
+            sl.cmd_refresh(SimpleNamespace(group=str(group), only=None))
+        except SystemExit as e:
+            print(f"  note: no sliders yet: {e}\n  Add --sex female (or male) and run this again, or run "
+                  f"./run sliders seed --group {group} --sex female, then ./run sliders refresh --group {group}")
+    elif new:
+        print(f"  note: no sliders: the body has no {mhclo.FORM}. Export again with Data > Mesh > Apply Modifiers off.")
 
     npc = pack / "npc" / f"{args.name}.yaml"
     if all((group / d / args.name).is_dir() for d in ("heads", "bodies")) and not npc.exists() and not args.overwrite:

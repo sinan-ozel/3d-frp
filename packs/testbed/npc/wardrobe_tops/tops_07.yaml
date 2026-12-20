@@ -1,0 +1,10 @@
+group: female_humanoid
+body: young_human
+skin: young_human
+head: young_human
+face: young_human
+animation: idle_loop
+initial_outfit:
+  - t_shirt/basic_t_shirt
+  - cargo_pants/black_cargo_pants
+  - cloth_shoes/black_cloth_shoes

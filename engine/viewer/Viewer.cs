@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -25,6 +26,10 @@ namespace NpcWorld.Viewer;
 ///   --focus=N               look at NPC N's neck and face, as key N does; --yaw is then relative
 ///                           to the NPC's front (0 front, 90 its left side, 180 back)
 ///   --clay                  start in clay view
+///   --sliders=weight=1,belly=-0.5   set these sliders on every NPC, as a game script would
+///   --collisions            show the collision shapes
+///   --sweep=build/sweep     photograph every NPC alone, front and back, at each of SweepSettings,
+///                           into FOLDER/&lt;npc&gt;/&lt;setting&gt;_front.png, then quit
 ///   --trace                 print rigid body positions 10 times a second
 /// </summary>
 public partial class Viewer : Node3D
@@ -44,6 +49,22 @@ public partial class Viewer : Node3D
     private long _lastChangeTicks;
     private string? _screenshot;
     private int _framesLeft;
+
+    /// <summary>The slider settings --sweep photographs each NPC at.</summary>
+    private static readonly (string Name, (string Slider, float Value)[] Values)[] SweepSettings =
+    [
+        ("rest", []),
+        ("weight+1", [("weight", 1)]), ("weight-1", [("weight", -1)]),
+        ("tone+1", [("upper_body_tone", 1), ("lower_body_tone", 1)]), ("tone-1", [("upper_body_tone", -1), ("lower_body_tone", -1)]),
+        ("breasts+1", [("breasts", 1)]), ("breasts-1", [("breasts", -1)]),
+        ("belly+1", [("belly", 1)]), ("waist-1", [("waist", -1)]),
+        ("hips_thighs+1", [("hips", 1), ("thighs", 1)]),
+        ("all+1", [("weight", 1), ("upper_body_tone", 1), ("lower_body_tone", 1), ("breasts", 1), ("waist", 1), ("belly", 1), ("hips", 1), ("thighs", 1)]),
+        ("all-1", [("weight", -1), ("upper_body_tone", -1), ("lower_body_tone", -1), ("breasts", -1), ("waist", -1), ("belly", -1), ("hips", -1), ("thighs", -1)]),
+    ];
+    private static readonly string[] SweepSliders = ["weight", "upper_body_tone", "lower_body_tone", "breasts", "waist", "belly", "hips", "thighs"];
+    private readonly Queue<(int Npc, string Setting, bool Back)> _sweep = new();
+    private (int Npc, string Setting, bool Back)? _shot;
 
     public override void _Ready()
     {
@@ -80,11 +101,12 @@ public partial class Viewer : Node3D
         UpdateCamera();
 
         _clay = _args.ContainsKey("clay");
+        GetTree().DebugCollisionsHint = _args.ContainsKey("collisions");
         LoadInterior();
         if (_args.TryGetValue("focus", out var f))
             Focus(int.Parse(f), _args.ContainsKey("yaw") ? _yaw : 0f,
                   _args.ContainsKey("distance") ? _distance : 0.45f, _args.ContainsKey("pitch") ? _pitch : 0f);
-        if (_screenshot is null)
+        if (_screenshot is null && !_args.ContainsKey("sweep"))
             WatchPacks();
     }
 
@@ -119,8 +141,17 @@ public partial class Viewer : Node3D
                      $"{next.PlacementCount} placements, {next.ViewerWalls.Count} viewer walls");
             var npcs = Npcs();
             ApplyClay();
+            foreach (var pair in _args.GetValueOrDefault("sliders", "").Split(',', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var kv = pair.Split('=', 2);
+                foreach (var npc in npcs)
+                    Npc.SetSlider((Node3D)npc.GetParent(), kv[0], float.Parse(kv[1], CultureInfo.InvariantCulture));
+            }
             for (int i = 0; i < npcs.Count; i++)
-                GD.Print($"  NPC {i + 1}: {npcs[i].GetParent().Name} (key {(i >= 10 ? "Shift+" : "")}{(i + 1) % 10})");
+            {
+                var mass = npcs[i].GetParent().GetNodeOrNull<NpcPhysics>("Physics")?.Mass ?? 0f;
+                GD.Print($"  NPC {i + 1}: {npcs[i].GetParent().Name}, {mass:0.0} kg (key {(i >= 10 ? "Shift+" : "")}{(i + 1) % 10})");
+            }
             foreach (var n in AssetLoader.Walk(next.Root))
                 if (n is Light3D l)
                     GD.Print($"  light {l.GetPath()}: energy {l.LightEnergy:0.###}, shadows {l.ShadowEnabled}");
@@ -180,6 +211,58 @@ public partial class Viewer : Node3D
 
         UpdateFourthWall();
 
+        if (_args.TryGetValue("sweep", out var sweepFolder) && _interior is not null)
+        {
+            if (_shot is null && _sweep.Count == 0)
+            {
+                var all = Npcs();
+                for (int i = 0; i < all.Count; i++)
+                    foreach (var (name, _) in SweepSettings)
+                        foreach (var back in new[] { false, true })
+                            _sweep.Enqueue((i, name, back));
+                _sweep.Enqueue((-1, "", false));
+            }
+            if (_shot is { } done && --_framesLeft <= 0)
+            {
+                var npc = Npcs()[done.Npc].GetParent();
+                var path = Path.GetFullPath(Path.Combine(_repoRoot, sweepFolder, npc.Name, $"{done.Setting}_{(done.Back ? "back" : "front")}.png"));
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                GetViewport().GetTexture().GetImage().SavePng(path);
+                _shot = null;
+            }
+            if (_shot is null)
+            {
+                var next = _sweep.Dequeue();
+                if (next.Npc < 0)
+                {
+                    GD.Print($"Sweep done: {sweepFolder}");
+                    _args.Remove("sweep");
+                    StopWatching();
+                    GetTree().Quit();
+                    return;
+                }
+                var npcs = Npcs();
+                for (int i = 0; i < npcs.Count; i++)
+                    ((Node3D)npcs[i].GetParent()).Visible = i == next.Npc;
+                var root = (Node3D)npcs[next.Npc].GetParent();
+                foreach (var slider in SweepSliders)
+                    Npc.SetSlider(root, slider, 0f);
+                foreach (var (slider, value) in SweepSettings.First(x => x.Name == next.Setting).Values)
+                    Npc.SetSlider(root, slider, value);
+                var s = npcs[next.Npc];
+                var hips = s.GlobalTransform * s.GetBoneGlobalPose(s.FindBone("Hips")).Origin;
+                var forward = s.GlobalTransform.Basis.Z;
+                _target = new Vector3(hips.X, 0.85f, hips.Z);
+                _yaw = Mathf.Atan2(forward.X, forward.Z) + (next.Back ? Mathf.Pi : 0.35f);
+                _pitch = 0.05f;
+                _distance = 2.1f;
+                UpdateCamera();
+                _shot = next;
+                _framesLeft = 6;
+            }
+            return;
+        }
+
         if (_screenshot is not null && --_framesLeft <= 0)
         {
             var path = Path.GetFullPath(Path.Combine(_repoRoot, _screenshot));
@@ -229,7 +312,7 @@ public partial class Viewer : Node3D
 
     public override void _Input(InputEvent e)
     {
-        if (_screenshot is not null)
+        if (_screenshot is not null || _args.ContainsKey("sweep"))
             return;                         // a scripted capture must not follow the desktop mouse
         switch (e)
         {

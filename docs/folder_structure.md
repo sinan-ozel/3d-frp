@@ -251,7 +251,7 @@ packs/core/
 
 ## Groups
 
-A group is one or more characters that share a mesh topology, UV layout and skeleton: a single imported character with its outfits, or a family of characters on one base mesh. A group is defined by its `reference/` folder. The reference body and head **are** the contract. Every body in the group has the reference body's skeleton, UV layout and slider shape keys. In a group that splits heads from bodies, every head and body shares the reference neck ring and every head has the reference head's UV layout. Every head uses the group's eyeball. There is no separate schema to keep in sync.
+A group is one or more characters that share a mesh topology, UV layout and skeleton: a single imported character with its outfits, or a family of characters on one base mesh. A group is defined by its `reference/` folder. The reference body and head **are** the contract. Every body in the group has the reference body's skeleton, UV layout and slider shape keys. In a group that splits heads from bodies, every head and body shares the reference neck ring and every head has the reference head's UV layout. Every head uses the group's eyeball. There is no separate schema to keep in sync. A group is also one clothing size and one creature size, named like `female_medium_humanoid_m` (docs/design.md, Groups): every body in it wears every garment in it.
 
 The eyeball mesh, `reference/eyes/mesh.glb`, holds two meshes named `LeftEye` and `RightEye`, each in its bone's space: the engine attaches each to the bone of the same name. Their UVs cover the eye texture, 0 to 1. Eyes differ in size between people, so a head's mesh carries one glTF extra, `eye_scale`, and the engine scales the eyeballs (meshes, not bones) by it.
 
@@ -277,7 +277,7 @@ face: john
 eyes: grey_blue
 headgear: [hair/short_messy]
 palette: tone_04
-sliders: { weight: 0.3, muscle: 0.7 }
+sliders: { weight: 0.3, upper_body_tone: 0.7 }
 ```
 
 An NPC belongs to one group and takes every part from it, so the file names the group once and each part by its short name: `body: athletic_male` is the group's `bodies/athletic_male/`, `skin: hirsute` its `skins/hirsute.png`, `headgear: [hair/short_messy]` its `headgear/hair/short_messy/`. A part may come from any pack that defines or extends the group; the pack check at start keeps those names unique. A path such as `core/groups/human/bodies/athletic_male` is an error: parts cannot be taken from another group.

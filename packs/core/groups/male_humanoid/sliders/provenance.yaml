@@ -5,5 +5,5 @@ author: MakeHuman Community
 licence: CC0-1.0
 licence_url: https://creativecommons.org/publicdomain/zero/1.0/
 fetched: '2026-12-15'
-changes: 'the group''s reference body, untextured, with the starter sliders as shape keys, made by tools/importers/sliders.py:
-  weight and nose_width'
+changes: 'the group''s reference body, untextured, with its sliders as shape keys, made by tools/importers/sliders.py: the
+  body sliders from MakeHuman''s targets (CC0) on the base mesh in the shape of the group''s first body; nose_width'

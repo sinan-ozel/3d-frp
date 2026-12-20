@@ -25,8 +25,9 @@ public sealed class NpcSpec
     /// <summary>A facial clip to loop over the body clip: a file name in core/animations/face without
     /// .glb (docs/formats/face_clips.md). Its sound, the same name with .wav or .ogg, plays with it.</summary>
     public string? FaceAnimation { get; set; }
-    /// <summary>Slider values, 0 to 1, by name: shape keys the group's sliders put on every head and
-    /// body (docs/formats/sliders.md). A piece without a slider's shape key ignores it.</summary>
+    /// <summary>Slider values, -1 to 1, by name (docs/formats/sliders.md): the shape keys the group's
+    /// sliders put on every head, body and garment, and the collision shapes and masses they change.
+    /// A part without a slider's shape key ignores it. Change them later with <see cref="Npc.SetSlider"/>.</summary>
     public Dictionary<string, float>? Sliders { get; set; }
     /// <summary>What the NPC wears at first: garments of the group and their look, such as
     /// jeans/blue_jeans (docs/formats/garments.md). Two in one slot are an error.</summary>
@@ -97,6 +98,8 @@ public static class Npc
         if (p.Skin is not null)
             AssetLoader.ApplyTextureSet(root, p.Skin);
         var skeleton = SkeletonOf(root, p.Body);
+        var physics = new NpcPhysics { Name = "Physics" };
+        physics.Collect(root);
         float eyeScale = 1f;
         Dress(loader, root, skeleton, spec, outfit, id);
 
@@ -118,11 +121,14 @@ public static class Npc
                 else
                     GD.Print($"  {id}: {done}");
             }
+            physics.Collect(head);
             AttachHead(skeleton, headSkeleton, p.Head);
             head.QueueFree();
         }
         if (p.Eyes is not null)
             AttachEyes(loader, skeleton, p, eyeScale);
+        root.AddChild(physics);
+        physics.Build(skeleton);
         ApplySliders(root, spec, id);
         Animate(loader, root, skeleton, spec, p.Group, id);
         AnimateFace(loader, root, skeleton, spec, id);
@@ -219,26 +225,36 @@ public static class Npc
         GD.Print($"  {id}: face clip {spec.FaceAnimation}, {shapes} shapes{(sound is null ? "" : ", with sound")}");
     }
 
-    /// <summary>Sets each slider's shape key on every mesh of the NPC that has it.</summary>
+    /// <summary>Sets the NPC file's sliders.</summary>
     private static void ApplySliders(Node3D root, NpcSpec spec, string id)
     {
-        if (spec.Sliders is null)
-            return;
-        var meshes = AssetLoader.Walk(root).OfType<MeshInstance3D>().ToList();
-        foreach (var (name, value) in spec.Sliders)
-        {
-            int found = 0;
-            foreach (var mesh in meshes)
-            {
-                int k = mesh.FindBlendShapeByName(name);
-                if (k < 0)
-                    continue;
-                mesh.SetBlendShapeValue(k, Mathf.Clamp(value, 0f, 1f));
-                found++;
-            }
-            if (found == 0)
+        foreach (var (name, value) in spec.Sliders ?? [])
+            if (!SetSlider(root, name, value))
                 GD.PushWarning($"{id}: no part has the slider '{name}'");
+    }
+
+    /// <summary>
+    /// Sets a slider of an NPC that <see cref="Load"/> made, at any time, -1 to 1: the shape key
+    /// of its name takes the positive part and the one named name_minus the negative, on every head,
+    /// body and garment that has them; the collision shapes and masses follow. Returns whether any
+    /// part has the slider.
+    /// </summary>
+    public static bool SetSlider(Node3D npc, string name, float value)
+    {
+        value = Mathf.Clamp(value, -1f, 1f);
+        bool found = false;
+        foreach (var mesh in AssetLoader.Walk(npc).OfType<MeshInstance3D>())
+        {
+            int more = mesh.FindBlendShapeByName(name), less = mesh.FindBlendShapeByName(name + "_minus");
+            if (more >= 0)
+                mesh.SetBlendShapeValue(more, Mathf.Max(value, 0f));
+            if (less >= 0)
+                mesh.SetBlendShapeValue(less, Mathf.Max(-value, 0f));
+            found |= more >= 0 || less >= 0;
         }
+        if (npc.GetNodeOrNull<NpcPhysics>("Physics") is { } physics)
+            found |= physics.SetSlider(name, value);
+        return found;
     }
 
     /// <summary>

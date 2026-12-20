@@ -1,0 +1,10 @@
+group: female_humanoid
+body: young_human
+skin: young_human
+head: young_human
+face: young_human
+animation: idle_loop
+initial_outfit:
+  - polo_shirt/grey_polo_shirt
+  - classic_jeans/dark_jeans
+  - loafers/beige_loafers

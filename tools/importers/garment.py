@@ -20,8 +20,13 @@ person whose body the group already has, wearing the garment. Written:
 --part picks the mesh to take by (part of) its name in Blender, if the person wears more than one
 thing; give it several times to make one garment of several meshes.
 
-How the skin is hidden: a skin vertex is covered if the garment lies just over it, at every slider
-at 0 and at 1, or if the author of an .mhclo file hides it (its delete_verts: toes in a shoe, say). Triangles whose corners are all covered, and at least MARGIN from any bare skin (more
+How the cloth sits: it is stretched over the body's hollows (under the breasts, above the belly,
+the small of the back) instead of dipping into them, as cloth does; it is never moved nearer the
+skin. At each slider it follows the skin under it, smoothed, and is stretched over the hollows of
+the body at that slider again, so it keeps its shape instead of copying every bump of the skin.
+
+How the skin is hidden: a skin vertex is covered if the garment lies just over it, at rest, at each
+slider's ends and with all at 1 or all at -1 together, or if the author of an .mhclo file hides it (its delete_verts: toes in a shoe, say). Triangles whose corners are all covered, and at least MARGIN from any bare skin (more
 where the cloth is loose, so nobody sees the hole), are listed in the mesh's extras, and the engine leaves them out. The covered skin that stays, under the
 garment's edges, is listed too, with how far the engine moves it inwards: TUCK, or as much as keeps
 it under the cloth at every slider.
@@ -63,6 +68,18 @@ TUCK = 0.004             # metres that kept skin is moved inwards, at least
 BELOW = 0.002            # metres it ends up under the cloth, at least, at every slider
 TUCK_MAX = 0.02          # metres it is moved, at most
 TUCK_STEP = 0.0001       # metres: the unit the depths are stored in (engine/adapter/Outfit.cs)
+SPAN_ROUNDS = 150        # rounds of filling the body's hollows: the cloth spans hollows up to about 12 cm across
+# metres the filled surface lies above the skin, at most, by the bone the skin follows (bones not
+# listed take their parent's): deep on the chest and belly, where cloth hangs from the bust, shallow
+# where the limbs meet, so trousers do not bridge the crotch nor sleeves the armpit
+SPAN_MAX = {"Hips": 0.02, "Spine": 0.06, "Chest": 0.06, "UpperChest": 0.06, "Neck": 0.01, "Shoulder": 0.015,
+            "UpperArm": 0.015, "UpperLeg": 0.015}
+HANG = 0.15             # below a bulge of the torso, cloth comes back in this much per metre it falls
+HANG_BONES = ("Hips", "Spine", "Chest", "UpperChest", "LeftBreast", "RightBreast", "LeftButtock", "RightButtock")   # the torso
+THICK = 0.004            # metres the cloth keeps above a filled hollow: its own gap there, at most this
+MIN_GAP = 0.001          # metres the cloth keeps above the skin, at least, where it lies on it
+NEAR = 0.05              # metres: cloth this far from the skin, or further, hangs as it is
+FOLLOW_SMOOTH = 6        # rounds of smoothing of how the cloth follows each slider
 TEX = 2048               # largest texture side
 DENSE = 1000             # texels per metre of cloth that are enough: a larger texture is halved while it has more
 LICENCES = ("CC0-1.0", "CC-BY-3.0", "CC-BY-4.0", "CC-BY-SA-3.0", "CC-BY-SA-4.0")
@@ -119,6 +136,110 @@ def folds(places, faces, normals, covered, gverts, gfaces):
     return out
 
 
+def span_max(body):
+    """Per body vertex, how far the filled surface may lie above it (SPAN_MAX)."""
+    dense = rigmod.dense_weights(body.joints, body.weights, len(body.names))
+    return sl.smooth_field(dense @ sl.bone_factor(body, SPAN_MAX), body.verts, body.faces, rounds=6)
+
+
+def filled(verts, faces, cap):
+    """The body with its hollows filled, as cloth stretched over it lies: per vertex, the way out
+    to that surface, (n, 3), up to CAP (per vertex) long. Each round, a vertex rises to its
+    neighbours' average where that is further out; none sinks, and the mesh's open edges (the
+    neck) stay."""
+    welded, wpos = weld(verts)
+    most = np.zeros(len(wpos))
+    np.maximum.at(most, welded, cap)
+    f = welded[faces]
+    n = face_normals_to_vertex(wpos, f)
+    edges = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]])
+    one = np.sort(edges, 1)
+    pairs, count = np.unique(one, axis=0, return_counts=True)
+    pinned = np.zeros(len(wpos), bool)
+    pinned[pairs[count == 1].ravel()] = True
+    edges = np.concatenate([edges, edges[:, ::-1]])
+    a = sp.coo_matrix((np.ones(len(edges)), (edges[:, 0], edges[:, 1])), (len(wpos),) * 2).tocsr()
+    a.data[:] = 1
+    deg = np.asarray(a.sum(1)).ravel().clip(1)
+    depth = np.zeros(len(wpos))
+    for _ in range(SPAN_ROUNDS):
+        p = wpos + n * depth[:, None]
+        rise = np.einsum("ij,ij->i", (a @ p) / deg[:, None] - p, n)
+        depth = np.where(pinned, 0, np.minimum(depth + rise.clip(0), most))
+    return (n * depth[:, None])[welded]
+
+
+class Torso:
+    """Where a body's torso is, for hang(): which vertices, and the vertical line through it."""
+
+    def __init__(self, body):
+        dense = rigmod.dense_weights(body.joints, body.weights, len(body.names))
+        bones = [body.bone(b) for b in HANG_BONES if body.bone(b) is not None]
+        arms = [b for b, n in enumerate(body.names) if n.endswith(("Shoulder", "Arm", "Hand"))]
+        # not where the arms are: cloth does not hang from the shoulder over the armpit
+        self.mask = np.isin(dense.argmax(1), bones) & (dense[:, arms].sum(1) < 0.02)
+        lo, hi = body.verts[self.mask][:, [0, 2]].min(0), body.verts[self.mask][:, [0, 2]].max(0)
+        self.axis = (lo + hi) / 2                              # the middle of the torso, seen from above
+
+
+def hang(verts, torso, cap, cloth):
+    """Per vertex, the way out to where cloth hanging from the torso's bulges lies: (n, 3),
+    horizontal, up to CAP. Around the torso's vertical line, cloth below a point of the torso is at
+    least as far out as it, less HANG per metre down. Only bulges the CLOTH (points) is over count:
+    trousers do not hang from the bust."""
+    out = np.zeros_like(verts)
+    i = np.flatnonzero(torso.mask)
+    under = cKDTree(cloth).query(verts[i], distance_upper_bound=NEAR)[0] < NEAR
+    d = verts[i][:, [0, 2]] - torso.axis
+    r = np.linalg.norm(d, axis=1)
+    sector = np.floor((np.arctan2(d[:, 0], d[:, 1]) + np.pi) / np.radians(2)).astype(int)
+    y = verts[i, 1]
+    reach = np.zeros(len(i))
+    for k in np.unique(sector):
+        for near in (k - 1, k, k + 1):                    # a sector takes its neighbours' bulges too
+            src, dst = np.flatnonzero((sector == near) & under), np.flatnonzero(sector == k)
+            order = src[np.argsort(-y[src])]                  # top down
+            best = np.maximum.accumulate(r[order] - HANG * y[order])
+            at = np.searchsorted(-y[order], -y[dst], side="left") - 1      # the last point strictly above
+            ok = at >= 0
+            reach[dst[ok]] = np.maximum(reach[dst[ok]], best[at[ok]] + HANG * y[dst[ok]] - r[dst[ok]])
+    reach = np.minimum(reach, cap[i])
+    out[i, 0], out[i, 2] = (d / r[:, None].clip(1e-9) * reach[:, None]).T
+    return out
+
+
+def drape(cloth, faces, body, body_faces, cap, torso):
+    """How far to move each point of the cloth (n, 3) so that it lies over the body's hollows
+    filled (filled()) and hangs from the torso's bulges (hang()), keeping its own gap up to THICK
+    above that, and at least MIN_GAP above the skin. Cloth further than NEAR from the skin, or
+    facing away from it, stays."""
+    fill, hung = filled(body, body_faces, cap), hang(body, torso, cap, cloth)
+    deeper = np.linalg.norm(hung, axis=1) > np.linalg.norm(fill, axis=1)
+    fill[deeper] = hung[deeper]
+    keys = np.stack([fill, body, sl.smooth_normals(body, body_faces)], 1)
+    at, dist = sl.carry(body, body_faces, keys, cloth, faces)
+    fill, skin, n = at[:, 0], at[:, 1], at[:, 2]
+    n = n / np.linalg.norm(n, axis=1, keepdims=True).clip(1e-9)
+    depth = np.linalg.norm(fill, axis=1)
+    u = np.where(depth[:, None] > 1e-6, fill / depth[:, None].clip(1e-9), n)       # the way it is lifted
+    gap, along = np.einsum("ij,ij->i", cloth - skin, n), np.einsum("ij,ij->i", cloth - skin, u)
+    target = np.maximum(along, depth + gap.clip(MIN_GAP, THICK))
+    facing = np.einsum("ij,ij->i", sl.smooth_normals(cloth, faces), n) > 0
+    lift = (target - along) * (facing & (dist < NEAR) & (gap < NEAR))
+    return sl.smooth_vectors(cloth, faces, u * lift[:, None], 2)
+
+
+def renormal(c, verts):
+    """c's normals for its vertices moved to VERTS: each turned as its smooth normal turns, so the
+    hard edges stay."""
+    welded, places = weld(c.verts)
+    before = face_normals_to_vertex(places, welded[c.faces])
+    at = np.zeros_like(places)
+    at[welded] = verts
+    n = c.normals + (face_normals_to_vertex(at, welded[c.faces]) - before)[welded]
+    return n / np.linalg.norm(n, axis=1, keepdims=True).clip(1e-9)
+
+
 def covered_skin(body, body_keys, garment, garment_keys, given=None):
     """GIVEN: skin that is covered whatever the cloth's shape says (a mask of vertices). Which of the body's triangles the garment hides, and which of its vertices stay under the
     garment's edge. Returns (hidden per triangle, metres to tuck per vertex, offsets at each slider's ends)."""
@@ -126,6 +247,11 @@ def covered_skin(body, body_keys, garment, garment_keys, given=None):
     ours = {n: d for n, d, _ in garment_keys}
     for name, d, _ in body_keys:
         states.append((body.verts + d, garment.verts + ours.get(name, 0)))
+    for less in (False, True):                   # every slider at 1 at once, and every one at -1
+        names = [n for n, _, _ in body_keys if n.endswith(sl.LESS) == less]
+        if len(names) > 1:
+            d = dict((n, d) for n, d, _ in body_keys)
+            states.append((body.verts + sum(d[n] for n in names), garment.verts + sum(ours.get(n, 0) for n in names)))
     welded, places = weld(body.verts)
     off = []
     for bv, gv in states:
@@ -166,13 +292,19 @@ def fit(c, body_name, body_path, log=print, given=None):
     """The garment's sliders, taken from the skin under it, and the skin it hides: (morphs, extras).
     GIVEN: points on the skin its author hides, or the extras of the mesh as it was fitted before."""
     body, keys = load_cooked(body_path), load_morphs(body_path)
+    cap, torso = span_max(body), Torso(body)
+    lift = drape(c.verts, c.faces, body.verts, body.faces, cap, torso)
+    log(f"  stretched over the body's hollows: up to {np.linalg.norm(lift, axis=1).max() * 1000:.1f} mm out")
+    c.normals = renormal(c, c.verts + lift)
+    c.verts = c.verts + lift
     morphs = []
     if keys:
         moved, _ = sl.carry(body.verts, body.faces, np.stack([d for _, d, _ in keys], 1), c.verts, c.faces)
-        moved = sl.smooth_vectors(c.verts, c.faces, moved, 2)
+        moved = sl.smooth_vectors(c.verts, c.faces, moved, FOLLOW_SMOOTH)
         welded, places = weld(c.verts)
         base = face_normals_to_vertex(places, welded[c.faces])
-        for q, (name, _, _) in enumerate(keys):
+        for q, (name, d, _) in enumerate(keys):
+            moved[:, q] += drape(c.verts + moved[:, q], c.faces, body.verts + d, body.faces, cap, torso)
             size = np.linalg.norm(moved[:, q], axis=1).max()
             if size < sl.TINY:
                 continue
@@ -188,7 +320,9 @@ def fit(c, body_name, body_path, log=print, given=None):
     hidden, tuck, off = covered_skin(body, keys, c, morphs, given)
     log(f"  hides {hidden.sum()} of the {len(body.faces)} triangles of bodies/{body_name}; "
         f"{(tuck > 0).sum()} vertices stay under its edges")
-    for label, o in zip(["as it is", *(f"{n} at 1" for n, _, _ in keys)], off):
+    labels = ["as it is", *(f"{n.removesuffix(sl.LESS)} at -1" if n.endswith(sl.LESS) else f"{n} at 1" for n, _, _ in keys),
+              "every slider at 1", "every slider at -1"]
+    for label, o in zip(labels, off):
         through = lambda mask: int((o[mask] < 0).sum())
         all_covered = ~np.isnan(o)
         log(f"    {label}: skin through the cloth at {through(all_covered)} vertices before, "

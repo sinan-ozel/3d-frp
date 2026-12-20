@@ -1,0 +1,10 @@
+group: female_humanoid
+body: young_human
+skin: young_human
+head: young_human
+face: young_human
+animation: idle_loop
+initial_outfit:
+  - jogging_shirt/black_jogging_shirt
+  - casual_pants/flowered_casual_pants
+  - sneakers/red_sneakers

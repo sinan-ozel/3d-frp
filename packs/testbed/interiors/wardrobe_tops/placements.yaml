@@ -1,0 +1,16 @@
+# The tops no other wardrobe wears, with trousers and shoes. ./run viewer --interior=testbed/interiors/wardrobe_tops
+lamp1: {object: core/static/lamps/ceiling_lamp, at: [-1.6, 3.0, 2.0]}
+lamp2: {object: core/static/lamps/ceiling_lamp, at: [0.0, 3.0, 2.0]}
+lamp3: {object: core/static/lamps/ceiling_lamp, at: [1.6, 3.0, 2.0]}
+lamp4: {object: core/static/lamps/ceiling_lamp, at: [-1.6, 3.0, 0.0]}
+lamp5: {object: core/static/lamps/ceiling_lamp, at: [0.0, 3.0, 0.0]}
+lamp6: {object: core/static/lamps/ceiling_lamp, at: [1.6, 3.0, 0.0]}
+
+tops_01: {npc: testbed/npc/wardrobe_tops/tops_01, at: [-2.1, 0.0, 0.6]}
+tops_02: {npc: testbed/npc/wardrobe_tops/tops_02, at: [-1.5, 0.0, 0.6]}
+tops_03: {npc: testbed/npc/wardrobe_tops/tops_03, at: [-0.9, 0.0, 0.6]}
+tops_04: {npc: testbed/npc/wardrobe_tops/tops_04, at: [-0.3, 0.0, 0.6]}
+tops_05: {npc: testbed/npc/wardrobe_tops/tops_05, at: [0.3, 0.0, 0.6]}
+tops_06: {npc: testbed/npc/wardrobe_tops/tops_06, at: [0.9, 0.0, 0.6]}
+tops_07: {npc: testbed/npc/wardrobe_tops/tops_07, at: [1.5, 0.0, 0.6]}
+tops_08: {npc: testbed/npc/wardrobe_tops/tops_08, at: [2.1, 0.0, 0.6]}

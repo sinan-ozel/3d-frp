@@ -457,6 +457,41 @@ def test_garments(tmp):
     check("skin at the hem is tucked below the cloth, at weight 1 too", hem.any() and tuck[hem].min() > 0.005, tuck[hem].min() if hem.any() else 0)
 
 
+def test_physics():
+    print("physics")
+    import types
+    from scipy.spatial import cKDTree
+    import trimesh
+    import garment
+    import physics
+    from character import Character, Part
+    box = trimesh.creation.box((0.2, 0.4, 0.2))
+    verts, faces = np.array(box.vertices) + [0, 0.5, 0], np.array(box.faces)
+    n = len(verts)
+    rest = np.stack([np.eye(4)] * 2)
+    rest[0][:3, 3], rest[1][:3, 3] = [0, 0.3, 0], [0, 0.5, 0]
+    joints = np.zeros((n, 4), int)
+    joints[verts[:, 1] > 0.5, 0] = 1
+    c = Character(["Hips", "Spine"], np.array([-1, 0]), rest, verts, verts * 0, np.zeros((n, 2)), faces,
+                  np.zeros(len(faces), int), joints, np.tile([1., 0, 0, 0], (n, 1)), [Part("body")])
+    wider = verts * [0.1, 0, 0]                                     # 10% wider
+    p = physics.physics(c, [("weight", wider, None), ("nose_width", wider, None)], {"weight": 900})
+    vol = sum(b["volume"] for b in p["bones"])
+    check("the volume inside the skin", abs(vol - 0.016) < 1e-9, vol)
+    check("a slider adds its volume, at its density", abs(sum(p["keys"]["weight"]["volume"]) - 0.0016) < 1e-9
+          and p["keys"]["weight"]["density"] == 900 and "nose_width" not in p["keys"], p["keys"].keys())
+    pts = physics.decode(p["bones"][0]["points"])
+    check("shape points are skin points, to 0.1 mm", np.abs(cKDTree(verts).query(pts)[0]).max() < 1e-4, pts)
+
+    y = np.linspace(0.6, 1.2, 61)                                   # cloth hangs below a bulge
+    r = np.where(np.abs(y - 1.0) < 1e-6, 0.15, 0.1)
+    torso_pts = np.c_[r, y, np.zeros_like(y)]
+    torso = types.SimpleNamespace(mask=np.ones(len(y), bool), axis=np.zeros(2))
+    reach = np.linalg.norm(garment.hang(torso_pts, torso, np.full(len(y), 0.06), torso_pts), axis=1)
+    want = (0.15 - garment.HANG * (1.0 - y) - 0.1).clip(0, 0.06) * (y < 1.0 - 1e-6)
+    check("cloth falls from a bulge, coming in slowly", np.allclose(reach, want, atol=1e-6), np.c_[y, reach, want][35:42])
+
+
 def main():
     with tempfile.TemporaryDirectory() as t:
         tmp = Path(t)
@@ -474,6 +509,7 @@ def main():
         test_mpfb(Path(t))
     with tempfile.TemporaryDirectory() as t:
         test_garments(Path(t))
+    test_physics()
     test_wrap()
     test_sketchfab()
     test_bone_names()

@@ -29,7 +29,7 @@ NPC World is a pack-driven 3D platform for lit interior rooms. It is meant to ho
 **Non-goals**
 
 - Open worlds, outdoor terrain, multiplayer.
-- A height or skeleton-scale slider. Height belongs to the body triplet.
+- A height or skeleton-scale slider. Height belongs to the group: a shorter or taller character is another group, as is another clothing size.
 - Runtime dependence on any third-party asset format. NIF, glTF and FBX are import formats only.
 - Skyrim compatibility beyond importing: no tint masks, no model-space normal maps at runtime, no HKX animations (ADR 0004).
 
@@ -204,7 +204,9 @@ A group is one or more characters that share a mesh topology, UV layout and skel
 
 A group is defined by its `reference/` folder. The reference body and head **are** the group's contract. Every body in the group has the reference body's skeleton, UV layout and slider shape keys. If the group splits heads from bodies, every head has the reference head's neck ring and UV layout, and every body has the same neck ring. The group's eyeball mesh is `reference/eyes/mesh.glb`. Skin palettes sit next to them.
 
-Inside a group, any body works with any head, skin, face, eyes and headgear. Across groups, parts and textures do not transfer. What does transfer is animation: every group follows the same two name standards, below.
+Inside a group, any body works with any head, skin, face, eyes, headgear and garment. Across groups, parts and textures do not transfer. What does transfer is animation: every group follows the same two name standards, below.
+
+A group is also **one clothing size and one creature size**. As in life, clothes made for one size do not fit another, so a heavier build, a different size of shirt or a much taller kind of person is a new group, not a body in the same one. Groups are named for this: sex, then the size category of D&D 5e (tiny, small, medium, large), then `humanoid`, then the clothing size, such as `female_medium_humanoid_s`, `female_medium_humanoid_m` and `female_medium_humanoid_l`. The bodies inside a group are different meshes of the same size: a satyr can sit next to a human, on the same skeleton, wearing the same garments where its shape allows. Within a size, sliders (weight, tone and others) give each person their build; height comes with the group.
 
 A pack with a folder of an existing group's name and no `reference/` inside adds parts to that group. A pack with a folder that has its own `reference/` defines a new group.
 
@@ -247,7 +249,7 @@ face: john
 eyes: grey_blue
 headgear: [hair/short_messy]
 palette: tone_04
-sliders: { weight: 0.3, muscle: 0.7 }
+sliders: { weight: 0.3, upper_body_tone: 0.7 }
 ```
 
 **File formats**
@@ -294,7 +296,7 @@ An NPC's look is up to three parts and three textures, all from one group: a bod
 
 **Body**
 
-Mesh, skeleton and animations are authored together at true size and live in one folder. Height and proportions belong to the body, so there is no height slider and no bone scaling anywhere. The skeleton must match the group's reference body and carry the standard humanoid bone names. Proportions may differ freely within that structure.
+Mesh, skeleton and animations are authored together at true size and live in one folder. Height and proportions belong to the group, so there is no height slider and no bone scaling anywhere: a shorter or taller character is another group. The skeleton must match the group's reference body and carry the standard humanoid bone names.
 
 The skeleton carries **physics weights**: for each bone in the group's physics template, a mass, a collision shape and joint limits. They come from the body, not from a global template, so a heavy-set body falls differently from a slight one.
 
