@@ -21,11 +21,11 @@ Not planned: `OpenPose` as a rig to import. It has no finger bones, and it is a 
 - [ ] **Retire the group `man`.** No NPC uses it any more, and all its heads but `eric` (a shirt collar on the neck) are in `male_medium_humanoid_m`. Delete it, or keep it for its scanned body.
 - [ ] **Heads without hair.** A head is the head alone: `human_group head` keeps the source's hair today, and should cut it off and leave the scalp. Hair comes from the hair folders (below). A source whose hair is part of the same surface as the head (most scans and generated models) cannot give a head.
 - [ ] **More heads and bodies for fantasy races**: elves, half-orcs, tieflings, satyrs, dwarves; and perhaps cartoonish ones. Bodies on the same skeleton join an existing group; others need groups of their own.
-- [ ] **A face from a photo.** A face-landmark detector (MediaPipe Face Landmarker, Apache 2.0, 478 points) finds the same points on a portrait and on a render of our head; the photo is warped, triangle by triangle, from its points to the head's texture, and blended into the skin around it. With an image generator for the portraits, many characters from one head.
+- [ ] **A face from a photo.** A face-landmark detector (MediaPipe Face Landmarker, Apache 2.0, 478 points) finds the same points on a portrait and on a render of our head; the photo is warped, triangle by triangle, from its points to the head's texture, and blended into the skin around it. The portraits come from an image generator run locally (Z-Image, for instance), prompted for a passport photo: front-on, neutral face, even light, plain background. That is what the warp needs (see the limits below), and gives many characters from one head with no real person involved.
   - texture only: the shape of the head stays, so a narrow face on a wide head still looks wide. Shape too would need a face model; the known ones (FLAME, DECA) are for research only
   - a portrait gives the front only: the sides, ears and neck keep the head's own skin, and their colour is matched to the photo
   - light and shadow in the photo stay in the texture: evenly lit portraits only
-  - photos of real people only with their consent; generated faces are the main use
+  - photos of real people only with their consent; generated passport photos are the main use, and a generated face can still look like someone real by chance
 - [ ] **Groups that are not human.** The engine plays any skeleton; the import tools ask for a humanoid one. Add an importer for one-piece creatures (deer, dragon), whose file brings its own skeleton and clips.
 
 ## What characters wear
