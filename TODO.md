@@ -18,7 +18,14 @@ Not planned: `OpenPose` as a rig to import. It has no finger bones, and it is a 
 
 - [x] **A man's body** (Sinan). Made with MakeHuman (MPFB), undressed, as a new group `male_medium_humanoid_m`: an MPFB body does not fit the group `man`, whose proportions come from a scan. Steps: [docs/mpfb.md](docs/mpfb.md), "A man, in two complexions".
 - [x] **The man's darker complexion** (Sinan). The same person exported again with another skin, and imported with `--only skin`.
-- [ ] **Retire the group `man`** once `male_medium_humanoid_m` stands: refit its heads to the new group, or drop them.
+- [ ] **Retire the group `man`.** No NPC uses it any more, and all its heads but `eric` (a shirt collar on the neck) are in `male_medium_humanoid_m`. Delete it, or keep it for its scanned body.
+- [ ] **Heads without hair.** A head is the head alone: `human_group head` keeps the source's hair today, and should cut it off and leave the scalp. Hair comes from the hair folders (below). A source whose hair is part of the same surface as the head (most scans and generated models) cannot give a head.
+- [ ] **More heads and bodies for fantasy races**: elves, half-orcs, tieflings, satyrs, dwarves; and perhaps cartoonish ones. Bodies on the same skeleton join an existing group; others need groups of their own.
+- [ ] **A face from a photo.** A face-landmark detector (MediaPipe Face Landmarker, Apache 2.0, 478 points) finds the same points on a portrait and on a render of our head; the photo is warped, triangle by triangle, from its points to the head's texture, and blended into the skin around it. With an image generator for the portraits, many characters from one head.
+  - texture only: the shape of the head stays, so a narrow face on a wide head still looks wide. Shape too would need a face model; the known ones (FLAME, DECA) are for research only
+  - a portrait gives the front only: the sides, ears and neck keep the head's own skin, and their colour is matched to the photo
+  - light and shadow in the photo stay in the texture: evenly lit portraits only
+  - photos of real people only with their consent; generated faces are the main use
 - [ ] **Groups that are not human.** The engine plays any skeleton; the import tools ask for a humanoid one. Add an importer for one-piece creatures (deer, dragon), whose file brings its own skeleton and clips.
 
 ## What characters wear
@@ -61,6 +68,7 @@ Not planned: `OpenPose` as a rig to import. It has no finger bones, and it is a 
   - medieval: viking dress, celtic skirt and bodice, chitons, medieval dress, ponchos, capes (community 143, 12, 1962, 1379, 64, 2048)
   - trench coat (community 1815)
   - leather jacket and denim jacket over a T-shirt (community 1203 with 1955, and with 954): two layers in one mesh, so the shirt shows through the jacket when the sliders move. Removed from the library until then
+- [ ] **Hair**, as a kind of its own: in `<group>/hair/<name>/`, with a definition of its own (docs/formats), worn on any head of the group. Part of Path C: long hair swings and collides with the body. Short hair can start as a stiff mesh, as garments do.
 - [ ] **Hats, helmets and gloves.** They need slots of their own, such as `head` and `hands`. Found: templar, corinthian, leather and horned helmets, chainmail hood and gloves, wizard hat, flat cap, beanie (community 2014, 667, 1457, 1487, 2016, 2018, 1481, 1814, 2088).
 - [x] **Body sliders** ([docs/formats/sliders.md](docs/formats/sliders.md)): weight, upper and lower body tone, breasts, belly, hips and thighs, from MakeHuman's targets, -1 to 1, changeable in the game. Garments hang over the body's hollows and follow every slider.
 - [x] **Collision shapes and mass that follow the sliders**: a convex shape per bone, and its mass from the volume inside the skin.
@@ -69,8 +77,15 @@ Not planned: `OpenPose` as a rig to import. It has no finger bones, and it is a 
 - [x] **Garments for `male_medium_humanoid_m`**, with their sliders.
   - [x] his chest was soft and every top showed a bust: his chest is now lifted and smooth, without a `breasts` slider (`./run sliders bake`)
   - [ ] the man's `cargo_pants` show patches of the underwear at the hips and thighs at `weight` 1, and more at `hips` and `thighs` 1. The import's check reports no skin through them, as it looks at vertices only: let it look at the middles of the cloth's large triangles too
-- [ ] **The older group `man`**: its heads, but for `eric` (a shirt collar on the neck), are now in `male_medium_humanoid_m` too; keep it for its scanned body, or retire it.
 - [ ] **High heels.** A heeled shoe needs the foot inside to be posed; today it stays flat.
+
+## Video memory
+
+The game shares a 12 GB card with the LLM. See [docs/texture_memory.md](docs/texture_memory.md).
+
+- [ ] **Compress textures** (BC1, BC7, BC5): they are loaded uncompressed today, at 4 bytes a pixel, and BC7 takes 1 and BC1 0.5. This includes the skin blended for each NPC.
+- [ ] **Measure the video memory of a full room**, with and without compression.
+- [ ] Perhaps, after that: **Intel's neural texture compression (TSNC)**, another 2 to 4 times less than block compression. Train offline, and decode in C# and shaders only.
 
 ## More Notes and TODO from Sinan
 - I am note so sure about striped shirts or tops for the Path A. I am interested in tattoos, however, and furthermore, I want these to be very easy to create.
@@ -87,4 +102,4 @@ Not planned: `OpenPose` as a rig to import. It has no finger bones, and it is a 
 - We may want to have some tools and descriptives for people to generate garments with an LLM assistance.
 - We may want to include an MCP server or something of the sort to help an LLM generate interiors and NPCs.
 - Just like each NPC can behave like an MCP server and an LLM, we might want to have a Dungeon Master/Game Master Agent. This one has access to a wider set of tools that actually change the world.
-- [ ] Extend *_medium_humanoid_m bodies to satyrs, and whatever D&D models you can find, perhaps even some cartoonish characters.
+- [ ] Extend *_medium_humanoid_m bodies to satyrs, and whatever D&D models you can find, perhaps even some cartoonish characters. (See "More heads and bodies for fantasy races".)
