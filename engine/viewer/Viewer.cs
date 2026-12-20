@@ -30,6 +30,7 @@ namespace NpcWorld.Viewer;
 ///   --collisions            show the collision shapes
 ///   --sweep=build/sweep     photograph every NPC alone, front and back, at each of SweepSettings,
 ///                           into FOLDER/&lt;npc&gt;/&lt;setting&gt;_front.png, then quit
+///   --only=outfit_03,outfit_05   with --sweep: only these NPCs
 ///   --trace                 print rigid body positions 10 times a second
 /// </summary>
 public partial class Viewer : Node3D
@@ -216,7 +217,9 @@ public partial class Viewer : Node3D
             if (_shot is null && _sweep.Count == 0)
             {
                 var all = Npcs();
+                var only = _args.GetValueOrDefault("only")?.Split(',');
                 for (int i = 0; i < all.Count; i++)
+                    if (only is null || only.Contains(all[i].GetParent().Name.ToString()))
                     foreach (var (name, _) in SweepSettings)
                         foreach (var back in new[] { false, true })
                             _sweep.Enqueue((i, name, back));

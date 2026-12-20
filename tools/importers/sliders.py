@@ -65,9 +65,13 @@ BODY_POINTS = 13380    # MakeHuman's base mesh: its first points are the body, t
 _MACRO = "universal-{sex}-young-%s"
 _AVERAGE = [(_MACRO % "averagemuscle-averageweight", -1.0)]
 _CUP = "female-young-averagemuscle-averageweight-%scup-averagefirmness"
+# the share of MakeHuman's weight range the weight slider covers: at 1, still one clothing size
+# (docs/design.md, Groups); a heavier build is another group
+WEIGHT_RANGE = 0.5
+_scaled = lambda recipe, k: [(name, w * k) for name, w in recipe]
 BODY_SLIDERS = {
-    "weight": ([(_MACRO % "averagemuscle-maxweight", 1.0), *_AVERAGE],
-               [(_MACRO % "averagemuscle-minweight", 1.0), *_AVERAGE]),
+    "weight": ([(_MACRO % "averagemuscle-maxweight", WEIGHT_RANGE), *_scaled(_AVERAGE, WEIGHT_RANGE)],
+               [(_MACRO % "averagemuscle-minweight", WEIGHT_RANGE), *_scaled(_AVERAGE, WEIGHT_RANGE)]),
     "upper_body_tone": ([(_MACRO % "maxmuscle-averageweight", 1.0), *_AVERAGE],
                         [(_MACRO % "minmuscle-averageweight", 1.0), *_AVERAGE]),
     "lower_body_tone": ([(_MACRO % "maxmuscle-averageweight", 1.0), *_AVERAGE],

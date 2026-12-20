@@ -288,9 +288,23 @@ def unpack_bits(text, n):
     return np.unpackbits(np.frombuffer(base64.b64decode(text), np.uint8), bitorder="little")[:n].astype(bool)
 
 
-def fit(c, body_name, body_path, log=print, given=None):
+def multipliers(folder):
+    """garment.yaml's slider_multiplier: {slider: {x: k}}, as {slider: k}. A slider's movement across
+    the body (x) is multiplied by k, for a garment that should widen more or less than the skin under it."""
+    f = Path(folder) / "garment.yaml"
+    found = (yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("slider_multiplier") if f.exists() else None
+    out = {}
+    for name, axes in (found or {}).items():
+        if not isinstance(axes, dict) or set(axes) - {"x"} or not isinstance(axes.get("x"), (int, float)) or axes["x"] <= 0:
+            raise SystemExit(f"{f}: slider_multiplier.{name} takes one number above 0, as x: 1.1")
+        out[name] = float(axes["x"])
+    return out
+
+
+def fit(c, body_name, body_path, log=print, given=None, multiplier=None):
     """The garment's sliders, taken from the skin under it, and the skin it hides: (morphs, extras).
-    GIVEN: points on the skin its author hides, or the extras of the mesh as it was fitted before."""
+    GIVEN: points on the skin its author hides, or the extras of the mesh as it was fitted before.
+    MULTIPLIER: {slider: k} from garment.yaml, each slider's sideways movement times k."""
     body, keys = load_cooked(body_path), load_morphs(body_path)
     cap, torso = span_max(body), Torso(body)
     lift = drape(c.verts, c.faces, body.verts, body.faces, cap, torso)
@@ -304,6 +318,8 @@ def fit(c, body_name, body_path, log=print, given=None):
         welded, places = weld(c.verts)
         base = face_normals_to_vertex(places, welded[c.faces])
         for q, (name, d, _) in enumerate(keys):
+            if k := (multiplier or {}).get(name.removesuffix(sl.LESS)):
+                moved[:, q, 0] *= k                                 # then hung over the body again, so never inside it
             moved[:, q] += drape(c.verts + moved[:, q], c.faces, body.verts + d, body.faces, cap, torso)
             size = np.linalg.norm(moved[:, q], axis=1).max()
             if size < sl.TINY:
@@ -365,7 +381,7 @@ def refresh(group_name, only_body=None, log=print):
             continue
         log(f"  garment {path.parent.name}")
         c = load_cooked(path)
-        write(path, c, *fit(c, body, there[body], log, extras))
+        write(path, c, *fit(c, body, there[body], log, extras, multipliers(path.parent)))
 
 
 # ---- from an export ----------------------------------------------------------------------------
@@ -570,7 +586,7 @@ def main(argv=None):
     keep = set(range(len(c.names))) - set(c.subtree(c.bone("Neck"))) | {c.bone("Neck")}
     hg.reassign(c, sorted(keep), c.bone("Neck"))              # a garment hangs on the body's bones, not the head's
     print(f"{args.name}: {title}, {len(c.faces)} triangles, on bodies/{body}")
-    write(out / "mesh.glb", c, *fit(c, body, there[body], given=hides))
+    write(out / "mesh.glb", c, *fit(c, body, there[body], given=hides, multiplier=multipliers(out)))
     files = save_texture(used[0], c, out / "textures", look)
     (out / "garment.yaml").write_text(f"slots: [{', '.join(slots)}]\n")
     label = args.label or look.replace("_", " ").capitalize()

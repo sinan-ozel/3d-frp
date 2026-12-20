@@ -5,4 +5,4 @@ head: young_human
 face: young_human
 animation: idle_loop
 initial_outfit:
-  - templar_outfit/templar_outfit
+  - chainmail/steel_chainmail

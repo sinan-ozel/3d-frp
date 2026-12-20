@@ -5,4 +5,6 @@ head: young_human
 face: young_human
 animation: idle_loop
 initial_outfit:
-  - elf_outfit/green_elf_outfit
+  - leather_vest/black_leather_vest
+  - plain_leather_pants/leather
+  - studded_boots/brown_studded_boots

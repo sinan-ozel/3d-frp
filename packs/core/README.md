@@ -59,7 +59,6 @@ All made for the body of `young_human`, from MakeHuman's [asset packs](https://s
 | `sweater` | torso, both arms and forearms | `fisherman_sweater` | MargaretToigo | CC0-1.0 | shirts01 |
 | `t_shirt` | torso, both arms | `basic_t_shirt` | MargaretToigo | CC0-1.0 | shirts01 |
 | `tank_top` | torso | `giraffe_tank_top` | MargaretToigo | CC0-1.0 | shirts01 |
-| `tube_top` | torso | `funky_tube_top` | skalldyrssuppe | CC0-1.0 | shirts01 |
 | `cargo_pants` | legs, thighs, waist | `black_cargo_pants` | Cortu | CC0-1.0 | pants01 |
 | `harem_pants` | legs, thighs, waist | `flowered_harem_pants` | MargaretToigo | CC0-1.0 | pants01 |
 | `jeans` | legs, thighs, waist | `grey_jeans` | Mindfront | CC-BY-4.0 | pants02 |
@@ -78,7 +77,7 @@ All made for the body of `young_human`, from MakeHuman's [asset packs](https://s
 | `leather_boots` | feet, legs | `grey_leather_boots` | madmanny | CC-BY-4.0 | shoes03 |
 | `viking_boots` | feet, legs | `viking_boots` | RehmanPolanski | CC0-1.0 | suits02 |
 | `winter_boots` | feet, legs | `yellow_winter_boots` | punkduck | CC-BY-3.0 | shoes03 |
-| `viking_outfit` | all nine | `viking_outfit` | RehmanPolanski | CC0-1.0 | suits02 |
+| `viking_tunic` | torso, both arms and forearms | `viking_tunic` | RehmanPolanski | CC0-1.0 | suits02 |
 
 From MakeHuman's community collection (the number is for `./run makehuman get`). Several numbers make one garment:
 
@@ -87,12 +86,8 @@ From MakeHuman's community collection (the number is for `./run makehuman get`).
 | `leather_armor` | torso | `brown_leather_armor` | MaciekG | CC-BY-4.0 | 1464 |
 | `plain_leather_pants` | legs, thighs, waist | `leather` | MaciekG | CC-BY-4.0 | 1463 |
 | `studded_boots` | feet | `brown_studded_boots` | MaciekG | CC-BY-4.0 | 1461 |
-| `elf_outfit` | all nine | `green_elf_outfit` | o4saken | CC0-1.0 | 248, 251 |
-| `germanic_outfit` | all nine | `green_germanic_outfit` | Aethelraed_Unraed | CC0-1.0 | 144 |
-| `bronze_age_outfit` | torso, both arms and forearms, waist, thighs | `brown_bronze_age_outfit` | Aethelraed_Unraed | CC0-1.0 | 145 |
 | `chainmail` | all nine | `steel_chainmail` | javherre | CC0-1.0 | 2015 |
-| `templar_outfit` | all nine | `templar_outfit` | javherre | CC0-1.0 | 2015, 2017 |
-| `sashed_tunic` | torso, waist, thighs, legs | `flowered_sashed_tunic` | DredNicolson, MaciekG | CC-BY-4.0 | 409, 1463 |
+| `sashed_tunic` | torso | `flowered_sashed_tunic` | DredNicolson | CC-BY-4.0 | 409 |
 | `leather_vest` | torso | `black_leather_vest` | namuhekam | CC0-1.0 | 1849 |
 | `goth_jacket` | torso, both arms | `black_goth_jacket` | o4saken | CC0-1.0 | 247 |
 | `boho_pants` | legs, thighs, waist | `black_boho_pants` | Elvaerwyn | CC-BY-4.0 | 1809 |
@@ -118,7 +113,6 @@ From MakeHuman's community collection (the number is for `./run makehuman get`).
 | `work_pants` | legs, thighs, waist | `grey_work_pants` | Elvaerwyn | CC-BY-4.0 | 1959 |
 | `puffer_pants` | legs, thighs, waist | `teal_puffer_pants` | Elvaerwyn | CC-BY-4.0 | 2092 |
 | `coveralls` | all but feet | `navy_coveralls` | Elvaerwyn | CC-BY-4.0 | 2698 |
-| `pantsuit` | all but feet | `pink_pantsuit` | MargaretToigo | CC0-1.0 | 1739 |
 | `double_breasted_suit` | all but feet | `grey_double_breasted_suit` | MargaretToigo | CC0-1.0 | 1742 |
 | `combat_boots` | feet, legs | `black_combat_boots` | learning | CC0-1.0 | 11 |
 | `topboots` | feet, legs | `black_topboots` | learning | CC0-1.0 | 130 |
@@ -167,7 +161,6 @@ g shirts02 shirt torso,left_arm,right_arm,left_forearm,right_forearm black_shirt
 g shirts01 sweater torso,left_arm,right_arm,left_forearm,right_forearm fisherman_sweater "Fisherman Sweater" "MargaretToigo" CC0-1.0 $M/shirts01/clothes/toigo_fisherman_sweater/*.mhclo --shorten 0.107
 g shirts01 t_shirt torso,left_arm,right_arm basic_t_shirt "Basic T-Shirt" "MargaretToigo" CC0-1.0 $M/shirts01/clothes/toigo_basic_tucked_t-shirt/*.mhclo
 g shirts01 tank_top torso giraffe_tank_top "Giraffe Tank Top" "MargaretToigo" CC0-1.0 $M/shirts01/clothes/toigo_keyhole_tank_top/*.mhclo
-g shirts01 tube_top torso funky_tube_top "Funky Tube Top" "skalldyrssuppe" CC0-1.0 $M/shirts01/clothes/skalldyrssuppe_tube_top_funky_colors/*.mhclo
 g pants01 cargo_pants legs,thighs,waist black_cargo_pants "Black Cargo Pants" "Cortu" CC0-1.0 $M/pants01/clothes/cortu_cargo_pants/*.mhclo
 g pants01 harem_pants legs,thighs,waist flowered_harem_pants "Flowered Harem Pants" "MargaretToigo" CC0-1.0 $M/pants01/clothes/toigo_harem_pants/*.mhclo
 g pants02 jeans legs,thighs,waist grey_jeans "Grey Jeans" "Mindfront" CC-BY-4.0 $M/pants02/clothes/mindfront_male_trousers_1/*.mhclo
@@ -186,7 +179,7 @@ g shoes03 biker_boots feet,legs black_biker_boots "Black Biker Boots" "Mindfront
 g shoes03 leather_boots feet,legs grey_leather_boots "Grey Leather Boots" "madmanny" CC-BY-4.0 $M/shoes03/clothes/madmanny_tight_leather_boots/*.mhclo
 g suits02 viking_boots feet,legs viking_boots "Viking Boots" "RehmanPolanski" CC0-1.0 $M/suits02/clothes/rehmanpolanski_viking_boots/*.mhclo
 g shoes03 winter_boots feet,legs yellow_winter_boots "Yellow Winter Boots" "punkduck" CC-BY-3.0 $M/shoes03/clothes/punkduck_winter_boots/*.mhclo
-g suits02 viking_outfit torso,left_arm,right_arm,left_forearm,right_forearm,waist,thighs,legs,feet viking_outfit "Viking Outfit" "RehmanPolanski" CC0-1.0 $M/suits02/clothes/rehmanpolanski_viking_tunic/*.mhclo $M/suits02/clothes/rehmanpolanski_viking_pants/*.mhclo $M/suits02/clothes/rehmanpolanski_viking_boots/*.mhclo
+g suits02 viking_tunic torso,left_arm,right_arm,left_forearm,right_forearm viking_tunic "Viking Tunic" "RehmanPolanski" CC0-1.0 $M/suits02/clothes/rehmanpolanski_viking_tunic/*.mhclo
 ```
 
 The garments with numbers, and the painted underwear:
@@ -200,12 +193,8 @@ c() { n=$1 s=$2 k=$3 l=$4; shift 4; f=(); o=()
 c leather_armor torso brown_leather_armor "Leather Armour" 1464
 c plain_leather_pants $L leather "Plain Leather Pants" 1463
 c studded_boots feet brown_studded_boots "Studded Boots" 1461
-c elf_outfit $T,$L,feet green_elf_outfit "Elf Outfit" 248 251
-c germanic_outfit $T,$L,feet green_germanic_outfit "Germanic Outfit" 144
-c bronze_age_outfit $T,waist,thighs brown_bronze_age_outfit "Bronze Age Outfit" 145
 c chainmail $T,$L,feet steel_chainmail "Chainmail" 2015
-c templar_outfit $T,$L,feet templar_outfit "Templar Outfit" 2015 2017
-c sashed_tunic torso,$L flowered_sashed_tunic "Sashed Tunic with Leather Pants" 409 1463
+c sashed_tunic torso flowered_sashed_tunic "Sashed Tunic" 409
 c leather_vest torso black_leather_vest "Leather Vest" 1849 --texture=Vest_Base_Color.png
 c goth_jacket $S black_goth_jacket "Goth Jacket" 247
 c boho_pants $L black_boho_pants "Boho Pants" 1809
@@ -231,7 +220,6 @@ c casual_pants $L flowered_casual_pants "Flowered Pants" 3244
 c work_pants $L grey_work_pants "Work Pants" 1959
 c puffer_pants $L teal_puffer_pants "Puffer Pants" 2092
 c coveralls $T,$L navy_coveralls "Coveralls" 2698
-c pantsuit $T,$L pink_pantsuit "Pantsuit" 1739
 c double_breasted_suit $T,$L grey_double_breasted_suit "Double-breasted Suit" 1742
 c combat_boots feet,legs black_combat_boots "Combat Boots" 11
 c topboots feet,legs black_topboots "Topboots" 130

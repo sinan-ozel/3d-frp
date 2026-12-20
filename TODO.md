@@ -24,9 +24,16 @@ Not planned: `OpenPose` as a rig to import. It has no finger bones, and it is a 
 ## What characters wear
 
 - [x] **Garments (Path B)** ([docs/formats/garments.md](docs/formats/garments.md)): clothes and armour as separate meshes, with the skin under them left out.
-- [x] **A library of garments**, with pants, shoes, boots and armour: 80, listed in [packs/core/README.md](packs/core/README.md).
+- [x] **A library of garments**, with pants, shoes, boots and armour: 74, listed in [packs/core/README.md](packs/core/README.md).
 - [ ] **Garments on a second body.** A group is one clothing size, so every body in it should wear the group's garments as fitted (a satyr next to a human: same skeleton, same size, another mesh). Still to do: a check that measures a new body against every garment, where they overlap, and says where skin comes through.
-- [ ] **Groups by size.** Name groups by sex, D&D 5e size and clothing size: `female_medium_humanoid_s`, `female_medium_humanoid_m`, `female_medium_humanoid_l` (and the same for men). `female_humanoid` becomes one of them; the others are new groups with their own bodies, heads and garments, refitted from the same MakeHuman downloads.
+- [ ] **Groups by size.** Name groups by sex, D&D 5e size and clothing size.
+  - [ ] rename `female_humanoid` to `female_medium_humanoid_m`
+  - [ ] make `female_medium_humanoid_s` and `female_medium_humanoid_l`, with their garments. Neighbouring sizes meet at their borders: the lightest `_m` is the heaviest `_s`, and the heaviest `_m` the lightest `_l`, so an NPC can be moved to the next size, perhaps even in the game.
+  - [ ] the same three for men, `male_medium_humanoid_s`, `_m` and `_l`, with their garments
+  - [ ] later: `(male|female)_small_humanoid_(s|m|l)`, for hobbits, halflings, gnomes, dwarves, perhaps goblins. They do not meet the medium groups at the borders; keep their ranges reasonable. Needs bodies and garments that fit them; not every conversion may work.
+- [ ] **A height slider** that changes height only a little: every clothing size of one creature size has the same height, and stretching bones fails at larger ranges. It sets bone offsets (cheap at runtime); the Hips' movement in clips, collision shapes, mass, walking speed and step height scale with it. The breast bones move the same way with the breasts slider (docs/design.md, Body).
+- [ ] **Tucked in or left out.** A top and trousers both reach the waist, so one shows through the other. The NPC file could say which is tucked in; that one would lose its triangles under the other. Not designed yet.
+- [x] **Slider multiplier** for a garment that widens too much or too little: `slider_multiplier.weight.x` in `garment.yaml` (docs/formats/garments.md).
 - [x] **Garments straight from a MakeHuman download**, with one command and without Blender.
 - [x] **Family-friendly skins**, before anything is pushed. Plain underwear is painted into the skin itself ([docs/mpfb.md](docs/mpfb.md), "Underwear, painted on"); no garment or layer is added.
   - [x] both skins of `female_humanoid`, and the body's mesh smoothed under it
@@ -38,7 +45,7 @@ Not planned: `OpenPose` as a rig to import. It has no finger bones, and it is a 
   - hero, heroine, body and skin suits, wetsuit, triathlon suit (suits02, suits03)
   - over-knee boots that fit like stockings (shoes01)
   - motorcycle pants, riding breeches, sports tights, leotards (community 836, 1565, 3551, 3575)
-  - in the library already, but tight enough to become overlays: `tube_top`, `halter_top`, `bodice`
+  - in the library already, but tight enough to become overlays: `halter_top`, `bodice`
 - [ ] **Drapes (Path C):** clothes that swing, with physics and collision. It should need no work per garment: import, choose slots, done. Candidates:
   - monk robe, wizard robe, long open cardigan (suits02, suits03, shirts02)
   - ruffled flares and elephant pants (pants02)
@@ -52,3 +59,20 @@ Not planned: `OpenPose` as a rig to import. It has no finger bones, and it is a 
 - [ ] **Garments that change in the game**, like sliders: put on and taken off at runtime, with their mass.
 - [ ] **Sliders for `male_humanoid`'s garments**, when it has some, and for the older group `man`, or retire it.
 - [ ] **High heels.** A heeled shoe needs the foot inside to be posed; today it stays flat.
+
+## More Notes and TODO from Sinan
+- I am note so sure about striped shirts or tops for the Path A. I am interested in tattoos, however, and furthermore, I want these to be very easy to create.
+- [ ] For Path A, I think that we want leggings. I would like to add one garment called leggins, and then add multiple textures to it, includeing opaque and transparent ones for different effects, i.e. leggings vs tights. The idea is to test the tranparency, but also give a good way to deal with the pants and tops clipping issue.
+- All of the garments, whether Path A, B, or C, share the slots. It makes sense for Path A garments to take zero slots, some time.
+- [ ] Garments should get a description. This should go into garment.yaml. It should also have stand-ins with curly brackets, particular for color. For example, garment.yaml could have description that reads "Military uniform: {color} pants with {belt_color} belt", and then the file navy_uniform_pants.yaml would have color: nacy and belt_color: black. (And then it is easy to change to miltary colors) This will eventually show up on the interface, but will also feed into an LLM for NPCs to choose colors, so they sort of have to be brief not to exhaust context window in desktop environments.
+- [ ] We will have a concept called wardrobes, and this is different than static. The idea is that it will contain garments, and NPC can wear them. They don't always ahve to have a warbrobe shape, they can be
+- Eventually, there will be a prompt-generation function to send to an NPCs, and the NPC will effectively be a prompt + a tool selection defined by the environment. For instance, a tool is "walk" and then the input to that tool is a marker. "stand" is another one, and idle animations are also one. The prompt generation may include things in the environment, and may add tools based on this environment, and will include a message taken from the NPC description. How to incorporate history is an open consideration, probably selectively add to a history if some event is important. It should also include other stuf from the npc.yaml, with some text corrections (sliders should turn into actual height and weight measurements in metric, for instance, or meaningful descriptors - a tall muscled giant, or a giant short by giant standards), in fact, it could simply include all of it, with some definitions, and also what they are seeing in their environment. Much to think on here. However, in a way, the NPC is an agent with a bunch of MCP tools and a prompt. Both of those depend on the environment.
+- At some point I need to design the save game format.
+- I have a consideration around textures. Same textures should not be loaded into memory more than once, identified through a hash. This is an optimization.
+- I am planning to run this on a 12GB VRAM, so very limited rooms, small number of NPCs, and somehow the visuals and the LLM agent behaviour all fits without a crash. The LLM _needs to be_ locally hosted.
+- We sort of have to find a way to deal with CTDs. No ownership smeantics in C#, so that's out. Open to suggestions from the LLM.
+- We may want to have some instructions and tools for modder for tattoo generation.
+- We may want to have some tools and descriptives for people to generate garments with an LLM assistance.
+- We may want to include an MCP server or something of the sort to help an LLM generate interiors and NPCs.
+- Just like each NPC can behave like an MCP server and an LLM, we might want to have a Dungeon Master/Game Master Agent. This one has access to a wider set of tools that actually change the world.
+

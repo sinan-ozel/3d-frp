@@ -6,4 +6,5 @@ face: young_human
 animation: idle_loop
 initial_outfit:
   - sashed_tunic/flowered_sashed_tunic
+  - leather_pants/brown_leather_pants
   - medieval_boots/brown_medieval_boots

@@ -29,7 +29,7 @@ NPC World is a pack-driven 3D platform for lit interior rooms. It is meant to ho
 **Non-goals**
 
 - Open worlds, outdoor terrain, multiplayer.
-- A height or skeleton-scale slider. Height belongs to the group: a shorter or taller character is another group, as is another clothing size.
+- Large height changes within a group. The height slider moves only a little; a much shorter or taller character is another group.
 - Runtime dependence on any third-party asset format. NIF, glTF and FBX are import formats only.
 - Skyrim compatibility beyond importing: no tint masks, no model-space normal maps at runtime, no HKX animations (ADR 0004).
 
@@ -206,7 +206,7 @@ A group is defined by its `reference/` folder. The reference body and head **are
 
 Inside a group, any body works with any head, skin, face, eyes, headgear and garment. Across groups, parts and textures do not transfer. What does transfer is animation: every group follows the same two name standards, below.
 
-A group is also **one clothing size and one creature size**. As in life, clothes made for one size do not fit another, so a heavier build, a different size of shirt or a much taller kind of person is a new group, not a body in the same one. Groups are named for this: sex, then the size category of D&D 5e (tiny, small, medium, large), then `humanoid`, then the clothing size, such as `female_medium_humanoid_s`, `female_medium_humanoid_m` and `female_medium_humanoid_l`. The bodies inside a group are different meshes of the same size: a satyr can sit next to a human, on the same skeleton, wearing the same garments where its shape allows. Within a size, sliders (weight, tone and others) give each person their build; height comes with the group.
+A group is also **one clothing size and one creature size**. As in life, clothes made for one size do not fit another, so a heavier build, a different size of shirt or a much taller kind of person is a new group, not a body in the same one. Groups are named for this: sex, then the size category of D&D 5e (tiny, small, medium, large), then `humanoid`, then the clothing size, such as `female_medium_humanoid_s`, `female_medium_humanoid_m` and `female_medium_humanoid_l`. The bodies inside a group are different meshes of the same size: a satyr can sit next to a human, on the same skeleton, wearing the same garments where its shape allows. Within a size, sliders (weight, tone, a little height and others) give each person their build. The clothing sizes of one creature size (`_s`, `_m`, `_l`) share one height and meet at their borders: the lightest `_m` is the heaviest `_s`, so an NPC can move to the next size. Creature sizes do not meet: `small` groups are shorter than `medium` ones by a gap no slider bridges.
 
 A pack with a folder of an existing group's name and no `reference/` inside adds parts to that group. A pack with a folder that has its own `reference/` defines a new group.
 
@@ -296,7 +296,7 @@ An NPC's look is up to three parts and three textures, all from one group: a bod
 
 **Body**
 
-Mesh, skeleton and animations are authored together at true size and live in one folder. Height and proportions belong to the group, so there is no height slider and no bone scaling anywhere: a shorter or taller character is another group. The skeleton must match the group's reference body and carry the standard humanoid bone names.
+Mesh, skeleton and animations are authored together at true size and live in one folder. Height belongs to the group: every clothing size of one creature size has the same height. A height slider changes it only a little, because stretching bones looks wrong at larger ranges (planned). It sets the bones' offsets from their parents, so the skin, garments, head and eyes follow by skinning; clips move only the Hips, whose movement scales by the same factor. The breast bones move the same way with the breasts slider. The skeleton must match the group's reference body and carry the standard humanoid bone names.
 
 The skeleton carries **physics weights**: for each bone in the group's physics template, a mass, a collision shape and joint limits. They come from the body, not from a global template, so a heavy-set body falls differently from a slight one.
 

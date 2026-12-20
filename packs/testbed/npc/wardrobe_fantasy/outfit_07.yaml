@@ -5,5 +5,6 @@ head: young_human
 face: young_human
 animation: idle_loop
 initial_outfit:
-  - bronze_age_outfit/brown_bronze_age_outfit
-  - viking_boots/viking_boots
+  - peasant_blouse/peasant_blouse
+  - harem_pants/flowered_harem_pants
+  - cloth_shoes/black_cloth_shoes

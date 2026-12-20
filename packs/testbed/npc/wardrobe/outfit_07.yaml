@@ -5,4 +5,6 @@ head: young_human
 face: young_human
 animation: idle_loop
 initial_outfit:
-  - viking_outfit/viking_outfit
+  - viking_tunic/viking_tunic
+  - leather_pants/brown_leather_pants
+  - medieval_boots/brown_medieval_boots

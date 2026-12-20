@@ -1,1 +1,4 @@
 slots: [torso, left_arm, right_arm, left_forearm, right_forearm]
+slider_multiplier:
+  weight: { x: 1.1 }
+  breasts: { x: 1.1 }

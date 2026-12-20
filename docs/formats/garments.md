@@ -84,6 +84,18 @@ texture: blue_jeans.png
 
 To add a look, add a texture and a `.yaml` file. No command is needed. `garment` and `provenance` cannot be names of looks.
 
+`garment.yaml` can also say that the garment widens more, or less, than the skin under it as a slider moves. It is a last resort, for a garment that still looks too tight or too loose at a slider's ends:
+
+```yaml
+# garment.yaml
+slots: [torso, waist]
+slider_multiplier:
+  weight: { x: 1.1 }      # sideways, 10% more than the skin; both ends of the slider
+  breasts: { x: 1.1 }
+```
+
+Only `x`, across the body, can be given. The cloth is hung over the body again afterwards, so a number below 1 never pushes it into the skin. It takes effect when the garment is fitted again (`./run sliders refresh`).
+
 Overlays and drapes will go in `<group>/overlays/` and `<group>/drapes/`.
 
 ## In an NPC file
@@ -123,7 +135,7 @@ It takes a few seconds, and says at the end how to wear it.
 
 - **Which garments.** Only those that stand off the body and keep their shape: shirts, trousers, boots, armour. Leave skin-tight clothes to overlays, and robes, capes and long skirts to drapes. A garment can be shaped for men: it is fitted to the body.
 - **Which slots.** Every slot the cloth covers. Ankle boots take `feet`; boots up the calf take `feet,legs`, so they go with shorts and not with trousers.
-- **Several files make one garment.** That is how to make an outfit whose parts are only worn together: `./run garment tunic.mhclo pants.mhclo boots.mhclo --name viking_outfit ...`
+- **Several files make one garment.** That is how to make an outfit whose parts are only worn together: `./run garment tunic.mhclo pants.mhclo boots.mhclo --name forest_outfit ...`
 - **Which body.** If the group has more than one, say which with `--body`.
 - **It goes over another top.** An open jacket and the shirt under it are one garment: give both files. Check that the shirt does not show through.
 - **No texture, or the wrong one.** Some downloads name a file they do not have. Pick one with `--texture FILE`.

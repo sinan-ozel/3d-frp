@@ -5,4 +5,6 @@ head: young_human
 face: young_human
 animation: idle_loop
 initial_outfit:
-  - germanic_outfit/green_germanic_outfit
+  - leather_armor/brown_leather_armor
+  - wool_pants/grey_wool_pants
+  - medieval_boots/brown_medieval_boots

@@ -5,6 +5,6 @@ head: young_human
 face: young_human
 animation: idle_loop
 initial_outfit:
-  - tube_top/funky_tube_top
+  - crop_top/star_crop_top
   - wool_pants/grey_wool_pants
   - cloth_shoes/black_cloth_shoes
