@@ -33,7 +33,8 @@ Not planned: `OpenPose` as a rig to import. It has no finger bones, and it is a 
   - [ ] later: `(male|female)_small_humanoid_(s|m|l)`, for hobbits, halflings, gnomes, dwarves, perhaps goblins. They do not meet the medium groups at the borders; keep their ranges reasonable. Needs bodies and garments that fit them; not every conversion may work.
 - [ ] **Bone weights of their own for each group**, if the look asks for it: men and women have the same peak weights on every bone today, and the three sizes the same weights throughout. The breast bones stay on the man. `_s` and `_l` are copied from `_m`, so a size's own weights need a step in `./run sliders size`, or they are lost when it runs again; garments take the body's weights, so they are fitted again after.
   - [x] breasts and buttocks swing on `_m`, as `skeleton/soft_bones.yaml` says (docs/formats/sliders.md, Swing)
-  - [ ] the same for `_s` and `_l`: first, `_s` and `_l` keep `_m`'s resting places for the breast and buttock bones, while the skin there has moved (24 mm forward at the breast on the woman's `_l`)
+  - [x] the same for `_s` and `_l`, each with numbers of its own, its soft bones moved along with the skin
+  - [x] garments hold the swing still unless `garment.yaml` says `swing: true` (docs/formats/garments.md); only `crop_top` does
   - [ ] let the sliders change the swing: more with `breasts` and `weight`, less with the tones
 - [x] **A height slider** for real-life heights: 155 to 191 cm for men, 143 to 176 cm for women, the same for every clothing size. It scales the bones and what is on them in the engine (`NpcBones`), collision shapes and mass too.
   - [ ] still to scale with it: walking speed and step height

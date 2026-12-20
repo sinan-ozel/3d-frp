@@ -106,7 +106,7 @@ public static class Npc
             if (mesh.HasMeta("extras") && mesh.GetMeta("extras").AsGodotDictionary() is { } extras && extras.ContainsKey(Eased))
                 root.SetMeta(Eased, extras[Eased]);
         float eyeScale = 1f;
-        Dress(loader, root, skeleton, spec, outfit, id);
+        var held = Dress(loader, root, skeleton, spec, outfit, id);
 
         if (p.Head is not null)
         {
@@ -137,24 +137,29 @@ public static class Npc
         root.AddChild(bones);
         bones.Build(skeleton, physics);
         GD.Print($"  {id}: {bones.Summary}");
-        NpcSoft.Attach(skeleton, p.Group);
+        NpcSoft.Attach(skeleton, p.Group, held);
         ApplySliders(root, spec, id);
         Animate(loader, root, skeleton, spec, p.Group, id);
         AnimateFace(loader, root, skeleton, spec, id);
         return root;
     }
 
-    /// <summary>Puts the garments on the body's skeleton and takes off the skin they cover.</summary>
-    private static void Dress(AssetLoader loader, Node3D root, Skeleton3D skeleton, NpcSpec spec, Outfit outfit, string id)
+    /// <summary>Puts the garments on the body's skeleton and takes off the skin they cover. Returns the
+    /// soft bones that garments without `swing` lie on: those stay still, or the skin would swing
+    /// through the cloth.</summary>
+    private static HashSet<string> Dress(AssetLoader loader, Node3D root, Skeleton3D skeleton, NpcSpec spec, Outfit outfit, string id)
     {
         var body = AssetLoader.Walk(root).OfType<MeshInstance3D>().First();
         var covered = new CoveredSkin();
+        var held = new HashSet<string>();
         foreach (var garment in outfit.Garments)
         {
             var worn = loader.LoadGlb(Path.Combine(garment.Folder, "mesh.glb"));
             loader.ApplyTextureSet(worn, garment.Texture);
             if (!covered.Add(worn, spec.Body))
                 GD.PushWarning($"{id}: the garment {garment.Id} was not made for the body '{spec.Body}', which may show through it");
+            if (!garment.Swing)
+                held.UnionWith(NpcSoft.BonesUnder(worn, SkeletonOf(worn, garment.Id)));
             MoveMeshes(worn, SkeletonOf(worn, garment.Id), skeleton);
             worn.Free();
         }
@@ -162,6 +167,7 @@ public static class Npc
         if (!covered.Apply(body))
             GD.PushWarning($"{id}: the body '{spec.Body}' has changed since its garments were made, and may show through them. " +
                            $"Run: ./run sliders refresh --group <the folder of {spec.Group}>");
+        return held;
     }
 
     private const string FaceClips = "core/animations/face";

@@ -40,6 +40,7 @@ garments again.
 """
 
 import argparse
+import json
 from dataclasses import replace
 from pathlib import Path
 
@@ -151,6 +152,7 @@ UPPER = {"Spine": 1.0, "Hips": 0.0, "UpperLeg": 0.0}
 # kilograms per cubic metre of what a slider adds or takes away (docs/formats/sliders.md, Physics)
 DENSITY = {"weight": 900, "belly": 900, "hips": 900, "thighs": 900, "breasts": 940,
            "upper_body_tone": 1060, "lower_body_tone": 1060, "upper_body_tone_minus": 900, "lower_body_tone_minus": 900}
+SWING = "skeleton/soft_bones.yaml"    # how the soft bones swing, read by the engine (NpcSoft)
 SOFT = ("LeftBreast", "RightBreast", "LeftButtock", "RightButtock")   # end bones that move with the sliders
 ARMS = {"LeftUpperArm": "LeftHand", "RightUpperArm": "RightHand"}    # arms move as far as their hand's skin
 NOSE_WIDTH = 0.7      # at 1.0, the nose's sides move out by this share of their distance from its middle
@@ -649,8 +651,51 @@ def relabel(path, old, new):
     Path(path).write_bytes(out[:8] + struct.pack("<I", len(out)) + out[12:])
 
 
+def shift_bones(path, moves):
+    """Move end bones of a GLB's skeleton, in its rest pose, by {bone: metres}, and leave every other
+    byte as it is: the bone's node and its inverse bind matrix change. Returns the bones it has."""
+    import struct
+    g = Gltf(path)
+    b = bytearray(Path(path).read_bytes())
+    n = struct.unpack_from("<I", b, 12)[0]
+    js, data = json.loads(b[20:20 + n]), b[20 + n:]               # data: the binary chunk, with its 8-byte header
+    found = []
+    for skin in js.get("skins", []):
+        acc = js["accessors"][skin["inverseBindMatrices"]]
+        view = js["bufferViews"][acc["bufferView"]]
+        start = 8 + view.get("byteOffset", 0) + acc.get("byteOffset", 0)
+        for k, node in enumerate(skin["joints"]):
+            name = js["nodes"][node]["name"]
+            if name not in moves or name in found:
+                continue
+            if js["nodes"][node].get("children"):
+                raise SystemExit(f"{path}: {name} has bones below it, so it cannot be moved alone")
+            d = np.asarray(moves[name], float)
+            parent = next(i for i, x in enumerate(js["nodes"]) if node in x.get("children", []))
+            js["nodes"][node]["translation"] = [float(x) for x in np.asarray(js["nodes"][node].get("translation", [0, 0, 0]))
+                                                + np.linalg.inv(g.world(parent)[:3, :3]) @ d]
+            at = start + k * view.get("byteStride", 64)
+            m = np.frombuffer(bytes(data[at:at + 64]), "<f4").reshape(4, 4).T.copy()
+            m[:3, 3] -= m[:3, :3] @ d
+            data[at:at + 64] = m.T.astype("<f4").tobytes()
+            found.append(name)
+    if found:
+        out = json.dumps(js, separators=(",", ":"), ensure_ascii=False).encode()
+        out += b" " * (-len(out) % 4)
+        head = b[:8] + struct.pack("<I", 20 + len(out) + len(data)) + struct.pack("<I", len(out)) + b[16:20]
+        Path(path).write_bytes(head + out + data)
+    return found
+
+
+def soft_moves(src, key, k):
+    """How far the soft bones' skin moves at k times src's shape key: {bone: metres}."""
+    keys = [(n, d) for n, d, _ in load_morphs(src / SLIDERS) if n == key]
+    return {b: k * np.array(m) for b, m in bone_moves(load_cooked(src / SLIDERS), keys).get(key, {}).items() if b in SOFT}
+
+
 def cmd_size(args):
     import shutil
+    kept = None
     src = Path(args.group)
     if size_of(src) != "m" or not src.name.endswith("_m"):
         raise SystemExit(f"{src.name}: give a group whose name ends in _m, such as female_medium_humanoid_m")
@@ -658,16 +703,23 @@ def cmd_size(args):
     if dst.exists():
         if not args.force:
             raise SystemExit(f"{dst} exists: pass --force to make it again")
+        swing = dst / SWING                                  # each size swings in its own way
+        kept = swing.read_text() if swing.exists() else None
         shutil.rmtree(dst)
     mid = SIZES[args.size][0]
     key, k = ("weight" if mid > 0 else "weight" + LESS), abs(mid) / SIZES["m"][1]
     print(f"Making {dst.name} from {src.name}: every body and garment moved by {k:g} of its {key}")
-    shutil.copytree(src, dst, ignore=shutil.ignore_patterns(SLIDERS.split("/")[0], "soft_bones.yaml"))
+    shutil.copytree(src, dst, ignore=shutil.ignore_patterns(SLIDERS.split("/")[0]))
+    if kept is not None:
+        (dst / SWING).write_text(kept)
     for f in dst.rglob("*.glb"):
         relabel(f, str(src), str(dst))
     move_group(src, dst, key, k, weight_at(mid),
                f"then, for the clothing size {args.size}, moved by {k:g} of its {key} key "
                f"(MakeHuman's weight {mid:+g}; ./run sliders size {args.size} from {src.name})")
+    moves = soft_moves(src, key, k)
+    for f in sorted(dst.rglob("*.glb")):                     # the soft bones stay amid their skin
+        shift_bones(f, moves)
     cmd_seed(argparse.Namespace(group=str(dst), force=True, sex=None))
     about = src / "sliders" / "README.md"
     if about.exists():

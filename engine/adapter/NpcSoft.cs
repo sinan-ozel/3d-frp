@@ -47,8 +47,9 @@ public partial class NpcSoft : SkeletonModifier3D
     public Dictionary<string, Vector3> Offsets { get; } = new();
 
     /// <summary>Reads the group's soft_bones.yaml and hangs the springs on the skeleton. Null when the
-    /// group has no such file: then nothing swings.</summary>
-    public static NpcSoft? Attach(Skeleton3D skeleton, string group)
+    /// group has no such file, or clothes hold every bone in it: then nothing swings.</summary>
+    /// <param name="held">The bones that stay still: <see cref="BonesUnder"/> garments that do not swing.</param>
+    public static NpcSoft? Attach(Skeleton3D skeleton, string group, IReadOnlySet<string> held)
     {
         var file = Path.Combine(group, "skeleton", "soft_bones.yaml");
         if (!File.Exists(file))
@@ -70,10 +71,37 @@ public partial class NpcSoft : SkeletonModifier3D
                 throw new InvalidDataException($"{file}: the group's skeleton has no bone '{name}' with a parent");
             if (spring is null || spring.Frequency <= 0f || spring.Damping < 0f || spring.Limit <= 0f)
                 throw new InvalidDataException($"{file}: {name} needs a frequency and a limit above 0, and a damping of 0 or more");
-            soft._bones.Add(new State { Bone = bone, Spring = spring });
+            if (!held.Contains(name))
+                soft._bones.Add(new State { Bone = bone, Spring = spring });
+        }
+        if (soft._bones.Count == 0)
+        {
+            soft.Free();
+            return null;
         }
         skeleton.AddChild(soft);
         return soft;
+    }
+
+    private const float Lies = 0.1f;           // of a vertex's weight: less is only the cloth's edge near the bone
+
+    /// <summary>The bones a garment lies on: those that carry some vertex of it by more than <see cref="Lies"/>.</summary>
+    public static HashSet<string> BonesUnder(Node garment, Skeleton3D skeleton)
+    {
+        var found = new HashSet<string>();
+        foreach (var mesh in AssetLoader.Walk(garment).OfType<MeshInstance3D>().Where(m => m.Skin is not null))
+            for (int s = 0; s < mesh.Mesh.GetSurfaceCount(); s++)
+            {
+                var arrays = mesh.Mesh.SurfaceGetArrays(s);
+                var binds = arrays[(int)Mesh.ArrayType.Bones].AsInt32Array();
+                var weights = arrays[(int)Mesh.ArrayType.Weights].AsFloat32Array();
+                foreach (var bind in binds.Where((_, i) => weights[i] > Lies).Distinct())
+                {
+                    var name = mesh.Skin.GetBindName(bind);       // the importer binds by bone index
+                    found.Add(string.IsNullOrEmpty(name) ? skeleton.GetBoneName(mesh.Skin.GetBindBone(bind)) : name);
+                }
+            }
+        return found;
     }
 
     public override void _ProcessModificationWithDelta(double delta)

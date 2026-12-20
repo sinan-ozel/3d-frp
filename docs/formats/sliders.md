@@ -94,7 +94,7 @@ LeftBreast: {frequency: 3.0, damping: 0.25, limit: 0.09}
 - `damping`: 0 swings on for ever, 1 does not swing back.
 - `limit`: the furthest the bone gets from its place, in metres. These bones carry at most 0.4 of the skin's weight, so the skin moves at most 0.4 of it. Forward and back, the swing is halved.
 
-A group without the file has no swing. `_s` and `_l` have none yet, as their soft bones still rest where `_m`'s do, and `./run sliders size` leaves the file out. The sliders do not change the swing yet. To tune it, open `testbed/interiors/running` in the viewer and save the file: the room reloads. `J` turns the swing off and on, and `L` is slow motion.
+A group without the file has no swing. Each clothing size has numbers of its own: `_s` is firmer than `_m`, and `_l` softer. `./run sliders size` moves the soft bones along with their skin, and keeps the size's file when it makes the group again. Garments hold the bones under them still unless they say `swing: true` ([garments.md](garments.md)). The sliders do not change the swing yet. To tune it, open `testbed/interiors/running` in the viewer and save the file: the room reloads. `J` turns the swing off and on, and `L` is slow motion.
 
 ## Refresh: bones too
 

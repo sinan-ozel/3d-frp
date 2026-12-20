@@ -96,6 +96,17 @@ slider_multiplier:
 
 Only `x`, across the body, can be given. The cloth is hung over the body again afterwards, so a number below 1 never pushes it into the skin. It takes effect when the garment is fitted again (`./run sliders refresh`).
 
+### Swinging with the body
+
+Breasts and buttocks swing as the body moves ([sliders.md](sliders.md), Swing). A garment does not, unless its `garment.yaml` says so:
+
+```yaml
+slots: [torso]
+swing: true       # default: false
+```
+
+With `swing: true` the cloth follows the soft bones with the weights it already has. Without it, the garment holds still every soft bone it lies on, skin and all, as otherwise the skin would swing through the cloth. So under trousers the buttocks do not swing, and with a top that swings above them, the breasts do. If two garments lie on the same bone, both must swing. Only `crop_top` does today. It needs no new fitting: change the line and the viewer reloads.
+
 Overlays and drapes will go in `<group>/overlays/` and `<group>/drapes/`.
 
 ## In an NPC file

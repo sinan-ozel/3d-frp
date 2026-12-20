@@ -1,0 +1,14 @@
+# A woman and a man of each clothing size, S, M and L from left to right, in painted underwear, jogging on the spot. ./run viewer --interior=testbed/interiors/running_sizes
+lamp1: {object: core/static/lamps/ceiling_lamp, at: [-1.6, 3.0, 2.0]}
+lamp2: {object: core/static/lamps/ceiling_lamp, at: [0.0, 3.0, 2.0]}
+lamp3: {object: core/static/lamps/ceiling_lamp, at: [1.6, 3.0, 2.0]}
+lamp4: {object: core/static/lamps/ceiling_lamp, at: [-1.6, 3.0, 0.0]}
+lamp5: {object: core/static/lamps/ceiling_lamp, at: [0.0, 3.0, 0.0]}
+lamp6: {object: core/static/lamps/ceiling_lamp, at: [1.6, 3.0, 0.0]}
+
+woman_s: {npc: testbed/npc/running_sizes/woman_s, at: [-2.0, 0.0, 0.6]}
+woman_m: {npc: testbed/npc/running_sizes/woman_m, at: [-1.2, 0.0, 0.6]}
+woman_l: {npc: testbed/npc/running_sizes/woman_l, at: [-0.4, 0.0, 0.6]}
+man_s: {npc: testbed/npc/running_sizes/man_s, at: [0.4, 0.0, 0.6]}
+man_m: {npc: testbed/npc/running_sizes/man_m, at: [1.2, 0.0, 0.6]}
+man_l: {npc: testbed/npc/running_sizes/man_l, at: [2, 0.0, 0.6]}

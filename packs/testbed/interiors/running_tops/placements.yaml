@@ -1,0 +1,12 @@
+# The crop top, which swings, in S, M and L, then a top that does not, jogging on the spot. ./run viewer --interior=testbed/interiors/running_tops
+lamp1: {object: core/static/lamps/ceiling_lamp, at: [-1.6, 3.0, 2.0]}
+lamp2: {object: core/static/lamps/ceiling_lamp, at: [0.0, 3.0, 2.0]}
+lamp3: {object: core/static/lamps/ceiling_lamp, at: [1.6, 3.0, 2.0]}
+lamp4: {object: core/static/lamps/ceiling_lamp, at: [-1.6, 3.0, 0.0]}
+lamp5: {object: core/static/lamps/ceiling_lamp, at: [0.0, 3.0, 0.0]}
+lamp6: {object: core/static/lamps/ceiling_lamp, at: [1.6, 3.0, 0.0]}
+
+crop_s: {npc: testbed/npc/running_tops/crop_s, at: [-1.2, 0.0, 0.6]}
+crop_m: {npc: testbed/npc/running_tops/crop_m, at: [-0.4, 0.0, 0.6]}
+crop_l: {npc: testbed/npc/running_tops/crop_l, at: [0.4, 0.0, 0.6]}
+halter_m: {npc: testbed/npc/running_tops/halter_m, at: [1.2, 0.0, 0.6]}

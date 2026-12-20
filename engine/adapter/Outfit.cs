@@ -9,7 +9,7 @@ using YamlDotNet.Serialization.NamingConventions;
 namespace NpcWorld.Adapter;
 
 /// <summary>One way to wear a garment: its mesh, slots, label and texture (docs/formats/garments.md).</summary>
-public sealed record Garment(string Id, string Folder, IReadOnlyList<string> Slots, string Label, string Texture)
+public sealed record Garment(string Id, string Folder, IReadOnlyList<string> Slots, string Label, string Texture, bool Swing)
 {
     private static readonly IDeserializer Yaml = new DeserializerBuilder()
         .WithNamingConvention(UnderscoredNamingConvention.Instance).IgnoreUnmatchedProperties().Build();
@@ -17,7 +17,7 @@ public sealed record Garment(string Id, string Folder, IReadOnlyList<string> Slo
     /// <summary>The .yaml files in a garment's folder that are not looks.</summary>
     public static readonly string[] NotLooks = ["garment", "provenance"];
 
-    private sealed class MeshFile { public List<string>? Slots { get; set; } }
+    private sealed class MeshFile { public List<string>? Slots { get; set; } public bool Swing { get; set; } }
     private sealed class LookFile { public string? Label { get; set; } public string? Texture { get; set; } }
 
     /// <summary>Reads garment/look, such as jeans/blue_jeans, from the group in whichever pack has it.</summary>
@@ -31,7 +31,8 @@ public sealed record Garment(string Id, string Folder, IReadOnlyList<string> Slo
     public static Garment Read(string folder, string look, IReadOnlyList<string> known, string group)
     {
         var name = Path.GetFileName(folder);
-        var slots = Parse<MeshFile>(Path.Combine(folder, "garment.yaml"))?.Slots ?? [];
+        var made = Parse<MeshFile>(Path.Combine(folder, "garment.yaml"));
+        var slots = made?.Slots ?? [];
         if (slots.Count == 0)
             throw new InvalidDataException($"{name}/garment.yaml: no slots");
         foreach (var s in slots)
@@ -47,7 +48,7 @@ public sealed record Garment(string Id, string Folder, IReadOnlyList<string> Slo
             throw new InvalidDataException($"{name}/{look}.yaml: " + (string.IsNullOrEmpty(spec.Texture) ? "no texture" : $"no file textures/{spec.Texture}"));
         if (!File.Exists(Path.Combine(folder, "mesh.glb")))
             throw new InvalidDataException($"the garment '{name}' has no mesh.glb");
-        return new Garment($"{name}/{look}", folder, slots, spec.Label ?? look, Path.ChangeExtension(texture, null));
+        return new Garment($"{name}/{look}", folder, slots, spec.Label ?? look, Path.ChangeExtension(texture, null), made?.Swing ?? false);
     }
 
     public static IEnumerable<string> Looks(string folder) =>
