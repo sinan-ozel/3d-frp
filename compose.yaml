@@ -69,6 +69,30 @@ services:
     entrypoint: [python, /repo/tools/importers/garment.py]
     network_mode: none
 
+  # What MakeHuman clothes hang on (tools/importers/mhclo.py). Clothes themselves: garment.
+  mhclo:
+    <<: *tool
+    build: tools/importers
+    entrypoint: [python, /repo/tools/importers/mhclo.py]
+    network_mode: none
+
+  paint_skin:
+    <<: *tool
+    build: tools/importers
+    entrypoint: [python, /repo/tools/importers/paint_skin.py]
+    network_mode: none
+
+  makehuman:
+    <<: *tool
+    build: tools/importers
+    entrypoint: [python, /repo/tools/importers/makehuman.py]
+
+  mpfb_rig:
+    <<: *tool
+    build: tools/importers
+    entrypoint: [python, /repo/tools/importers/mpfb_rig.py]
+    network_mode: none
+
   mpfb_faceunits:
     <<: *tool
     build: tools/importers

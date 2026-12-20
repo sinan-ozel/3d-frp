@@ -324,7 +324,7 @@ Sliders are morph targets with weights from 0 to 1, applied to the rest mesh bef
 
 **Seam contract**
 
-This applies only to groups that split heads from bodies. Every body and head in such a group shares the group's neck seam ring. At the ring:
+This applies only to groups that split heads from bodies, which is each group's choice. It is worth having only to put several faces on one body; a deer or a dragon is one piece, with no seam (docs/formats/neck_contract.md). Every body and head in such a group shares the group's neck seam ring. At the ring:
 
 - Vertex count, position, normal, UV and skin weights are identical between head and body.
 - Every slider morph has zero displacement on the ring and tapers outward from it.

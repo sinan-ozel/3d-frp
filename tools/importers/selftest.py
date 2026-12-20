@@ -275,6 +275,29 @@ def test_mpfb(tmp):
             said = str(e)
         check(label + " refused", want in said, said)
 
+    import mhclo                                               # MPFB's "Default" rig is changed to the Mixamo one
+    from character import Character, Part
+    import mpfb_rig
+    mesh = np.load(mhclo.BASEMESH)
+    verts, pairs = mesh["verts"].astype(float), mesh["pairs"].astype(int)
+    at = {v: i for i, v in enumerate(pairs[:, 0])}
+    faces = np.array([[at[v] for v in f] for f in mesh["faces"].tolist()])
+    n = len(pairs)
+    c = Character(["head", "jaw", "eye.L", "eye.R"], np.array([-1, 0, 0, 0]), np.stack([np.eye(4)] * 4), verts[pairs[:, 0]],
+                  np.tile([0., 0, 1], (n, 1)), mesh["uv"].astype(float), faces, np.zeros(len(faces), int),
+                  np.zeros((n, 4), int), np.tile([1., 0, 0, 0], (n, 1)), [Part("body")])
+    c = mpfb_rig.rerig(c)
+    held = np.flatnonzero(np.abs(c.verts[:, 0]) > 0.05)                            # the mark on the ground is in the middle
+    toe = held[c.verts[held][:, 1].argmin()]
+    check("the Default rig is changed to Mixamo's", c.pos("Head")[1] > c.pos("Hips")[1] > c.pos("LeftFoot")[1] and c.pos("LeftFoot")[0] > 0
+          and c.names[c.joints[toe, 0]][-4:] in ("Foot", "Toes") and np.allclose(c.weights.sum(1), 1), c.names[c.joints[toe, 0]])
+    try:
+        mpfb_rig.check({"pelvis", "spine_01"}, "game.glb")
+        said = "accepted"
+    except SystemExit as e:
+        said = str(e)
+    check("another rig is refused", "neither" in said, said)
+
     made, group = tmp / "made", tmp / "group"                  # --only skin
     uv, tri = np.eye(3)[:, :2], np.array([[0, 1, 2]])
     for folder in (made / "bodies/dark", group / "bodies/lyra", group / "bodies/other", made / "skins", group / "skins"):
@@ -310,6 +333,66 @@ def test_neck_cut():
     out, _, _ = hg.cut(c, verts.copy(), 1.0)                      # a quarter of the way up, to a point 0.8 on Neck
     neck = (out.weights * (out.joints == 1)).sum(1)[3:]
     check("the cut edge keeps the weights around it", len(neck) == 2 and np.allclose(neck, 0.2), neck)
+
+
+def test_paint_skin():
+    print("paint_skin")
+    import paint_skin
+    from PIL import Image
+    from character import Character, Part
+    n = 41                                                    # a flat metre of skin, with half a metre of cloth 1 cm over it
+    y, x = np.divmod(np.arange(n * n), n)
+    at = np.c_[x, y] / (n - 1)
+    q = np.array([[a, a + 1, a + n + 1, a, a + n + 1, a + n] for a in range(n * n) if a % n < n - 1 and a // n < n - 1]).reshape(-1, 3)
+    flat = lambda side, z: Character(["Hips"], np.array([-1]), np.eye(4)[None], np.c_[(at - 0.5) * side, np.full(len(at), z)],
+                                     np.tile([0., 0, 1], (n * n, 1)), np.c_[at[:, 0], 1 - at[:, 1]], q, np.zeros(len(q), int),
+                                     np.zeros((n * n, 4), int), np.tile([1., 0, 0, 0], (n * n, 1)), [Part("a")])
+    out = np.asarray(paint_skin.paint(Image.new("RGB", (256, 256), (200, 100, 50)), flat(1.0, 0), flat(0.5, 0.01), "#404040")).astype(int)
+    cloth = np.abs(out - [64, 64, 64]).max(2) < 30
+    check("cloth is painted where it covers", abs(cloth.mean() - 0.25) < 0.02 and cloth[128, 128], cloth.mean())
+    check("bare skin keeps its picture", (out[8:40, 8:40] == [200, 100, 50]).all())
+
+
+def test_mhclo(tmp):
+    print("mhclo")
+    import mhclo
+    from character import Character, Part
+    # a garment of one triangle: a point on the mesh, one between three, one lifted off it
+    (tmp / "top.obj").write_text("v 0 0 0\nv 0 0 0\nv 0 0 0\nvt 0 0\nvt 1 0\nvt 0 0.25\nf 1/1 2/2 3/3\n")
+    (tmp / "Top.PNG").touch()
+    (tmp / "top.mhmat").write_text("diffuseTexture some/where/top.png\nbumpTexture missing.png\n")
+    (tmp / "top.mhclo").write_text("# author Someone\n# license CC0\nbasemesh hm08\nobj_file top.obj\nmaterial top.mhmat\n"
+                                   "x_scale 0 1 10.0\ny_scale 0 2 10.0\nz_scale 0 3 10.0\nverts 0\n1\n"
+                                   "0 1 2 0.5 0.25 0.25 0 0 0\n0 1 2 1 0 0 0 0 1.0\ndelete_verts\n0 2 - 3\n")
+    read = mhclo.read(tmp / "top.mhclo")
+    (tmp / "sole_0.obj").touch()
+    check("a file the site renamed is found", mhclo.find_file(tmp, "Sole.obj") == tmp / "sole_0.obj" and mhclo.find_file(tmp, "soles.obj") is None)
+    check("an .mhclo is read", read["about"] == {"author": "Someone", "licence": "CC0"} and read["hides"] == [0, 2, 3], (read["about"], read["hides"]))
+    points = np.array([[0, 0, 0], [2, 0, 0], [0, 1, 0], [0, 0, 1]], float)          # twice as wide as the garment was made for
+    check("its points hang on the mesh, offsets grow with it",
+          np.allclose(mhclo.hang(read, points), [[2, 0, 0], [0.5, 0.25, 0], [0, 0, 0.1]]), mhclo.hang(read, points))
+    group = tmp / "bodies/lyra"
+    f = Character(["Hips", "Head"], np.array([-1, 0]), np.stack([np.eye(4)] * 2), points, np.tile([0., 0, 1], (4, 1)), points[:, :2],
+                  np.array([[0, 1, 2], [0, 2, 3]]), np.zeros(2, int), np.tile([0, 1, 0, 0], (4, 1)),
+                  np.array([[1, 0, 0, 0], [0, 1, 0, 0], [1, 0, 0, 0], [1, 0, 0, 0]], float), [Part("makehuman")])
+    mhclo.save_form(group, f)
+    c, _, _ = mhclo.dress(tmp / "top.mhclo", group)
+    head = (c.weights * (c.joints == 1)).sum(1)
+    i = np.argsort(c.verts[:, 0])
+    check("it takes the weights of what it hangs on, and its texture whatever the letter case",
+          np.allclose(head[i], [0, 0.25, 1]) and c.parts[0].image.name == "Top.PNG", (head[i], c.parts[0].image))
+
+    # the base mesh is found again in an export that renumbers its points
+    mesh = np.load(mhclo.BASEMESH)
+    rng = np.random.default_rng(0)
+    shuffled = rng.permutation(len(mesh["pairs"]))
+    person = mesh["verts"] * [1.1, 1.05, 0.9]
+    order = mhclo.base_order(person[mesh["pairs"][shuffled, 0]], mesh["uv"][shuffled], mesh)
+    off = np.inf if order is None else np.abs(person[mesh["pairs"][shuffled[order], 0]] - person).max()
+    check("the base mesh's order is recovered", off < 1e-5, off)
+    half = mesh["pairs"][shuffled, 0] < 13380                                           # the body, without the helpers
+    check("an export without the helpers is told apart",
+          mhclo.base_order(person[mesh["pairs"][shuffled, 0]][half], mesh["uv"][shuffled][half], mesh) is None, "accepted")
 
 
 def test_garments(tmp):
@@ -366,6 +449,10 @@ def test_garments(tmp):
     check("skin under the cloth is hidden", hidden[inside].mean() > 0.99, hidden[inside].mean())
     check("skin outside it and in a hole is not", not hidden[np.abs(at[:, 2]) > 0.25].any() and not hidden[hole].any(),
           (hidden[np.abs(at[:, 2]) > 0.25].sum(), hidden[hole].sum()))
+    given = np.hypot(skin[:, 1], skin[:, 2]) < 0.06                      # the skin in the hole, hidden by the author
+    hid, _, _ = garment.covered_skin(SimpleNamespace(verts=skin, faces=skin_faces), [], SimpleNamespace(verts=cloth, faces=cloth_faces), [],
+                                     given & (skin[:, 0] > 0))
+    check("skin the author hides is hidden", hid[hole].all(), hid[hole].mean())
     hem = tuck > 0
     check("skin at the hem is tucked below the cloth, at weight 1 too", hem.any() and tuck[hem].min() > 0.005, tuck[hem].min() if hem.any() else 0)
 
@@ -380,6 +467,9 @@ def main():
     with tempfile.TemporaryDirectory() as t:
         test_textures(Path(t))
     test_neck_cut()
+    with tempfile.TemporaryDirectory() as t:
+        test_mhclo(Path(t))
+        test_paint_skin()
     with tempfile.TemporaryDirectory() as t:
         test_mpfb(Path(t))
     with tempfile.TemporaryDirectory() as t:

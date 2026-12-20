@@ -5,8 +5,8 @@ body for a group made this way. The clicks in Blender, step by step: docs/mpfb.m
              [--only head|body|skin] [--overwrite] [--credit "Boxer Briefs by WojackOWL, CC-BY-4.0, https://..."]
              [--eyes-to-seam M] [--animations-from packs/core/groups/man]
 
-SOURCE.glb is Blender's glTF export, best with Apply Modifiers on, of an MPFB human with the rig
-"Mixamo (unity extensions)". What the tool writes:
+SOURCE.glb is Blender's glTF export, best with Apply Modifiers off, of an MPFB human with the rig
+"Mixamo (unity extensions)"; "Default" works too, and is changed to it. What the tool writes:
 
   <pack>/pack.yaml                             if the pack is new
   <pack>/groups/<group>/reference, skeleton    the neck contract and skeleton, from this character
@@ -14,7 +14,8 @@ SOURCE.glb is Blender's glTF export, best with Apply Modifiers on, of an MPFB hu
                        /expressions            the 51 ARKit face shapes MakeHuman has for its mesh
                        /animations             the core group's clips, converted to this skeleton
                        /heads, faces           the head with its eyes, lashes, teeth and hair
-                       /bodies, skins          the body with what it wears (underwear)
+                       /bodies, skins          the body with what it wears, and what MakeHuman clothes
+                                               hang on (makehuman.glb, tools/importers/mhclo.py)
   <pack>/npc/<name>.yaml                       an NPC to place in a room
 
 If the group exists already, only the head, the body and the NPC file are added to it: a person of
@@ -43,6 +44,8 @@ from scipy.spatial import cKDTree
 
 import animations
 import human_group as hg
+import mhclo
+import mpfb_rig
 import packcheck
 import rig as rigmod
 import sliders as sl
@@ -56,6 +59,8 @@ FACEUNIT_SCALE = 1e-5                    # mpfb_faceunits.SCALE
 CHIN_TO_SEAM = 0.043                     # metres the seam sits below the chin, along the neck, or
 THROAT_TO_SEAM = 0.014                   # below the bottom of the mouth cavity, whichever is lower
 NECK_TILT = 10.0                         # degrees a neck leans forward, as the scanned heads' necks do
+SAME_BODY = 0.001                        # metres: two exports have the same body if their skins are this near
+SAME_UV = 5e-4                           # a texel of a 2048 texture: the neck's cut may move a point by less
 SIZES = (0.75, 1.33)                     # a person joining a group may be scaled by this much
 ANIMATIONS = "packs/core/groups/man"
 PACK_YAML = "version: 0.1.0\ndepends: [core@0.1]\n"
@@ -75,10 +80,8 @@ def check_export(path):
     if len(skins) > 1:
         raise SystemExit(f"{path}: {len(skins)} rigs. Export one character at a time (Include > Selected Objects).")
     bones = {g.nodes[j].get("name", "").replace("mixamorig:", "") for j in skins[0]["joints"]}
-    if not {"LeftEye", "RightEye", "Jaw", "Hips"} <= bones:
-        raise SystemExit(f"{path}: the rig is not '{RIG}' (it lacks the bones "
-                         f"{', '.join(sorted({'LeftEye', 'RightEye', 'Jaw', 'Hips'} - bones))}). In Blender, delete the rig, "
-                         f"select the body, and in the MPFB tab: Rigging > Standard rig, Rig '{RIG}', Add standard rig.")
+    if not mpfb_rig.NEEDED <= bones:
+        mpfb_rig.check(bones, path)
     meshes = [(n.get("name", "?"), n) for n in g.nodes if "mesh" in n]
     loose = [name for name, n in meshes if "skin" not in n]
     if loose:
@@ -95,6 +98,12 @@ def check_export(path):
                                  f"Settings set Skin type, Clothes type and Eyes type to 'MakeSkin (PBR)', then load it again.")
 
 
+def read(path):
+    """The character in the file, on the rig RIG whichever it was exported with."""
+    c = load_character(path, "mixamo")
+    return c if mpfb_rig.NEEDED <= set(c.names) else mpfb_rig.rerig(c, path)
+
+
 def drop_helpers(c, path):
     """c without the shapes MPFB keeps around the body to fit clothes to. They are in the file if it
     was exported with Apply Modifiers off, which also leaves the shape keys in."""
@@ -109,14 +118,14 @@ def drop_helpers(c, path):
     piece = components(len(places), spot[c.faces[mine]])[spot]
     keep = np.bincount(piece[face[1]]).argmax()
     gone = mine & (piece[c.faces[:, 0]] != keep)
-    print(f"{path}: exported with Apply Modifiers off: {gone.sum()} triangles of MPFB's helper shapes dropped. "
-          f"Skin that MPFB hides under clothes is still there, and may show through them.")
+    print(f"{path}: exported with Apply Modifiers off: {gone.sum()} triangles of MPFB's helper shapes dropped. If "
+          f"this person wears clothes, the skin MPFB hides under them is still there, and may show through.")
     return submesh(c, ~gone)[0]
 
 
 def load(path):
     """The character, and which of its parts are the base mesh, on the head, or worn on the body."""
-    c = drop_helpers(load_character(path, "mixamo"), path)
+    c = drop_helpers(read(path), path)
     # MPFB puts the head's joint in the middle of the skull, so its neck bone leans 20 degrees forward
     # and a seam square to it would cut through the ears. Put the joint at the skull's base, as in
     # the core groups; the mesh does not move.
@@ -269,6 +278,26 @@ def fit_to_group(c, base, jaw, moved, group):
     c.rest[:, :3, 3] *= s
     moved *= s
     print(f"  scaled by {s:.3f} to the group's head size")
+    return s
+
+
+def clothes_form(path, c, scale, group):
+    """What MakeHuman clothes hang on, for a person that load() and fit_to_group() prepared."""
+    raw = read(path)
+    k = hg.Contract.load(group)
+    c = replace(c, rest=c.rest.copy(), names=list(c.names))
+    hg.place_neck(c, float(k.heights[k.seam]), k.eyes_to_seam)         # as human_group.piece does for a body
+    return mhclo.form(raw, c, scale, {p.source for p in c.parts})
+
+
+def bare_skin(c, base, group):
+    """The skin of a person that fit_to_group() prepared, below the neck, on the group's skeleton.
+    Leaves c on that skeleton."""
+    k = hg.Contract.load(group)
+    hg.place_neck(c, float(k.heights[k.seam]), k.eyes_to_seam)
+    c, _ = rigmod.conform(c, hg.load_group_skeleton(group))
+    skin = np.unique(c.faces[c.face_part == base[0]])
+    return c, c.verts[skin[hg.to_neck(c, c.verts[skin])[:, 1] < -0.05]]
 
 
 def convert_animations(source, group):
@@ -295,7 +324,7 @@ def same_layout(a, b):
         return [np.asarray(x) for m in g.json["meshes"] for p in m["primitives"]
                 for x in (g.accessor(p["indices"]), g.accessor(p["attributes"]["TEXCOORD_0"]))]
     a, b = parts(a), parts(b)
-    return len(a) == len(b) and all(x.shape == y.shape and np.allclose(x, y, atol=1e-5) for x, y in zip(a, b))
+    return len(a) == len(b) and all(x.shape == y.shape and np.allclose(x, y, rtol=0, atol=SAME_UV) for x, y in zip(a, b))
 
 
 def add_skin(made, group, name):
@@ -379,6 +408,7 @@ def main(argv=None):
     pack.mkdir(parents=True, exist_ok=True)
     if not (pack / "pack.yaml").exists():
         (pack / "pack.yaml").write_text(PACK_YAML)
+    scale = 1.0
     if new:
         print(f"New group {group}")
         short = [i for i in on_head if c.parts[i].role != "hair"]
@@ -390,7 +420,7 @@ def main(argv=None):
         seed_expressions(group, ref, names, moved[used], prov)
         convert_animations(Path(args.animations_from), group)
     else:
-        fit_to_group(c, base, jaw, moved, group)
+        scale = fit_to_group(c, base, jaw, moved, group)
 
     ok = True
     for side, what, parts in ((1, "head", [*base, *on_head]), (-1, "body", [*base, *worn])):
@@ -407,6 +437,7 @@ def main(argv=None):
         if args.only != "skin":
             ok &= hg.piece(options, side, part_c, prov)
             if side < 0:
+                mhclo.save_form(group / "bodies" / args.name, clothes_form(args.source, c, scale, group))
                 import garment                                  # garments made for this body follow its new mesh
                 garment.refresh(args.group, args.name)
             continue
@@ -417,7 +448,7 @@ def main(argv=None):
         print(f"wrote {group}/skins/{args.name}.png, for the body {', '.join(fits)}")
 
     npc = pack / "npc" / f"{args.name}.yaml"
-    if all((group / d / args.name).is_dir() for d in ("heads", "bodies")) and not npc.exists():
+    if all((group / d / args.name).is_dir() for d in ("heads", "bodies")) and not npc.exists() and not args.overwrite:
         npc.parent.mkdir(exist_ok=True)
         npc.write_text(f"group: {args.group}\nbody: {args.name}\nskin: {args.name}\nhead: {args.name}\nface: {args.name}\n"
                        "# face_animation: talk_test    # without the first #, they speak a test line and the lips move\n")

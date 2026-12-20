@@ -1187,7 +1187,7 @@ def crop_textures(c, folder, name, size, source_faces, strips=()):
     inside = binary_dilation(inside, iterations=1)            # texels the triangles only partly cover
 
     # the blocks below the crop: (colour rows, placement of their vertices)
-    edge = 4                                                  # rows repeated round each strip, against bleeding
+    edge = 32                                                 # rows repeated round each strip: mip-maps reach this far
     blocks, y = [], h0
     for rgb, verts, luv, length in strips:
         rows = max(8, int(round(w0 * length / 0.38)))         # about square texels round a 38 cm neck

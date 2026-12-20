@@ -98,6 +98,42 @@ When the other kinds exist, they go in the same list, and a name such as `jeans`
 
 ## Making a garment
 
+### From a MakeHuman download
+
+No Blender is needed. MakeHuman's community collection has about 1,360 pieces of clothing. Find one by words in its title, and download it by its number:
+
+```bash
+./run makehuman find leather
+./run makehuman get 1464
+./run garment downloaded/makehuman/community/1464_leather_armor/*.mhclo \
+    --pack packs/core --group female_humanoid --name leather_armor --slots torso \
+    --look brown_leather_armor --label "Leather Armour"
+```
+
+The author, the licence and the source come with the download. About 300 of these are also in the [asset packs](https://static.makehumancommunity.org/assets/assetpacks.html), with pictures. Unpack one into `downloaded/`: each garment is a folder with an `.mhclo` file. Keep its files together, and give the credits yourself:
+
+```bash
+./run garment downloaded/makehuman/pants01/clothes/toigo_wool_pants/toigo_wool_pants.mhclo \
+    --pack packs/core --group female_humanoid --name wool_pants --slots legs,thighs,waist \
+    --look grey_wool_pants --label "Grey Wool Pants" --author MargaretToigo --licence CC0-1.0 \
+    --url https://static.makehumancommunity.org/assets/assetpacks/pants01.html
+```
+
+It takes a few seconds, and says at the end how to wear it.
+
+- **Which garments.** Only those that stand off the body and keep their shape: shirts, trousers, boots, armour. Leave skin-tight clothes to overlays, and robes, capes and long skirts to drapes. A garment can be shaped for men: it is fitted to the body.
+- **Which slots.** Every slot the cloth covers. Ankle boots take `feet`; boots up the calf take `feet,legs`, so they go with shorts and not with trousers.
+- **Several files make one garment.** That is how to make an outfit whose parts are only worn together: `./run garment tunic.mhclo pants.mhclo boots.mhclo --name viking_outfit ...`
+- **Which body.** If the group has more than one, say which with `--body`.
+- **It goes over another top.** An open jacket and the shirt under it are one garment: give both files. Check that the shirt does not show through.
+- **No texture, or the wrong one.** Some downloads name a file they do not have. Pick one with `--texture FILE`.
+- **Licence.** `./run makehuman` gives the one its author chose on the site. Otherwise, take it from the page you downloaded from, with the version the file gives, such as CC-BY-3.0. The command prints what the file says; old files often say AGPL3 because the tool that made them wrote that by itself. If they disagree in another way and you want to share your mod, ask the author or pick another garment.
+- **`has no makehuman.glb`.** The body was exported without the points clothes hang on. Export it again with `Apply Modifiers` off (docs/mpfb.md), and import it again.
+
+### From Blender
+
+For clothes you made or changed yourself.
+
 1. In Blender, open the person whose body the group has (docs/mpfb.md) and load the garment with `Clothes library`. Change nothing else: the shape has to be the same. `Apply Modifiers` can be on or off.
 2. Export as in docs/mpfb.md.
 3. Run:
@@ -108,7 +144,10 @@ When the other kinds exist, they go in the same list, and a name such as `jeans`
 ```
 
 - If the person wears several things, pick one with `--part` and a piece of its name in Blender. Given several times, it makes one garment of several meshes, such as boots with pants.
-- A top that reaches over the hips clips with whatever is worn at the `waist`. `--shorten 0.1` cuts 10 cm off its bottom.
+
+### Either way
+
+- A loose top can hang over trousers. A close-fitting one that reaches over the hips clips with whatever is worn at the `waist`: `--shorten 0.1` cuts 10 cm off its bottom.
 - The pack can be your own mod, adding to a group another pack defines.
 - A garment that exists is replaced only with `--overwrite`. Its other looks are kept.
 
@@ -116,8 +155,10 @@ When the other kinds exist, they go in the same list, and a name such as `jeans`
 
 - **Same skeleton.** The garment is put on the group's skeleton with its own weights, so every animation moves it.
 - **Same sliders.** Each point of the garment takes the movement of the skin under it, so cloth and skin grow together.
-- **Covered skin.** A point of skin is covered if the cloth is just over it, with each slider at 0 and at 1. Covered triangles are left out when the NPC is built, except 1.2 cm along the garment's edges, and more where the cloth is loose, so no gap shows at a hem or in a neckline. That strip is moved inwards, at least 4 mm and as far as it takes to stay under the cloth.
-- The list of covered skin is in the extras of `mesh.glb`: `body`, `body_triangles`, `body_vertices`, `hidden` (one bit per triangle) and `tuck` (one byte per vertex, in 0.1 mm), both in base64.
+- **The same place as in MakeHuman.** Each point of a MakeHuman garment hangs on three points of MakeHuman's base mesh. A body made with MPFB keeps that mesh, in its own shape, in `bodies/<name>/makehuman.glb`, so the garment lands where Blender would put it.
+- **Covered skin.** A point of skin is covered if the cloth is just over it, with each slider at 0 and at 1. Covered triangles are left out when the NPC is built, except 1.2 cm along the garment's edges, and more where the cloth is loose, so no gap shows at a hem or in a neckline. Skin that the author of a MakeHuman garment hides, such as toes in a shoe, counts as covered too. That strip is moved inwards, at least 4 mm and as far as it takes to stay under the cloth.
+- **Soles.** A shoe's sole reaches below the bare foot. Its depth is in the extras (`sole`, metres), and the engine raises the person by it, so they stand on the floor.
+- The list of covered skin is in the extras of `mesh.glb`: `body`, `body_triangles`, `body_vertices`, `hidden` (one bit per triangle), `tuck` (one byte per vertex, in 0.1 mm) and, from a MakeHuman download, `given` (the author's hidden skin, one bit per vertex), all in base64.
 
 The body files never change. `./run sliders refresh` and importing the body again with `./run mpfb --overwrite` fit its garments again.
 
@@ -125,4 +166,5 @@ The body files never change. `./run sliders refresh` and importing the body agai
 
 - **One body.** A garment is fitted to one body of the group. On another, it can be worn, with a warning, but skin may show through.
 - Several sliders at once are not tested together, only each at its ends.
+- **High heels** stand on the floor, but the foot inside stays flat, so they look wrong. Use flat shoes.
 - Looser garments, with cloth more than 3 cm from the skin, hide less skin.

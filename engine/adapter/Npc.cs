@@ -143,6 +143,7 @@ public static class Npc
             MoveMeshes(worn, SkeletonOf(worn, garment.Id), skeleton);
             worn.Free();
         }
+        skeleton.Position += Vector3.Up * covered.Sole;          // stand on the soles, not in the floor
         if (!covered.Apply(body))
             GD.PushWarning($"{id}: the body '{spec.Body}' has changed since its garments were made, and may show through them. " +
                            $"Run: ./run sliders refresh --group <the folder of {spec.Group}>");

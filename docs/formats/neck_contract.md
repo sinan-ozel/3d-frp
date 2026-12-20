@@ -1,5 +1,13 @@
 # Neck contract: `<group>/reference/neck/mesh.glb`
 
+**The neck seam is optional, and each group decides for itself.** It exists for one purpose: several faces on one body. A group without separate heads needs no neck contract, and nothing else depends on it: skeleton, animations, sliders and garments work the same.
+
+| The group | Neck seam |
+| --- | --- |
+| Heads are swapped: people, orcs, goblins | Yes, its own, shaped to its own necks |
+| One piece per creature: a deer, a dragon | No. `bodies/<name>/` holds the whole creature, head included, and NPC files have no `head`. Variety comes from skins and sliders. |
+| A human neck on another body: a centaur | Yes, at the neck only. The human and the animal half are one body, with no second seam at the waist. |
+
 A group that splits heads from bodies has one neck contract. It fixes the shape of the neck where heads and bodies meet, so that any head joins any body without a gap, a step or a crease. `human_group contract` measures it from one source, and `human_group head` and `human_group body` fit every head and body to it (`docs/agents/recover_head.md`).
 
 ## What it holds

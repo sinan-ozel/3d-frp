@@ -157,7 +157,8 @@ packs/core/
 │   ├── expressions/mesh.glb             the ARKit face shapes, as shape keys on its reference body (docs/formats/expressions.md)
 │   ├── reference/                       the group's contract, by example
 │   │   ├── neck/
-│   │   │   └── mesh.glb                 the neck contract: rings of points every head and body meets
+│   │   │   └── mesh.glb                 the neck contract: rings of points every head and body meets.
+│   │   │                                Optional: only for groups that swap heads
 │   │   ├── body/
 │   │   │   ├── mesh.glb                 skeleton with humanoid bone names, neck ring, body UVs, slider shape keys,
 │   │   │   │                            default physics weights, sockets, hair volumes

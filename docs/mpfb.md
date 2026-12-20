@@ -32,16 +32,16 @@ Keep to this order. The rig has to come before the eyes and clothes, because MPF
    - **Quick:** in the box `Start here`, at the top of the tab, click `Create default human`. You get an average person, neither man nor woman, and set gender, age and the rest in the next step.
    - **From scratch:** unfold `New human`, then `From scratch`. Choose the options there first, above all `Gender`, which starts as neutral: under `Phenotype` the gender, age, muscle, weight, height, proportions and race, and under `Breast` the size and firmness. Leave the height at average. Then click `Create human`, at the bottom. The options only count when you click: changing them afterwards does nothing to a person already made, but the next step can still change everything.
 2. **Shape.** With the body selected, scroll down past `Start here` and open `Model`: click its name to unfold it. Its part `phenotype` has gender (0 is a woman, 1 a man), age, muscle and weight; the parts below it shape the face and body in detail. Keep the height near the middle: the top of the slider gives people of 2.3 m. Finish this before the next steps.
-3. **Rig.** `Rigging > Standard rig`. Set `Rig` to **`Mixamo (unity extensions)`** and click `Add standard rig`. The other rigs will not do: they lack the eye and jaw bones, or name them otherwise.
+3. **Rig.** `Rigging > Standard rig`. Set `Rig` to **`Mixamo (unity extensions)`** and click `Add standard rig`. `Default` works too: the importer changes it to this one. The others will not do: they lack the eye and jaw bones.
 4. **Skin.** Click the body to select it. `Apply assets > Skins library`, and click `Load` at one of them.
    **Still grey, like clay?** Blender starts in a view that hides textures. With the mouse over the 3D view, press `Z` and choose `Material Preview`, or click the third of the four small ball icons at the top right of the 3D view.
 5. **Face.** In the same way, one each from `Eyes library`, `Eyebrows library`, `Eyelashes library`, `Teeth library` and `Tongue library`. Do not skip the teeth and tongue, or the open mouth is empty.
 6. **Hair.** `Hair library`, or none.
-7. **No clothes, for a person who will wear garments.** What the person wears in this export becomes part of the body for good. Leave it undressed, and make the clothes separately ([docs/formats/garments.md](formats/garments.md)).
+7. **No clothes.** What the person wears in this export becomes part of the body for good. Leave it undressed, and add clothes afterwards with one command each, straight from a download ([docs/formats/garments.md](formats/garments.md)).
 
 If you picked the wrong thing, click `Unequip` at it.
 
-**Clothes from elsewhere**, for making garments. An item downloaded on its own from the [MakeHuman clothes page](http://www.makehumancommunity.org/clothes.html) is a few files in a folder, one of them ending in `.mhclo`. Load it with `Apply assets > Load MHCLO > Load clothes from file`.
+**Clothes from elsewhere**, only if you want to change them in Blender before making garments of them. An item downloaded on its own from the MakeHuman community collection (`./run makehuman find`) is a few files in a folder, one of them ending in `.mhclo`. Load it with `Apply assets > Load MHCLO > Load clothes from file`.
 
 **Do not** edit the body mesh by hand, subdivide it, or use anything from `Topologies library`. The face shapes are matched to MPFB's own mesh, and the command stops if it has changed.
 
@@ -54,7 +54,7 @@ Save the scene as a `.blend` file, so you can come back to it.
 3. In the settings on the right:
    - `Format`: `glTF Binary (.glb)`
    - `Include > Limit to`: `Selected Objects` on
-   - `Data > Mesh`: **`Apply Modifiers` on.** It is off by default. With it, skin that MPFB hides under clothes is left out. Without it the command still works, but that skin may show through the clothes.
+   - `Data > Mesh`: **`Apply Modifiers` off**, as it is by default. The file then holds the invisible shapes that MakeHuman clothes hang on, so downloaded clothes can be put on this body without Blender.
 4. Save the file into the repository's `downloaded/` folder, for example `downloaded/lyra.glb`.
 
 ## 4. Turn it into a group
@@ -66,7 +66,7 @@ From the repository's folder, in a terminal:
 ```
 
 - `--pack`: your mod's folder. It is created if it is new. Use `packs/local` for something you only want to try: git ignores it.
-- `--group`: the group's name. It has to be new: `female_humanoid` and `man` are taken by the core pack.
+- `--group`: the group's name. It has to be new: `female_humanoid`, `male_humanoid` and `man` are taken by the core pack.
 - `--name`: this person's name. Lowercase letters, digits and underscores.
 
 It takes a few minutes, and ends with `passed`. It wrote:
@@ -82,7 +82,7 @@ mods/my_people/
 │   ├── sliders/            two starter sliders, weight and nose width
 │   ├── heads/lyra/         her head, with eyes, teeth and hair
 │   ├── faces/lyra.png      its texture
-│   ├── bodies/lyra/        her body
+│   ├── bodies/lyra/        her body, and what clothes hang on (makehuman.glb)
 │   └── skins/lyra.png      its texture
 └── npc/lyra.yaml           lyra herself: which head, body and textures
 ```
@@ -93,7 +93,7 @@ If it stops instead, the message says what to click in Blender. The common ones:
 | --- | --- |
 | `already has heads/lyra, …` | The group has someone of that name. Give a new `--name`, or add `--overwrite` to replace her |
 | `no rig` | Add the rig, or select everything before exporting |
-| `the rig is not 'Mixamo (unity extensions)'` | Delete the rig, select the body, add the right one |
+| `the rig is neither 'Mixamo (unity extensions)' nor 'Default'` | Delete the rig, select the body, add the right one |
 | `not attached to the rig` | Those items were loaded before the rig. `Unequip` them and load them again |
 | `has no texture` | In `Library Settings`, set the skin, clothes and eyes types to `MakeSkin (PBR)`, and load the item again |
 
@@ -143,6 +143,55 @@ Only a head, a body and an NPC file are added. Now any head goes with any body: 
   Then write `skin: lyra_dark` in the NPC file of anyone with lyra's body. If the skin fits no body in the group, the command says so and writes nothing. The clothes are in the same picture, so they come with it.
 - **The first person sets the group's proportions.** Later ones are fitted to the same skeleton, so they come out equally tall, with the same length of arms and legs. Build, muscle and face are kept. For dwarves next to elves, make a second group.
 - Keep men and women in separate groups if their skeletons should differ, as the core pack does.
+
+## Underwear, painted on
+
+MakeHuman has no skin with plain underwear, only the "special suits". So the underwear is painted into any skin, in the outline of clothes you pick. It needs no Blender, and works for every complexion:
+
+```bash
+./run makehuman get 3006
+M=downloaded/makehuman K=packs/core/groups/female_humanoid
+for s in young_human darker_complexion; do
+  ./run paint_skin $K/skins/$s.png $M/community/3006_sports_bra/*.mhclo $M/pants01/clothes/cortu_jeans_shorts/*.mhclo --body $K/bodies/young_human
+done
+```
+
+- It replaces the skin's picture. Run it again after every `./run mpfb` that writes the skin.
+- `--smooth-chest`, once per woman's body, rounds off the nipples in the mesh. Garments still fit.
+- `--colour "#5d6470"` changes the colour.
+- For a man, give only briefs, such as `./run makehuman get 3461` (Boxer Briefs by WojackOWL, CC-BY: the credit goes into the skin's `provenance.yaml`).
+
+## A man, in two complexions
+
+How the core pack's group `male_humanoid` was made, as an example of the whole path. An MPFB man does not fit the older core group `man`, so he started a group of his own.
+
+1. Make him as in step 2: `Gender` at 1, `Height` near the middle (about 1.7 to 1.8 m). Load a male skin, such as `young caucasian male`, and eyes, eyebrows, eyelashes, teeth and tongue. No clothes.
+2. Save the `.blend` file: the second complexion needs the same person.
+3. Export as in step 3 (`Apply Modifiers` off), as `created/male_base.glb`.
+4. In the same scene load another skin, such as `young african male`, and change nothing else. Export as `created/male_darker_complexion.glb`.
+5. Run:
+
+```bash
+./run mpfb created/male_base.glb --pack packs/core --group male_humanoid --name young_man
+./run mpfb created/male_darker_complexion.glb --pack packs/core --group male_humanoid --name darker_complexion --only skin
+./run mpfb created/male_darker_complexion.glb --pack packs/core --group male_humanoid --name darker_complexion --only head
+```
+
+   The last line adds the face that goes with the darker skin. Leave it out if only the body's skin is wanted.
+
+6. Paint his underwear, right after every import, so that the bare skin is never committed:
+
+```bash
+./run makehuman get 3461
+K=packs/core/groups/male_humanoid
+for s in young_man darker_complexion; do
+  ./run paint_skin $K/skins/$s.png downloaded/makehuman/community/3461_boxer_briefs/*.mhclo --body $K/bodies/young_man
+done
+```
+
+   Delete `packs/core/npc/`, which the import writes: the core pack has no people of its own.
+
+7. Dress him: [docs/formats/garments.md](formats/garments.md), with `--group male_humanoid`.
 
 ## Licences
 

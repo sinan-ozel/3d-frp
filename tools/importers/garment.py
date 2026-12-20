@@ -1,11 +1,14 @@
 """Turn something an MPFB character wears into a garment of its group (docs/formats/garments.md).
 
-  ./run garment SOURCE.glb --pack packs/core --group female_humanoid --name jeans
+  ./run garment SOURCE --pack packs/core --group female_humanoid --name jeans
                 --slots legs,thighs,waist --look blue_jeans --label "Blue Jeans"
-                --author "Who made it" --licence CC0-1.0 [--part jeans_mesh] [--shorten 0.1] [--overwrite]
+                --author "Who made it" --licence CC0-1.0 [--body young_human] [--url https://...]
+                [--part jeans_mesh] [--shorten 0.1] [--overwrite]
 
-SOURCE.glb is Blender's glTF export of a person whose body the group already has, wearing the
-garment. The body in the file is only used to find which of the group's bodies it is. Written:
+SOURCE is the .mhclo file of a garment downloaded from MakeHuman's community, with its other files next
+to it; no Blender is needed (tools/importers/mhclo.py). Several .mhclo files make one garment, such as a
+tunic with its trousers. Or it is a .glb: Blender's glTF export of a
+person whose body the group already has, wearing the garment. Written:
 
   <pack>/groups/<group>/garments/<name>/mesh.glb           the garment, on the group's skeleton, with
                                                            the body's sliders, and which skin it covers
@@ -18,7 +21,7 @@ garment. The body in the file is only used to find which of the group's bodies i
 thing; give it several times to make one garment of several meshes.
 
 How the skin is hidden: a skin vertex is covered if the garment lies just over it, at every slider
-at 0 and at 1. Triangles whose corners are all covered, and at least MARGIN from any bare skin (more
+at 0 and at 1, or if the author of an .mhclo file hides it (its delete_verts: toes in a shoe, say). Triangles whose corners are all covered, and at least MARGIN from any bare skin (more
 where the cloth is loose, so nobody sees the hole), are listed in the mesh's extras, and the engine leaves them out. The covered skin that stays, under the
 garment's edges, is listed too, with how far the engine moves it inwards: TUCK, or as much as keeps
 it under the cloth at every slider.
@@ -28,16 +31,18 @@ import argparse
 import base64
 import datetime
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
 import scipy.sparse as sp
 import scipy.sparse.csgraph as csgraph
 import yaml
-from PIL import Image
+from PIL import Image, ImageFile
 from scipy.spatial import cKDTree
 
 import human_group as hg
+import mhclo
 import mpfb
 import packcheck
 import rig as rigmod
@@ -58,9 +63,11 @@ TUCK = 0.004             # metres that kept skin is moved inwards, at least
 BELOW = 0.002            # metres it ends up under the cloth, at least, at every slider
 TUCK_MAX = 0.02          # metres it is moved, at most
 TUCK_STEP = 0.0001       # metres: the unit the depths are stored in (engine/adapter/Outfit.cs)
-SAME_BODY = 0.001        # metres: the body in the export is the group's if it is this near
 TEX = 2048               # largest texture side
-LICENCES = ("CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0")
+DENSE = 1000             # texels per metre of cloth that are enough: a larger texture is halved while it has more
+LICENCES = ("CC0-1.0", "CC-BY-3.0", "CC-BY-4.0", "CC-BY-SA-3.0", "CC-BY-SA-4.0")
+
+ImageFile.LOAD_TRUNCATED_IMAGES = True      # some downloads have a PNG whose colour profile is damaged; its picture is fine
 
 
 # ---- fitting a garment to a body ---------------------------------------------------------------
@@ -112,8 +119,8 @@ def folds(places, faces, normals, covered, gverts, gfaces):
     return out
 
 
-def covered_skin(body, body_keys, garment, garment_keys):
-    """Which of the body's triangles the garment hides, and which of its vertices stay under the
+def covered_skin(body, body_keys, garment, garment_keys, given=None):
+    """GIVEN: skin that is covered whatever the cloth's shape says (a mask of vertices). Which of the body's triangles the garment hides, and which of its vertices stay under the
     garment's edge. Returns (hidden per triangle, metres to tuck per vertex, offsets at each slider's ends)."""
     states = [(body.verts, garment.verts)]
     ours = {n: d for n, d, _ in garment_keys}
@@ -124,6 +131,8 @@ def covered_skin(body, body_keys, garment, garment_keys):
     for bv, gv in states:
         off.append(offsets(bv, sl.smooth_normals(bv, body.faces), gv, garment.faces))
     covered = ~np.isnan(off).any(0)
+    if given is not None:
+        covered |= given
     whole = np.ones(len(places), bool)                       # vertices in one place are one
     np.logical_and.at(whole, welded, covered)
     first = np.zeros(len(places), int)
@@ -149,8 +158,13 @@ def pack_bits(mask):
     return base64.b64encode(np.packbits(mask, bitorder="little").tobytes()).decode()
 
 
-def fit(c, body_name, body_path, log=print):
-    """The garment's sliders, taken from the skin under it, and the skin it hides: (morphs, extras)."""
+def unpack_bits(text, n):
+    return np.unpackbits(np.frombuffer(base64.b64decode(text), np.uint8), bitorder="little")[:n].astype(bool)
+
+
+def fit(c, body_name, body_path, log=print, given=None):
+    """The garment's sliders, taken from the skin under it, and the skin it hides: (morphs, extras).
+    GIVEN: points on the skin its author hides, or the extras of the mesh as it was fitted before."""
     body, keys = load_cooked(body_path), load_morphs(body_path)
     morphs = []
     if keys:
@@ -166,7 +180,12 @@ def fit(c, body_name, body_path, log=print):
             at[welded] = c.verts + moved[:, q]
             morphs.append((name, moved[:, q], (face_normals_to_vertex(at, welded[c.faces]) - base)[welded]))
             log(f"  {name}: up to {size * 1000:.1f} mm, with the skin under it")
-    hidden, tuck, off = covered_skin(body, keys, c, morphs)
+    if isinstance(given, dict):
+        same = given.get("body_vertices") == len(body.verts) and "given" in given
+        given = unpack_bits(given["given"], len(body.verts)) if same else None
+    elif given is not None:
+        given = cKDTree(given).query(body.verts)[0] < mpfb.SAME_BODY if len(given) else None
+    hidden, tuck, off = covered_skin(body, keys, c, morphs, given)
     log(f"  hides {hidden.sum()} of the {len(body.faces)} triangles of bodies/{body_name}; "
         f"{(tuck > 0).sum()} vertices stay under its edges")
     for label, o in zip(["as it is", *(f"{n} at 1" for n, _, _ in keys)], off):
@@ -174,7 +193,8 @@ def fit(c, body_name, body_path, log=print):
         all_covered = ~np.isnan(o)
         log(f"    {label}: skin through the cloth at {through(all_covered)} vertices before, "
             f"{int((o + tuck < 0)[tuck > 0].sum())} after")
-    return morphs, {"body": body_name, "body_triangles": len(body.faces), "body_vertices": len(body.verts),
+    sole = round(float(body.verts[:, 1].min() - c.verts[:, 1].min()), 4)          # the engine stands them on it
+    return morphs, {**({"sole": sole} if sole > 0.001 else {}), **({"given": pack_bits(given)} if given is not None else {}), "body": body_name, "body_triangles": len(body.faces), "body_vertices": len(body.verts),
                     "hidden": pack_bits(hidden), "tuck": base64.b64encode(np.round(tuck / TUCK_STEP).astype(np.uint8).tobytes()).decode()}
 
 
@@ -205,12 +225,13 @@ def refresh(group_name, only_body=None, log=print):
     folders = group_folders(group_name)
     there = bodies(folders)
     for path in [f for g in folders for f in sorted((g / "garments").glob("*/mesh.glb"))]:
-        body = load_extras(path).get("body")
+        extras = load_extras(path)
+        body = extras.get("body")
         if body not in there or only_body not in (None, body):
             continue
         log(f"  garment {path.parent.name}")
         c = load_cooked(path)
-        write(path, c, *fit(c, body, there[body], log))
+        write(path, c, *fit(c, body, there[body], log, extras))
 
 
 # ---- from an export ----------------------------------------------------------------------------
@@ -240,12 +261,35 @@ def load_worn(source, group, wanted):
     chosen = pick(c, worn, wanted, source)
     _, moved, jaw = mpfb.face_shapes(c, base, on_head)
     mpfb.fit_to_group(c, base, jaw, moved, group)
-    k = hg.Contract.load(group)                              # as human_group.piece does for a body
-    hg.place_neck(c, float(k.heights[k.seam]), k.eyes_to_seam)
-    c, _ = rigmod.conform(c, hg.load_group_skeleton(group))
-    skin = np.unique(c.faces[c.face_part == base[0]])
-    below = hg.to_neck(c, c.verts[skin])[:, 1] < -0.05
-    return mpfb.select(c, chosen), c.verts[skin[below]]
+    c, skin = mpfb.bare_skin(c, base, group)
+    return mpfb.select(c, chosen), skin
+
+
+def load_download(sources, group, body):
+    """(the garment of one or more .mhclo files on a body of the group, on the group's skeleton; the
+    points of the body's skin that the files hide)"""
+    c, hides, ref = None, set(), hg.load_group_skeleton(group)
+    for s in sources:
+        one, clothes, form = mhclo.dress(s, body.parent)
+        hides |= set(clothes["hides"])
+        about = clothes["about"]
+        print(f"{Path(s).name} says: author {about.get('author', '?')}, licence {about.get('licence', '?')}")
+        if c is None:
+            c = one
+            continue
+        join = lambda what: np.concatenate([getattr(c, what), getattr(one, what)])
+        c = replace(c, verts=join("verts"), normals=join("normals"), uv=join("uv"), joints=join("joints"), weights=join("weights"),
+                    faces=np.r_[c.faces, one.faces + len(c.verts)], face_part=np.r_[c.face_part, one.face_part + len(c.parts)],
+                    parts=[*c.parts, *one.parts])
+    return rigmod.conform(c, ref)[0], rigmod.conform(form, ref)[0].verts[sorted(hides)]
+
+
+def pick_body(there, wanted, group):
+    if not there:
+        raise SystemExit(f"{group.name} has no bodies")
+    if wanted not in there and (wanted or len(there) > 1):
+        raise SystemExit(f"{group.name} has the bodies {', '.join(there)}. Pick the one the garment is for with --body.")
+    return wanted or next(iter(there))
 
 
 def shorten(c, by):
@@ -261,24 +305,37 @@ def find_body(skin, there, group):
     """Which of the group's bodies the person in the export has."""
     far = {n: float(np.quantile(cKDTree(load_cooked(f).verts).query(skin)[0], 0.9)) for n, f in there.items()}
     best = min(far, key=far.get) if far else None
-    if best is None or far[best] > SAME_BODY:
+    if best is None or far[best] > mpfb.SAME_BODY:
         near = f" (the nearest, {best}, is {far[best] * 1000:.0f} mm off)" if best else ""
         raise SystemExit(f"the person in this export has none of the bodies of {group.name}{near}. A garment is made for one "
                          f"body: dress the person one of them was exported from, with the same shape.")
     return best
 
 
-def save_texture(part, uv, folder, name):
-    """The part's texture and normal map, as they are, at most TEX wide. Returns the files written."""
-    files = []
+def texture_side(c, size):
+    """The longer side to give a texture of SIZE on the garment."""
+    side = min(TEX, max(size))
+    cross = lambda a, b: np.abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]).sum()
+    t, p = c.uv[c.faces] * np.array(size) / max(size), c.verts[c.faces]
+    cloth = np.linalg.norm(np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]), axis=1).sum()
+    per_metre = np.sqrt(cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]) / max(cloth, 1e-9))
+    while side > 256 and side / 2 * per_metre > DENSE:
+        side //= 2
+    return side
+
+
+def save_texture(part, c, folder, name):
+    """The part's texture and normal map, no larger than the garment C needs. Returns the files written."""
+    files, uv = [], c.uv
     for src, suffix in ((part.image, ""), (part.normal_image, ".normal")):
         out = folder / f"{name}{suffix}.png"
         if src is None or (suffix and not textures.is_normal_map(src)):
             out.unlink(missing_ok=True)
             continue
         im = Image.open(src)
-        if max(im.size) > TEX:
-            im = im.resize([max(1, round(s * TEX / max(im.size))) for s in im.size], Image.LANCZOS)
+        side = texture_side(c, im.size)
+        if max(im.size) > side:
+            im = im.resize([max(1, round(s * side / max(im.size))) for s in im.size], Image.LANCZOS)
         holes = False
         if not suffix and im.mode == "RGBA":                 # see-through only where the mesh uses it
             a = np.asarray(im)[..., 3]
@@ -290,21 +347,38 @@ def save_texture(part, uv, folder, name):
     return files
 
 
+def credit(args, ap):
+    """Fill in who made the garment, and its licence and source, from the credits.yaml beside each download."""
+    files = [Path(s).parent / "credits.yaml" for s in args.source]
+    if files and all(f.exists() for f in files):
+        all_of = [yaml.safe_load(f.read_text(encoding="utf-8")) for f in files]
+        join = lambda key: ", ".join(dict.fromkeys(str(c[key]) for c in all_of))
+        licences = [c["licence"] for c in all_of]
+        strictest = next((x for x in licences if x not in LICENCES), None) or max(licences, key=LICENCES.index)
+        args.author, args.licence, args.url = args.author or join("author"), args.licence or strictest, args.url or join("source")
+    if not args.author or not args.licence:
+        ap.error("--author and --licence are needed: this source has no credits.yaml")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("source")
+    ap.add_argument("source", nargs="+")
     ap.add_argument("--pack", required=True, help="the pack's folder, such as mods/my_clothes")
     ap.add_argument("--group", required=True, help="the group's name; any pack may define it")
     ap.add_argument("--name", required=True, help="the garment's name, such as jeans")
     ap.add_argument("--slots", required=True, help="the slots it occupies, such as legs,thighs,waist")
     ap.add_argument("--look", help="the name of its first look, such as blue_jeans (default: the garment's name)")
     ap.add_argument("--label", help='what players see, such as "Blue Jeans" (default: made from the look)')
+    ap.add_argument("--body", help="with an .mhclo file: the body it is for, if the group has more than one")
+    ap.add_argument("--url", help="where the garment was downloaded, for its credits")
     ap.add_argument("--part", action="append", default=[], help="the mesh to take, by part of its name in Blender")
+    ap.add_argument("--texture", help="its texture, if the download names none or the wrong file")
     ap.add_argument("--shorten", type=float, metavar="METRES", help="cut this much off the bottom, such as 0.1 for a top that reaches over the hips")
-    ap.add_argument("--author", required=True, help="who made the garment")
-    ap.add_argument("--licence", required=True, help=f"its licence: {', '.join(LICENCES)}")
+    ap.add_argument("--author", help="who made the garment (not needed for a download of ./run makehuman)")
+    ap.add_argument("--licence", help=f"its licence: {', '.join(LICENCES)}")
     ap.add_argument("--overwrite", action="store_true", help="replace the mesh, slots and this look of a garment that exists")
     args = ap.parse_args(argv)
+    credit(args, ap)
     look = args.look or args.name
     for what, value in (("--group", args.group), ("--name", args.name), ("--look", look)):
         if not value.replace("_", "").isalnum() or value != value.lower():
@@ -328,14 +402,33 @@ def main(argv=None):
         raise SystemExit(f"{out} exists. Give a new --name, or add --overwrite to replace it. "
                          f"Another look of the same mesh needs no command: add a .yaml file and a texture.")
 
-    c, skin = load_worn(args.source, group, args.part)
     there = bodies(folders)
-    body = find_body(skin, there, group)
+    downloads = [s for s in args.source if Path(s).suffix.lower() == ".mhclo"]
+    if missing := [s for s in args.source if not Path(s).is_file()]:
+        raise SystemExit(f"no such file: {', '.join(missing)}")
+    if len(args.source) > 1 and len(downloads) < len(args.source):
+        raise SystemExit("give several files only if all are .mhclo files; from a .glb, pick meshes with --part")
+    if downloads:
+        if args.part:
+            raise SystemExit("--part picks one of several things worn in a .glb; an .mhclo file is one garment")
+        body = pick_body(there, args.body, group)
+        c, hides = load_download(downloads, group, there[body])
+        origin = "a MakeHuman garment, hung on the body's base mesh by tools/importers/mhclo.py"
+    else:
+        hides = None
+        c, skin = load_worn(args.source[0], group, args.part)
+        body = find_body(skin, there, group)
+        origin = "taken from a character made with MPFB"
     if args.shorten is not None:
         c = shorten(c, args.shorten)
+        hides = hides[hides[:, 1] > c.verts[:, 1].min()] if hides is not None else None
     used = [c.parts[i] for i in np.unique(c.face_part)]
+    if args.texture:
+        if len(used) > 1 or not Path(args.texture).is_file():
+            raise SystemExit("--texture: give one file that exists, for a garment of one piece")
+        used[0].image = Path(args.texture)
     if any(p.image is None for p in used):
-        raise SystemExit(f"{', '.join(p.source for p in used if p.image is None)} has no texture")
+        raise SystemExit(f"{', '.join(p.source for p in used if p.image is None)} has no texture. Name its file with --texture.")
     title = ", ".join(p.source for p in used)
     if len(used) > 1:
         c = textures.merge(c)
@@ -343,15 +436,16 @@ def main(argv=None):
     keep = set(range(len(c.names))) - set(c.subtree(c.bone("Neck"))) | {c.bone("Neck")}
     hg.reassign(c, sorted(keep), c.bone("Neck"))              # a garment hangs on the body's bones, not the head's
     print(f"{args.name}: {title}, {len(c.faces)} triangles, on bodies/{body}")
-    write(out / "mesh.glb", c, *fit(c, body, there[body]))
-    files = save_texture(used[0], c.uv, out / "textures", look)
+    write(out / "mesh.glb", c, *fit(c, body, there[body], given=hides))
+    files = save_texture(used[0], c, out / "textures", look)
     (out / "garment.yaml").write_text(f"slots: [{', '.join(slots)}]\n")
     label = args.label or look.replace("_", " ").capitalize()
     (out / f"{look}.yaml").write_text(yaml.safe_dump({"label": label, "texture": f"{look}.png"}, sort_keys=False, allow_unicode=True))
-    hg.write_provenance(out, {"title": title, "file": Path(args.source).name, "author": args.author, "licence": args.licence,
+    hg.write_provenance(out, {"title": title, **({"source": args.url} if args.url else {}), "file": ", ".join(Path(s).name for s in args.source),
+                              "author": args.author, "licence": args.licence,
                               "fetched": datetime.date.today().isoformat()},
-                        f"taken from a character made with MPFB; put on the group's skeleton, with the sliders of bodies/{body}; "
-                        f"textures at most {TEX} pixels wide" + (f"; {args.shorten:g} m cut off the bottom" if args.shorten else ""))
+                        f"{origin}; put on the group's skeleton, with the sliders of bodies/{body}; "
+                        f"textures at most {TEX} pixels wide, and no sharper than needed" + (f"; {args.shorten:g} m cut off the bottom" if args.shorten else ""))
     if not (pack / "pack.yaml").exists():
         (pack / "pack.yaml").write_text(mpfb.PACK_YAML)
     print(f"wrote {out}: mesh.glb, garment.yaml, {look}.yaml, textures/{', '.join(files)}")

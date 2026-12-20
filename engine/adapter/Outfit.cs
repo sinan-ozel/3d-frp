@@ -96,7 +96,7 @@ public sealed class Outfit
 /// <summary>
 /// The skin garments cover, so it cannot show through them. A garment's mesh.glb lists, in its
 /// extras, the triangles of its body it hides and how far the skin under its edges moves inwards
-/// (tools/importers/garment.py).
+/// (tools/importers/garment.py). Shoes list their sole too.
 /// </summary>
 public sealed class CoveredSkin
 {
@@ -104,12 +104,19 @@ public sealed class CoveredSkin
     private bool[]? _hidden;
     private float[]? _tuck;
 
+    /// <summary>How far the soles of what is worn reach below the bare feet, in metres.</summary>
+    public float Sole { get; private set; }
+
     /// <summary>Adds what a garment covers of the body of this name. False if it was made for another.</summary>
     public bool Add(Node garment, string body)
     {
         var extras = AssetLoader.Walk(garment).OfType<MeshInstance3D>().Where(m => m.HasMeta("extras"))
             .Select(m => m.GetMeta("extras").AsGodotDictionary()).FirstOrDefault(x => x.ContainsKey("hidden"));
-        if (extras is null || extras["body"].AsString() != body)
+        if (extras is null)
+            return false;
+        if (extras.ContainsKey("sole"))
+            Sole = Mathf.Max(Sole, extras["sole"].AsSingle());
+        if (extras["body"].AsString() != body)
             return false;
         var bits = Convert.FromBase64String(extras["hidden"].AsString());
         var tuck = Convert.FromBase64String(extras["tuck"].AsString());
