@@ -1,0 +1,10 @@
+group: female_humanoid
+body: young_human
+skin: young_human
+head: young_human
+face: young_human
+animation: idle_loop
+initial_outfit:
+  - scrubs_top/blue_scrubs_top
+  - scrubs_pants/blue_scrubs_pants
+  - tennis_shoes/white_tennis_shoes

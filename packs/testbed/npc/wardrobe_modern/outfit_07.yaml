@@ -1,0 +1,9 @@
+group: female_humanoid
+body: young_human
+skin: young_human
+head: young_human
+face: young_human
+animation: idle_loop
+initial_outfit:
+  - duffle_coat/navy_duffle_coat
+  - riding_boots/black_riding_boots

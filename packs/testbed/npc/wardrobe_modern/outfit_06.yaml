@@ -1,0 +1,9 @@
+group: female_humanoid
+body: young_human
+skin: darker_complexion
+head: young_human
+face: young_human
+animation: idle_loop
+initial_outfit:
+  - double_breasted_suit/grey_double_breasted_suit
+  - oxford_shoes/black_oxford_shoes

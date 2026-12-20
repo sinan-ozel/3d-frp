@@ -1,0 +1,10 @@
+group: female_humanoid
+body: young_human
+skin: young_human
+head: young_human
+face: young_human
+animation: idle_loop
+initial_outfit:
+  - tactical_vest/green_tactical_vest
+  - cargo_pants/black_cargo_pants
+  - sneakers/red_sneakers

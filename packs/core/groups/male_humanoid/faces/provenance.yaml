@@ -1,0 +1,18 @@
+young_man.png:
+  source: https://static.makehumancommunity.org/mpfb.html
+  file: male_base.glb
+  title: Character made with MPFB from MakeHuman's base mesh and assets
+  author: MakeHuman Community
+  licence: CC0-1.0
+  licence_url: https://creativecommons.org/publicdomain/zero/1.0/
+  fetched: '2026-12-15'
+  changes: cropped from the source texture to the head's UVs, with a strip for the neck band sampled from it
+darker_complexion.png:
+  source: https://static.makehumancommunity.org/mpfb.html
+  file: male_darker_complexion.glb
+  title: Character made with MPFB from MakeHuman's base mesh and assets
+  author: MakeHuman Community
+  licence: CC0-1.0
+  licence_url: https://creativecommons.org/publicdomain/zero/1.0/
+  fetched: '2026-12-15'
+  changes: cropped from the source texture to the head's UVs, with a strip for the neck band sampled from it

@@ -1,0 +1,6 @@
+group: male_humanoid
+body: young_man
+skin: darker_complexion
+head: darker_complexion
+face: darker_complexion
+animation: idle_loop

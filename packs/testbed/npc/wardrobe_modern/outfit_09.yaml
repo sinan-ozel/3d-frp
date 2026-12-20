@@ -1,0 +1,9 @@
+group: female_humanoid
+body: young_human
+skin: darker_complexion
+head: young_human
+face: young_human
+animation: idle_loop
+initial_outfit:
+  - coveralls/navy_coveralls
+  - ankle_boots/white_ankle_boots

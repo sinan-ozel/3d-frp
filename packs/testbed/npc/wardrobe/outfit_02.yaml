@@ -1,0 +1,10 @@
+group: female_humanoid
+body: young_human
+skin: young_human
+head: young_human
+face: young_human
+animation: idle_loop
+initial_outfit:
+  - hooded_jacket/navy_hooded_jacket
+  - cargo_pants/black_cargo_pants
+  - ankle_boots/white_ankle_boots

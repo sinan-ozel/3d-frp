@@ -1,0 +1,10 @@
+group: female_humanoid
+body: young_human
+skin: darker_complexion
+head: young_human
+face: young_human
+animation: idle_loop
+initial_outfit:
+  - goth_jacket/black_goth_jacket
+  - shorts/denim_shorts
+  - pirate_boots/brown_pirate_boots

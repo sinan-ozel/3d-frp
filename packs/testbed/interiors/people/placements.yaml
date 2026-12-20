@@ -1,0 +1,12 @@
+# Everyone the core pack has, in painted underwear only. ./run viewer --interior=testbed/interiors/people
+lamp1: {object: core/static/lamps/ceiling_lamp, at: [-1.6, 3.0, 2.0]}
+lamp2: {object: core/static/lamps/ceiling_lamp, at: [0.0, 3.0, 2.0]}
+lamp3: {object: core/static/lamps/ceiling_lamp, at: [1.6, 3.0, 2.0]}
+lamp4: {object: core/static/lamps/ceiling_lamp, at: [-1.6, 3.0, 0.0]}
+lamp5: {object: core/static/lamps/ceiling_lamp, at: [0.0, 3.0, 0.0]}
+lamp6: {object: core/static/lamps/ceiling_lamp, at: [1.6, 3.0, 0.0]}
+
+woman: {npc: testbed/npc/people/woman, at: [-1.2, 0.0, 0.6]}
+woman_dark: {npc: testbed/npc/people/woman_dark, at: [-0.4, 0.0, 0.6]}
+man: {npc: testbed/npc/people/man, at: [0.4, 0.0, 0.6]}
+man_dark: {npc: testbed/npc/people/man_dark, at: [1.2, 0.0, 0.6]}

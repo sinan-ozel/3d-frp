@@ -1,0 +1,9 @@
+group: female_humanoid
+body: young_human
+skin: young_human
+head: young_human
+face: young_human
+animation: idle_loop
+initial_outfit:
+  - bronze_age_outfit/brown_bronze_age_outfit
+  - viking_boots/viking_boots

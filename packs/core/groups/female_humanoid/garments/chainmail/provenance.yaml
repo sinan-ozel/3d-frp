@@ -1,0 +1,8 @@
+title: cota_malla_traje
+source: http://files.makehumancommunity.org/sites/default/files/clothes/3510/1848355782/cota_malla_traje.mhmat
+file: cota_malla_traje.mhclo
+author: javherre
+licence: CC0-1.0
+fetched: '2026-12-15'
+changes: a MakeHuman garment, hung on the body's base mesh by tools/importers/mhclo.py; put on the group's skeleton, with
+  the sliders of bodies/young_human; textures at most 2048 pixels wide, and no sharper than needed

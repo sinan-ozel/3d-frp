@@ -1,0 +1,8 @@
+title: asymmetric_tunic_and_sash, leather_pants
+source: http://files.makehumancommunity.org/sites/default/files/clothes/1652/393418548/asymmetric_tunic_and_sash.mhmat, http://files.makehumancommunity.org/sites/default/files/clothes/3269/639084252/leather_pants.mhmat
+file: asymmetric_tunic_and_sash.mhclo, leather_pants.mhclo
+author: DredNicolson, MaciekG
+licence: CC-BY-4.0
+fetched: '2026-12-15'
+changes: a MakeHuman garment, hung on the body's base mesh by tools/importers/mhclo.py; put on the group's skeleton, with
+  the sliders of bodies/young_human; textures at most 2048 pixels wide, and no sharper than needed

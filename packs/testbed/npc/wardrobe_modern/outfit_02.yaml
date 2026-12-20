@@ -1,0 +1,10 @@
+group: female_humanoid
+body: young_human
+skin: young_human
+head: young_human
+face: young_human
+animation: idle_loop
+initial_outfit:
+  - leather_jacket/black_leather_jacket
+  - casual_pants/flowered_casual_pants
+  - running_shoes/black_running_shoes

@@ -1,0 +1,10 @@
+group: female_humanoid
+body: young_human
+skin: young_human
+head: young_human
+face: young_human
+animation: idle_loop
+initial_outfit:
+  - cardigan/lusekofta
+  - trousers/black_trousers
+  - oxford_shoes/black_oxford_shoes

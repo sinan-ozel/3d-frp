@@ -1,0 +1,10 @@
+group: female_humanoid
+body: young_human
+skin: young_human
+head: young_human
+face: young_human
+animation: idle_loop
+initial_outfit:
+  - puff_sleeve_top/red_puff_sleeve_top
+  - loose_shorts/blue_loose_shorts
+  - winter_boots/yellow_winter_boots

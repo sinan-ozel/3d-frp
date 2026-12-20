@@ -1,0 +1,23 @@
+# The garment library of female_humanoid (packs/core/README.md), in fourteen outfits.
+# ./run viewer --interior=testbed/interiors/wardrobe     keys 1 to 7: front row; 8, 9, 0 and Shift with 1 to 4: back row
+lamp1: {object: core/static/lamps/ceiling_lamp, at: [-1.6, 3.0, 2.0]}
+lamp2: {object: core/static/lamps/ceiling_lamp, at: [0.0, 3.0, 2.0]}
+lamp3: {object: core/static/lamps/ceiling_lamp, at: [1.6, 3.0, 2.0]}
+lamp4: {object: core/static/lamps/ceiling_lamp, at: [-1.6, 3.0, 0.0]}
+lamp5: {object: core/static/lamps/ceiling_lamp, at: [0.0, 3.0, 0.0]}
+lamp6: {object: core/static/lamps/ceiling_lamp, at: [1.6, 3.0, 0.0]}
+
+outfit_01: {npc: testbed/npc/wardrobe/outfit_01, at: [-1.86, 0.0, 1.2]}
+outfit_02: {npc: testbed/npc/wardrobe/outfit_02, at: [-1.24, 0.0, 1.2]}
+outfit_03: {npc: testbed/npc/wardrobe/outfit_03, at: [-0.62, 0.0, 1.2]}
+outfit_04: {npc: testbed/npc/wardrobe/outfit_04, at: [0, 0.0, 1.2]}
+outfit_05: {npc: testbed/npc/wardrobe/outfit_05, at: [0.62, 0.0, 1.2]}
+outfit_06: {npc: testbed/npc/wardrobe/outfit_06, at: [1.24, 0.0, 1.2]}
+outfit_07: {npc: testbed/npc/wardrobe/outfit_07, at: [1.86, 0.0, 1.2]}
+outfit_08: {npc: testbed/npc/wardrobe/outfit_08, at: [-1.86, 0.0, -0.6]}
+outfit_09: {npc: testbed/npc/wardrobe/outfit_09, at: [-1.24, 0.0, -0.6]}
+outfit_10: {npc: testbed/npc/wardrobe/outfit_10, at: [-0.62, 0.0, -0.6]}
+outfit_11: {npc: testbed/npc/wardrobe/outfit_11, at: [0, 0.0, -0.6]}
+outfit_12: {npc: testbed/npc/wardrobe/outfit_12, at: [0.62, 0.0, -0.6]}
+outfit_13: {npc: testbed/npc/wardrobe/outfit_13, at: [1.24, 0.0, -0.6]}
+outfit_14: {npc: testbed/npc/wardrobe/outfit_14, at: [1.86, 0.0, -0.6]}

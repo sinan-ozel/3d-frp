@@ -1,0 +1,10 @@
+group: female_humanoid
+body: young_human
+skin: young_human
+head: young_human
+face: young_human
+animation: idle_loop
+initial_outfit:
+  - leather_armor/brown_leather_armor
+  - plain_leather_pants/leather
+  - studded_boots/brown_studded_boots

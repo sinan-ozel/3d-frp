@@ -1,0 +1,10 @@
+group: female_humanoid
+body: young_human
+skin: young_human
+head: young_human
+face: young_human
+animation: idle_loop
+initial_outfit:
+  - sweater/fisherman_sweater
+  - loose_shorts/blue_loose_shorts
+  - viking_boots/viking_boots

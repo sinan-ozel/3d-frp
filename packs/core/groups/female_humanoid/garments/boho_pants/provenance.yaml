@@ -1,0 +1,8 @@
+title: mens_boho_bottom1elv
+source: http://files.makehumancommunity.org/sites/default/files/clothes/2512/886296014/mens_boho_bottom1elv.mhmat
+file: mens_boho_bottom1elv.mhclo
+author: Elvaerwyn
+licence: CC-BY-4.0
+fetched: '2026-12-15'
+changes: a MakeHuman garment, hung on the body's base mesh by tools/importers/mhclo.py; put on the group's skeleton, with
+  the sliders of bodies/young_human; textures at most 2048 pixels wide, and no sharper than needed

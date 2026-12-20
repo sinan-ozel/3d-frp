@@ -1,7 +1,8 @@
-title: Human.cortu_jeans_shorts
-file: young_human_shorts_and_top.glb
+title: cortu_jeans_shorts
+source: https://static.makehumancommunity.org/assets/assetpacks/pants01.html
+file: cortu_jeans_shorts.mhclo
 author: Cortu Johnstone
 licence: CC0-1.0
 fetched: '2026-12-14'
-changes: taken from a character made with MPFB; put on the group's skeleton, with the sliders of bodies/young_human; textures
-  at most 2048 pixels wide
+changes: a MakeHuman garment, hung on the body's base mesh by tools/importers/mhclo.py; put on the group's skeleton, with
+  the sliders of bodies/young_human; textures at most 2048 pixels wide, and no sharper than needed

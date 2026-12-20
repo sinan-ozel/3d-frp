@@ -1,0 +1,6 @@
+group: male_humanoid
+body: young_man
+skin: young_man
+head: young_man
+face: young_man
+animation: idle_loop

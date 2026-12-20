@@ -1,0 +1,10 @@
+group: female_humanoid
+body: young_human
+skin: young_human
+head: young_human
+face: young_human
+animation: idle_loop
+initial_outfit:
+  - tank_top/giraffe_tank_top
+  - trousers/black_trousers
+  - ballet_flats/black_ballet_flats
