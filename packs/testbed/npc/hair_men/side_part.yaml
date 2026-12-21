@@ -3,7 +3,8 @@ body: young_man
 skin: young_man
 head: young_man
 face: young_man
-hair: side_part/brown_side_part
+hair: side_part
+hair_colour: brown
 animation: dance_loop
 initial_outfit:
   - t_shirt/basic_t_shirt

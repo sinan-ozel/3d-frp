@@ -1,0 +1,9 @@
+title: Wolf Haircut (With Bones)
+source: https://sketchfab.com/3d-models/wolf-haircut-with-bones-3051c06f16504483a7815386cc0ff4a8
+file: wolf_haircut_with_bones.glb
+author: zHairezt
+licence: CC-BY-4.0
+fetched: '2026-12-21'
+changes: a rigged hair; placed as short_hair_combed_back_with_bones.glb, made on the same head, fits the skull of heads/young_man;
+  put on the group's skeleton, its chains at the sides and back renamed to swing, the rest weighted to the head; its pictures
+  cropped and put into one; texture made neutral grey, at most 2048 pixels wide

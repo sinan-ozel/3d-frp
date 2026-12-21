@@ -111,6 +111,34 @@ public sealed class Groups
         return Path.Combine([pack, .. parts[1..]]);
     }
 
+    /// <summary>The hair colours of every pack, &lt;pack&gt;/hair_colours/&lt;name&gt;.yaml (docs/formats/hair.md):
+    /// name to file. PackCheck makes sure no name is in two packs.</summary>
+    public SortedDictionary<string, string> HairColours()
+    {
+        var found = new SortedDictionary<string, string>();
+        foreach (var pack in PackFolders(_repoRoot))
+        {
+            var dir = Path.Combine(pack, "hair_colours");
+            if (Directory.Exists(dir))
+                foreach (var f in Directory.GetFiles(dir, "*.yaml").Order())
+                    found.TryAdd(Path.GetFileNameWithoutExtension(f), f);
+        }
+        return found;
+    }
+
+    /// <summary>A hair colour by name: its label and the colour the neutral picture is multiplied by.</summary>
+    public (string Label, Godot.Color Colour) HairColour(string name)
+    {
+        var all = HairColours();
+        if (!all.TryGetValue(name, out var file))
+            throw new InvalidDataException($"no pack has the hair colour '{name}' (known: {string.Join(", ", all.Keys)})");
+        var data = new DeserializerBuilder().Build().Deserialize<Dictionary<string, string>>(File.ReadAllText(file)) ?? [];
+        var hex = data.GetValueOrDefault("colour") ?? "";
+        if (!System.Text.RegularExpressions.Regex.IsMatch(hex, "^[0-9a-fA-F]{6}$"))
+            throw new InvalidDataException($"{Rel(file)}: colour is six hex digits, such as \"8c4228\", not '{hex}'");
+        return (data.GetValueOrDefault("label") ?? name, Godot.Color.FromHtml(hex));
+    }
+
     private static IEnumerable<string> PackFolders(string root)
     {
         var roots = new List<string> { Path.Combine(root, "packs"), Path.Combine(root, "mods") };

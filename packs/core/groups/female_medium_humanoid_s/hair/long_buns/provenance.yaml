@@ -1,0 +1,9 @@
+title: Long Hair With Buns (With Bones)
+source: https://sketchfab.com/3d-models/long-hair-with-buns-with-bones-08e5e17a42684754bcf90cacfc427e2f
+file: long_hair_with_buns_with_bones.glb
+author: zHairezt
+licence: CC-BY-4.0
+fetched: '2026-12-21'
+changes: a rigged hair; placed as short_hair_combed_back_with_bones.glb, made on the same head, fits the skull of heads/young_human;
+  put on the group's skeleton, its chains at the sides and back renamed to swing, the rest weighted to the head; its pictures
+  cropped and put into one; texture made neutral grey, at most 2048 pixels wide

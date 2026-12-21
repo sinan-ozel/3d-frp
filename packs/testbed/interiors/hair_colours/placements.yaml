@@ -1,0 +1,21 @@
+# Every hair colour of the palette (packs/core/hair_colours/) on one hairstyle, to compare (docs/formats/hair.md).
+# ./run viewer --interior=testbed/interiors/hair_colours
+lamp_m16_2: {object: core/static/lamps/ceiling_lamp, at: [-1.6, 3.0, 2.0]}
+lamp_m16_0: {object: core/static/lamps/ceiling_lamp, at: [-1.6, 3.0, 0.0]}
+lamp_0_2: {object: core/static/lamps/ceiling_lamp, at: [0.0, 3.0, 2.0]}
+lamp_0_0: {object: core/static/lamps/ceiling_lamp, at: [0.0, 3.0, 0.0]}
+lamp_16_2: {object: core/static/lamps/ceiling_lamp, at: [1.6, 3.0, 2.0]}
+lamp_16_0: {object: core/static/lamps/ceiling_lamp, at: [1.6, 3.0, 0.0]}
+
+black: {npc: testbed/npc/hair_colours/black, at: [-2.0, 0.0, 1.2]}
+dark_brown: {npc: testbed/npc/hair_colours/dark_brown, at: [-1.2, 0.0, 1.2]}
+brown: {npc: testbed/npc/hair_colours/brown, at: [-0.4, 0.0, 1.2]}
+light_brown: {npc: testbed/npc/hair_colours/light_brown, at: [0.4, 0.0, 1.2]}
+auburn: {npc: testbed/npc/hair_colours/auburn, at: [1.2, 0.0, 1.2]}
+ginger: {npc: testbed/npc/hair_colours/ginger, at: [2.0, 0.0, 1.2]}
+strawberry_blond: {npc: testbed/npc/hair_colours/strawberry_blond, at: [-2.0, 0.0, 0.0]}
+dark_blond: {npc: testbed/npc/hair_colours/dark_blond, at: [-1.2, 0.0, 0.0]}
+blond: {npc: testbed/npc/hair_colours/blond, at: [-0.4, 0.0, 0.0]}
+platinum: {npc: testbed/npc/hair_colours/platinum, at: [0.4, 0.0, 0.0]}
+grey: {npc: testbed/npc/hair_colours/grey, at: [1.2, 0.0, 0.0]}
+white: {npc: testbed/npc/hair_colours/white, at: [2.0, 0.0, 0.0]}

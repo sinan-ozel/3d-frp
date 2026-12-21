@@ -3,7 +3,8 @@ body: young_human
 skin: young_human
 head: young_human
 face: young_human
-hair: french_braid/mahogany_french_braid
+hair: french_braid
+hair_colour: auburn
 animation: dance_loop
 initial_outfit:
   - crop_top/star_crop_top

@@ -1,0 +1,11 @@
+group: male_medium_humanoid_m
+body: young_man
+skin: young_man
+head: young_man
+face: young_man
+hair: wolf_cut
+hair_colour: black
+animation: dance_loop
+initial_outfit:
+  - t_shirt/basic_t_shirt
+  - loose_shorts/blue_loose_shorts

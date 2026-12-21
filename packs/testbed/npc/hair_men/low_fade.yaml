@@ -3,7 +3,8 @@ body: young_man
 skin: young_man
 head: young_man
 face: young_man
-hair: low_fade/black_low_fade
+hair: low_fade
+hair_colour: black
 animation: dance_loop
 initial_outfit:
   - t_shirt/basic_t_shirt

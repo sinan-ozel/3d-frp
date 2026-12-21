@@ -3,7 +3,8 @@ body: young_human
 skin: young_human
 head: young_human
 face: young_human
-hair: long/brown_long
+hair: long
+hair_colour: brown
 animation: idle_loop
 initial_outfit:
   - crop_top/star_crop_top

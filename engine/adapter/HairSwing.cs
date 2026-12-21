@@ -7,7 +7,7 @@ namespace NpcWorld.Adapter;
 /// <summary>
 /// Swings the chains of a hair (docs/formats/hair.md, Swinging): bones named Hair_&lt;where&gt;_a, _b, ...
 /// from the head down, the last at the tip. Godot's SpringBoneSimulator3D moves them; they collide
-/// with a sphere on the head and capsules on the neck, the upper back, shoulder to shoulder, and the back down to the waist, so the hair
+/// with a sphere on the head and capsules on the neck, the upper back, shoulder to shoulder, the back down to the waist, and the breasts, so the hair
 /// lies on the body instead of going through it.
 /// </summary>
 public static class HairSwing
@@ -51,6 +51,9 @@ public static class HairSwing
         Capsule(sim, skeleton, "UpperChest", 0.11f, 0.34f, new Vector3(0, 0.05f, -0.01f), Vector3.Zero);
         // the middle and small of the back, for hair that hangs to the waist: forward of the bone, its back on the skin
         Capsule(sim, skeleton, "Chest", 0.085f, 0.34f, new Vector3(0, 0.02f, 0.06f), Vector3.Zero);
+        // the breasts, for braids that hang in front of the shoulders: their bones are at their middles
+        Sphere(sim, skeleton, "LeftBreast", 0.06f, Vector3.Zero);
+        Sphere(sim, skeleton, "RightBreast", 0.06f, Vector3.Zero);
         return sim;
     }
 

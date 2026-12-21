@@ -74,9 +74,12 @@ Not planned: `OpenPose` as a rig to import. It has no finger bones, and it is a 
   - medieval: viking dress, celtic skirt and bodice, chitons, medieval dress, ponchos, capes (community 143, 12, 1962, 1379, 64, 2048)
   - trench coat (community 1815)
   - leather jacket and denim jacket over a T-shirt (community 1203 with 1955, and with 954): two layers in one mesh, so the shirt shows through the jacket when the sliders move. Removed from the library until then
-- [x] **Hair**, as a kind of its own ([docs/formats/hair.md](docs/formats/hair.md)): `<group>/hair/<name>/`, `hair: name/look` in an NPC file. 24 hairs: 23 from MakeHuman's community (CC0, CC-BY), 11 for men, 11 for women and the afro for both, in every size, and long pigtails from Sketchfab (CC-BY) with chains of their own, for women (`testbed/interiors/hair_men`, `hair_women`). Long hair swings on chains of its own and collides with the body.
-  - [ ] more colours: `--tint` makes them, one import per colour; a tool that adds a look without fitting the mesh again would be quicker
-  - [ ] beards and moustaches: 18 in the community (Facialhair), as a kind of their own or as hair
+- [x] **Hair**, as a kind of its own ([docs/formats/hair.md](docs/formats/hair.md)): `<group>/hair/<name>/`, `hair: name` and `hair_colour: auburn` in an NPC file. 38 hairs, in every size: 23 from MakeHuman's community (CC0, CC-BY), 11 for men, 11 for women and the afro for both; 15 rigged hairs from Sketchfab (CC-BY) with chains of their own, the pigtails for women and 14 for women and men alike (`testbed/interiors/hair_men`, `hair_women`, `hair_men_2`, `hair_women_2`). Long hair swings on chains of its own and collides with the body.
+  - [x] neutral grey pictures and a palette of 12 colours, `<pack>/hair_colours/` (`testbed/interiors/hair_colours`)
+  - [x] every hair classified: `length` 0 shaved to 5 waist, let down, and `hair_texture` straight, wavy or curly
+  - [ ] changing hair by those: within one texture and length, loose, ponytail and bun without a hairdresser; a cut makes it shorter, and it grows back over time
+  - [ ] eyebrows coloured like the hair, from the same palette
+  - [ ] beards and moustaches: 18 in the community (Facialhair), as a kind of their own or as hair, in the hair's colour
   - [ ] chains that collide with garments too (collars, hoods), and a high ponytail that swings from where it is tied
   - [ ] hair on the scanned heads: they keep the hair in their surface, so they take none
 - [ ] **Hats, helmets and gloves.** They need slots of their own, such as `head` and `hands`. Found: templar, corinthian, leather and horned helmets, chainmail hood and gloves, wizard hat, flat cap, beanie (community 2014, 667, 1457, 1487, 2016, 2018, 1481, 1814, 2088).

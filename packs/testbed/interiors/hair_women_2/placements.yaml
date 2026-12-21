@@ -1,0 +1,23 @@
+# The rigged hairs from Sketchfab on the MPFB head, size M, half of them dancing so long hair swings (docs/formats/hair.md).
+# ./run viewer --interior=testbed/interiors/hair_women_2
+lamp_m16_2: {object: core/static/lamps/ceiling_lamp, at: [-1.6, 3.0, 2.0]}
+lamp_m16_0: {object: core/static/lamps/ceiling_lamp, at: [-1.6, 3.0, 0.0]}
+lamp_0_2: {object: core/static/lamps/ceiling_lamp, at: [0.0, 3.0, 2.0]}
+lamp_0_0: {object: core/static/lamps/ceiling_lamp, at: [0.0, 3.0, 0.0]}
+lamp_16_2: {object: core/static/lamps/ceiling_lamp, at: [1.6, 3.0, 2.0]}
+lamp_16_0: {object: core/static/lamps/ceiling_lamp, at: [1.6, 3.0, 0.0]}
+
+combed_back: {npc: testbed/npc/hair_women_2/combed_back, at: [-2.1, 0.0, 1.2]}
+wolf_cut: {npc: testbed/npc/hair_women_2/wolf_cut, at: [-1.4, 0.0, 1.2]}
+short_wavy: {npc: testbed/npc/hair_women_2/short_wavy, at: [-0.7, 0.0, 1.2]}
+one_side: {npc: testbed/npc/hair_women_2/one_side, at: [-0.0, 0.0, 1.2]}
+high_bun: {npc: testbed/npc/hair_women_2/high_bun, at: [0.7, 0.0, 1.2]}
+low_bun: {npc: testbed/npc/hair_women_2/low_bun, at: [1.4, 0.0, 1.2]}
+bun: {npc: testbed/npc/hair_women_2/bun, at: [2.1, 0.0, 1.2]}
+bun_ponytail: {npc: testbed/npc/hair_women_2/bun_ponytail, at: [-2.1, 0.0, 0.0]}
+high_ponytail: {npc: testbed/npc/hair_women_2/high_ponytail, at: [-1.4, 0.0, 0.0]}
+ponytail_b: {npc: testbed/npc/hair_women_2/ponytail_b, at: [-0.7, 0.0, 0.0]}
+wavy_ponytail: {npc: testbed/npc/hair_women_2/wavy_ponytail, at: [-0.0, 0.0, 0.0]}
+two_braids: {npc: testbed/npc/hair_women_2/two_braids, at: [0.7, 0.0, 0.0]}
+long_bow: {npc: testbed/npc/hair_women_2/long_bow, at: [1.4, 0.0, 0.0]}
+long_buns: {npc: testbed/npc/hair_women_2/long_buns, at: [2.1, 0.0, 0.0]}

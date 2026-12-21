@@ -89,7 +89,7 @@ public static class PackCheck
             var c = Path.GetFileName(cat);
             if (Groups.DefiningFolders.Contains(c)) continue;
             foreach (var e in Directory.GetFileSystemEntries(cat).Select(Path.GetFileName))
-                if (e != "provenance.yaml" && !e!.Contains("LICENSE"))
+                if (e != "provenance.yaml" && e != "README.md" && !e!.Contains("LICENSE"))
                     parts.Add($"{c}/{e.Split('.')[0]}");
         }
         return parts;

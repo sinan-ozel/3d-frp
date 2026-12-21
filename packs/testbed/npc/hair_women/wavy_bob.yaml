@@ -3,7 +3,8 @@ body: young_human
 skin: young_human
 head: young_human
 face: young_human
-hair: wavy_bob/black_wavy_bob
+hair: wavy_bob
+hair_colour: black
 animation: dance_loop
 initial_outfit:
   - crop_top/star_crop_top

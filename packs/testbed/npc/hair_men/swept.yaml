@@ -3,7 +3,8 @@ body: young_man
 skin: young_man
 head: young_man
 face: young_man
-hair: swept/brown_swept
+hair: swept
+hair_colour: brown
 animation: idle_loop
 initial_outfit:
   - t_shirt/basic_t_shirt

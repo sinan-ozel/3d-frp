@@ -1,0 +1,9 @@
+title: High Short Ponytail (With Bones)
+source: https://sketchfab.com/3d-models/high-short-ponytail-with-bones-c25976cde083429ca0816b82cb824906
+file: high_short_ponytail_with_bones.glb
+author: zHairezt
+licence: CC-BY-4.0
+fetched: '2026-12-21'
+changes: a rigged hair; placed as short_hair_combed_back_with_bones.glb, made on the same head, fits the skull of heads/young_man;
+  put on the group's skeleton, its chains at the sides and back renamed to swing, the rest weighted to the head; its pictures
+  cropped and put into one; texture made neutral grey, at most 2048 pixels wide

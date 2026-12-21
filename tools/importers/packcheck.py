@@ -16,9 +16,11 @@ without extensions so that a texture's companion maps (ecorche.normal.png) count
 Garments (docs/formats/garments.md), <group>/garments/<name>/, are checked too: the mesh, garment.yaml
 with slots the group has, and every look's texture. A group's slots are SLOTS, or the list in the
 slots.yaml of the pack that defines it. Overlays, <group>/overlays/<name>/, likewise, without a mesh.
-Hair (docs/formats/hair.md), <group>/hair/<name>/: the mesh, provenance and every look's texture.
+Hair (docs/formats/hair.md), <group>/hair/<name>/: the mesh, provenance, the neutral picture, hair.yaml
+(label, length, hair_texture) and every look's texture. Hair colours, <pack>/hair_colours/<name>.yaml: a colour in hex, and no name in two packs.
 """
 
+import re
 import sys
 from pathlib import Path
 
@@ -26,11 +28,14 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFINES = ("reference", "skeleton")
-NOT_PARTS = {"provenance.yaml"}
+NOT_PARTS = {"provenance.yaml", "README.md"}
 SLOTS = ("feet", "legs", "thighs", "waist", "torso", "left_arm", "right_arm", "left_forearm", "right_forearm")
 GARMENT_FILES = ("garment", "provenance")          # the .yaml files of a garment that are not looks
 OVERLAY_FILES = ("overlay", "provenance")          # and of an overlay
-HAIR_FILES = ("hair", "provenance")                # and of a hair
+HAIR_FILES = ("hair", "provenance", "neutral")     # and of a hair
+# A hair's length when let down, by number (docs/formats/hair.md), and how its strands lie.
+LENGTHS = ("shaved", "military", "short", "shoulder", "mid_back", "waist")
+HAIR_TEXTURES = ("straight", "wavy", "curly")
 
 
 def pack_folders(root):
@@ -69,15 +74,31 @@ def slot_errors(slots, known, group):
         [f"the slot '{s}' is listed twice" for s in sorted({s for s in slots if slots.count(s) > 1})]
 
 
-def look_errors(folder, where, not_looks):
+def look_errors(folder, where, not_looks, needed=True):
     errors = []
     looks = [x for x in sorted(folder.glob("*.yaml")) if x.stem not in not_looks]
-    if not looks:
+    if not looks and needed:
         errors.append(f"{where} has no look, such as {folder.name}.yaml with a label and a texture")
     for look in looks:
         texture = (yaml.safe_load(look.read_text()) or {}).get("texture")
         if not texture or not (folder / "textures" / texture).is_file():
             errors.append(f"{where}/{look.name}: " + (f"no file textures/{texture}" if texture else "no texture"))
+    return errors
+
+
+def hair_errors(f):
+    """What is wrong with a hair.yaml: label, length {number, name} and hair_texture."""
+    if not f.exists():
+        return ["missing: it gives the label, length and hair_texture"]
+    data = yaml.safe_load(f.read_text()) or {}
+    errors = [] if data.get("label") else ["no label"]
+    length = data.get("length")
+    scale = ", ".join(f"{i} {n}" for i, n in enumerate(LENGTHS))
+    if not isinstance(length, dict) or length.get("number") not in range(len(LENGTHS)) \
+            or isinstance(length.get("number"), bool) or length.get("name") != LENGTHS[length["number"]]:
+        errors.append(f"length is a number and its name, one of {scale}, such as {{number: 3, name: shoulder}}; not {length!r}")
+    if data.get("hair_texture") not in HAIR_TEXTURES:
+        errors.append(f"hair_texture is one of {', '.join(HAIR_TEXTURES)}, not {data.get('hair_texture')!r}")
     return errors
 
 
@@ -104,8 +125,25 @@ def garment_errors(group, known, root):
             errors.append(f"{where}: the group has a garment of the same name; an NPC file could not tell them apart")
     for h in sorted(x for x in (group / "hair").glob("*") if x.is_dir()):
         where = h.relative_to(root)
-        errors += [f"{where} has no {f}" for f in ("mesh.glb", "provenance.yaml") if not (h / f).exists()]
-        errors += look_errors(h, where, HAIR_FILES)
+        errors += [f"{where} has no {f}" for f in ("mesh.glb", "provenance.yaml", "textures/neutral.png")
+                   if not (h / f).exists()]
+        errors += [f"{where}/hair.yaml: {e}" for e in hair_errors(h / "hair.yaml")]
+        errors += look_errors(h, where, HAIR_FILES, needed=False)
+    return errors
+
+
+def colour_errors(root):
+    """What is wrong with the hair colours of every pack: <pack>/hair_colours/<name>.yaml."""
+    errors, seen = [], {}
+    for pack in pack_folders(root):
+        for f in sorted((pack / "hair_colours").glob("*.yaml")):
+            where = f.relative_to(root)
+            if f.stem in seen:
+                errors.append(f"{where}: the hair colour '{f.stem}' is also in {seen[f.stem]}; rename one")
+            seen.setdefault(f.stem, where)
+            colour = str((yaml.safe_load(f.read_text()) or {}).get("colour", ""))
+            if not re.fullmatch(r"[0-9a-fA-F]{6}", colour):
+                errors.append(f"{where}: colour is six hex digits in quotes, such as \"8c4228\", not {colour!r}")
     return errors
 
 
@@ -117,7 +155,7 @@ def check(root=ROOT):
         for g in sorted(x for x in groups.iterdir() if x.is_dir()) if groups.is_dir() else []:
             kind = defines if any((g / d).is_dir() for d in DEFINES) else extends
             kind.setdefault(g.name, []).append(pack)
-    errors = []
+    errors = colour_errors(root)
     for name, packs in sorted(defines.items()):
         if len(packs) > 1:
             where = ", ".join(str(p.relative_to(root) / "groups" / name) for p in packs)

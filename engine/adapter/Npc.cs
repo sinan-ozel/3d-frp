@@ -20,8 +20,12 @@ public sealed class NpcSpec
     public string? Skin { get; set; }
     public string? Face { get; set; }
     public string? Eyes { get; set; }
-    /// <summary>A hairstyle of the group and its look, such as ponytail/brown_ponytail (docs/formats/hair.md).</summary>
+    /// <summary>A hairstyle of the group, such as ponytail, or a hairstyle and a look of its own colours,
+    /// such as ponytail/two_tone_ponytail (docs/formats/hair.md).</summary>
     public string? Hair { get; set; }
+    /// <summary>The hair's colour, a name in any pack's hair_colours/, such as auburn: needed with a
+    /// hairstyle alone, not with a look.</summary>
+    public string? HairColour { get; set; }
     /// <summary>The clip to play, a file name in &lt;group&gt;/animations without .glb. Default: idle_talkingphone_loop.</summary>
     public string? Animation { get; set; }
     /// <summary>A facial clip to loop over the body clip: a file name in core/animations/face without
@@ -78,7 +82,9 @@ public static class Npc
                 spec.Face is null ? null : groups.Part(spec.Group, "faces", spec.Face),
                 spec.Eyes is null ? null : groups.Part(spec.Group, "eyes", spec.Eyes));
             var outfit = new Outfit();
-            var hair = spec.Hair is null ? null : Hair.Load(groups, spec.Group, spec.Hair);
+            var hair = spec.Hair is null ? null : Hair.Load(groups, spec.Group, spec.Hair, spec.HairColour);
+            if (spec.Hair is null && spec.HairColour is not null)
+                throw new InvalidDataException("hair_colour without hair");
             foreach (var garment in spec.InitialOutfit ?? [])
                 outfit.Equip(groups, spec.Group, garment);
             return Build(loader, spec, p, outfit, hair, id);
@@ -213,7 +219,7 @@ public static class Npc
     private static void Wear(AssetLoader loader, Skeleton3D skeleton, Hair hair)
     {
         var worn = loader.LoadGlb(Path.Combine(hair.Folder, "mesh.glb"));
-        loader.ApplyTextureSet(worn, hair.Texture);
+        loader.ApplyTextureSet(worn, hair.Texture, hair.Tint);
         var own = SkeletonOf(worn, hair.Id);
         var added = new List<string>();
         for (int i = 0; i < own.GetBoneCount(); i++)

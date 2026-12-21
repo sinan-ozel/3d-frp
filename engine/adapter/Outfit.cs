@@ -99,18 +99,51 @@ public sealed record Overlay(string Id, string Folder, IReadOnlyList<string> Slo
     }
 }
 
-/// <summary>A hairstyle and its look, &lt;group&gt;/hair/&lt;name&gt;/ (docs/formats/hair.md): a mesh on the
-/// group's skeleton, worn on the head. It has no slots: an NPC has one hair or none.</summary>
-public sealed record Hair(string Id, string Folder, string Label, string Texture)
+/// <summary>A hairstyle, &lt;group&gt;/hair/&lt;name&gt;/ (docs/formats/hair.md): a mesh on the group's
+/// skeleton, worn on the head. It has no slots: an NPC has one hair or none. Its neutral picture, grey,
+/// is multiplied by a colour of the palette (Tint); a look is a picture worn as it is, without one.</summary>
+public sealed record Hair(string Id, string Folder, string Label, string Texture, Color? Tint, int Length, string HairTexture)
 {
-    /// <summary>Reads hair/look, such as ponytail/brown_ponytail, from the group in whichever pack has it.</summary>
-    public static Hair Load(Groups groups, string group, string id)
+    /// <summary>A hair's length let down, by number: what it can be worn as, and cut or grown to.</summary>
+    public static readonly string[] Lengths = ["shaved", "military", "short", "shoulder", "mid_back", "waist"];
+    public static readonly string[] HairTextures = ["straight", "wavy", "curly"];
+
+    private sealed class LengthFile { public int? Number { get; set; } public string? Name { get; set; } }
+    private sealed class HairFile
     {
-        if (id.Split('/') is not [var name, var look])
-            throw new InvalidDataException($"hair: '{id}' is not a hair and a look, such as ponytail/brown_ponytail");
-        var folder = groups.Part(group, "hair", name);
-        var (label, texture) = Garment.ReadLook(folder, look);
-        return new Hair($"{name}/{look}", folder, label, texture);
+        public string? Label { get; set; }
+        public LengthFile? Length { get; set; }
+        public string? HairTexture { get; set; }
+    }
+
+    /// <summary>Reads a hair with its colour, such as ponytail and auburn, or a hair and a look, such as
+    /// ponytail/two_tone_ponytail, from the group in whichever pack has it.</summary>
+    public static Hair Load(Groups groups, string group, string id, string? colour)
+    {
+        var parts = id.Split('/');
+        if (parts.Length > 2 || parts.Any(string.IsNullOrEmpty))
+            throw new InvalidDataException($"hair: '{id}' is not a hair, such as ponytail, or a hair and a look, such as ponytail/two_tone_ponytail");
+        var folder = groups.Part(group, "hair", parts[0]);
+        var file = Garment.Parse<HairFile>(Path.Combine(folder, "hair.yaml"))
+                   ?? throw new InvalidDataException($"the hair '{parts[0]}' has no hair.yaml");
+        if (file.Length?.Number is not int length || length < 0 || length >= Lengths.Length || file.Length.Name != Lengths[length])
+            throw new InvalidDataException($"{parts[0]}/hair.yaml: length is a number and its name, such as {{number: 3, name: shoulder}}");
+        if (file.HairTexture is not string kind || !HairTextures.Contains(kind))
+            throw new InvalidDataException($"{parts[0]}/hair.yaml: hair_texture is one of {string.Join(", ", HairTextures)}");
+        if (parts.Length == 2)
+        {
+            if (colour is not null)
+                throw new InvalidDataException($"hair: the look '{id}' has its own colours; leave out hair_colour, or wear hair: {parts[0]}");
+            var (label, texture) = Garment.ReadLook(folder, parts[1]);
+            return new Hair(id, folder, label, texture, null, length, kind);
+        }
+        if (colour is null)
+            throw new InvalidDataException($"hair: {id} needs a hair_colour, one of {string.Join(", ", groups.HairColours().Keys)}");
+        var neutral = Path.Combine(folder, "textures", "neutral");
+        if (!File.Exists(neutral + ".png"))
+            throw new InvalidDataException($"the hair '{id}' has no textures/neutral.png");
+        var (name, tint) = groups.HairColour(colour);
+        return new Hair($"{id} ({colour})", folder, $"{name} {file.Label ?? id}", neutral, tint, length, kind);
     }
 }
 

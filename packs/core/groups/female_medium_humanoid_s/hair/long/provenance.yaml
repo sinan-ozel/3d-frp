@@ -5,4 +5,4 @@ author: punkduck
 licence: CC0-1.0
 fetched: '2026-12-20'
 changes: a MakeHuman hair, hung on the base mesh of bodies/young_human by tools/importers/mhclo.py; put on the group's skeleton,
-  weighted to the head, and below it to chains of its own that swing; texture at most 2048 pixels wide
+  weighted to the head, and below it to chains of its own that swing; texture made neutral grey, at most 2048 pixels wide
