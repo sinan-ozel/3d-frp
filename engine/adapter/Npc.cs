@@ -36,7 +36,8 @@ public sealed class NpcSpec
     /// A part without a slider's shape key ignores it. Change them later with <see cref="Npc.SetSlider"/>.</summary>
     public Dictionary<string, float>? Sliders { get; set; }
     /// <summary>What the NPC wears at first: garments of the group and their look, such as
-    /// jeans/blue_jeans (docs/formats/garments.md). Two in one slot are an error.</summary>
+    /// jeans/blue_jeans, and overlays, such as leggings/black_leggings or in a colour of the palette,
+    /// leggings (navy) or tights (tan, 40%) (docs/formats/garments.md). Two in one slot are an error.</summary>
     public List<string>? InitialOutfit { get; set; }
 }
 
@@ -117,7 +118,7 @@ public static class Npc
             if (mesh.HasMeta("extras") && mesh.GetMeta("extras").AsGodotDictionary() is { } extras && extras.ContainsKey(Eased))
                 root.SetMeta(Eased, extras[Eased]);
         float eyeScale = 1f;
-        var held = Dress(loader, root, skeleton, spec, outfit, id);
+        var held = Dress(loader, root, skeleton, spec, outfit, Path.Combine(p.Body, "mesh.glb"), id);
 
         if (p.Head is not null)
         {
@@ -170,6 +171,7 @@ public static class Npc
             var pass = new StandardMaterial3D
             {
                 AlbedoTexture = loader.Texture(o.Texture + ".png"),
+                AlbedoColor = new Color(o.Tint ?? Colors.White, o.Opacity),
                 Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
                 Roughness = OverlayRoughness,
             };
@@ -191,26 +193,33 @@ public static class Npc
     /// <summary>Puts the garments on the body's skeleton and takes off the skin they cover. Returns the
     /// soft bones that garments without `swing` lie on: those stay still, or the skin would swing
     /// through the cloth.</summary>
-    private static HashSet<string> Dress(AssetLoader loader, Node3D root, Skeleton3D skeleton, NpcSpec spec, Outfit outfit, string id)
+    private static HashSet<string> Dress(AssetLoader loader, Node3D root, Skeleton3D skeleton, NpcSpec spec, Outfit outfit, string bodyFile, string id)
     {
         var body = AssetLoader.Walk(root).OfType<MeshInstance3D>().First();
         var covered = new CoveredSkin();
         var held = new HashSet<string>();
+        var mesh = body.Mesh as ArrayMesh;
+        int triangles = mesh?.SurfaceGetArrayIndexLen(0) / 3 ?? 0, vertices = mesh?.SurfaceGetArrayLen(0) ?? 0;
         foreach (var garment in outfit.Garments)
         {
             var worn = loader.LoadGlb(Path.Combine(garment.Folder, "mesh.glb"));
             loader.ApplyTextureSet(worn, garment.Texture);
-            if (!covered.Add(worn, spec.Body))
-                GD.PushWarning($"{id}: the garment {garment.Id} was not made for the body '{spec.Body}', which may show through it");
+            if ((CoverFit.Always || !covered.Add(worn, spec.Body, triangles, vertices)) && mesh is { } && mesh.GetSurfaceCount() == 1)
+            {
+                var (hidden, tuck) = CoverFit.For(loader, bodyFile, body, worn, garment.Folder);
+                covered.Add(hidden, tuck);
+            }
             if (!garment.Swing)
                 held.UnionWith(NpcSoft.BonesUnder(worn, SkeletonOf(worn, garment.Id)));
-            MoveMeshes(worn, SkeletonOf(worn, garment.Id), skeleton);
+            var own = SkeletonOf(worn, garment.Id);
+            var added = AddOwnBones(own, skeleton, $"garment {garment.Id}");
+            MoveMeshes(worn, own, skeleton);
             worn.Free();
+            DrapeCloth.Attach(skeleton, added, "DrapeCloth_" + garment.Id.Split('/')[0]);
         }
         skeleton.Position += Vector3.Up * covered.Sole;          // stand on the soles, not in the floor
         if (!covered.Apply(body))
-            GD.PushWarning($"{id}: the body '{spec.Body}' has changed since its garments were made, and may show through them. " +
-                           $"Run: ./run sliders refresh --group <the folder of {spec.Group}>");
+            GD.PushWarning($"{id}: the body '{spec.Body}' is not one mesh of one surface: its covered skin is left on");
         return held;
     }
 
@@ -221,6 +230,16 @@ public static class Npc
         var worn = loader.LoadGlb(Path.Combine(hair.Folder, "mesh.glb"));
         loader.ApplyTextureSet(worn, hair.Texture, hair.Tint);
         var own = SkeletonOf(worn, hair.Id);
+        var added = AddOwnBones(own, skeleton, $"hair {hair.Id}");
+        MoveMeshes(worn, own, skeleton);
+        worn.Free();
+        HairSwing.Attach(skeleton, added);
+    }
+
+    /// <summary>Adds the bones of a hair's or garment's own skeleton that the body's does not have, such as
+    /// the chains that swing, under the bones they hang on. Returns their names.</summary>
+    private static List<string> AddOwnBones(Skeleton3D own, Skeleton3D skeleton, string what)
+    {
         var added = new List<string>();
         for (int i = 0; i < own.GetBoneCount(); i++)
         {
@@ -229,7 +248,7 @@ public static class Npc
                 continue;
             var parent = skeleton.FindBone(own.GetBoneName(own.GetBoneParent(i)));
             if (parent < 0)
-                throw new InvalidDataException($"hair {hair.Id}: its bone {name} hangs on one the skeleton does not have");
+                throw new InvalidDataException($"{what}: its bone {name} hangs on one the skeleton does not have");
             int b = skeleton.GetBoneCount();
             skeleton.AddBone(name);
             skeleton.SetBoneParent(b, parent);
@@ -237,9 +256,7 @@ public static class Npc
             skeleton.ResetBonePose(b);
             added.Add(name);
         }
-        MoveMeshes(worn, own, skeleton);
-        worn.Free();
-        HairSwing.Attach(skeleton, added);
+        return added;
     }
 
     private const string FaceClips = "core/animations/face";

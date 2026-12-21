@@ -113,12 +113,24 @@ public sealed class Groups
 
     /// <summary>The hair colours of every pack, &lt;pack&gt;/hair_colours/&lt;name&gt;.yaml (docs/formats/hair.md):
     /// name to file. PackCheck makes sure no name is in two packs.</summary>
-    public SortedDictionary<string, string> HairColours()
+    public SortedDictionary<string, string> HairColours() => Palette("hair_colours");
+
+    /// <summary>A hair colour by name: its label and the colour the neutral picture is multiplied by.</summary>
+    public (string Label, Godot.Color Colour) HairColour(string name) => Colour("hair_colours", "hair colour", name);
+
+    /// <summary>The cloth colours of every pack, &lt;pack&gt;/cloth_colours/&lt;name&gt;.yaml, for overlays
+    /// worn in a colour (docs/formats/garments.md, Overlays): name to file.</summary>
+    public SortedDictionary<string, string> ClothColours() => Palette("cloth_colours");
+
+    /// <summary>A cloth colour by name: its label and the colour the neutral picture is multiplied by.</summary>
+    public (string Label, Godot.Color Colour) ClothColour(string name) => Colour("cloth_colours", "cloth colour", name);
+
+    private SortedDictionary<string, string> Palette(string folder)
     {
         var found = new SortedDictionary<string, string>();
         foreach (var pack in PackFolders(_repoRoot))
         {
-            var dir = Path.Combine(pack, "hair_colours");
+            var dir = Path.Combine(pack, folder);
             if (Directory.Exists(dir))
                 foreach (var f in Directory.GetFiles(dir, "*.yaml").Order())
                     found.TryAdd(Path.GetFileNameWithoutExtension(f), f);
@@ -126,12 +138,11 @@ public sealed class Groups
         return found;
     }
 
-    /// <summary>A hair colour by name: its label and the colour the neutral picture is multiplied by.</summary>
-    public (string Label, Godot.Color Colour) HairColour(string name)
+    private (string Label, Godot.Color Colour) Colour(string folder, string what, string name)
     {
-        var all = HairColours();
+        var all = Palette(folder);
         if (!all.TryGetValue(name, out var file))
-            throw new InvalidDataException($"no pack has the hair colour '{name}' (known: {string.Join(", ", all.Keys)})");
+            throw new InvalidDataException($"no pack has the {what} '{name}' (known: {string.Join(", ", all.Keys)})");
         var data = new DeserializerBuilder().Build().Deserialize<Dictionary<string, string>>(File.ReadAllText(file)) ?? [];
         var hex = data.GetValueOrDefault("colour") ?? "";
         if (!System.Text.RegularExpressions.Regex.IsMatch(hex, "^[0-9a-fA-F]{6}$"))

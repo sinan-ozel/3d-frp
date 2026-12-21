@@ -1,6 +1,7 @@
 """Make overlays: clothes painted onto the skin (docs/formats/garments.md, Overlays).
 
   ./run overlay band GROUP... NAME LOOK --from waist --to ankle --color 1d1d22 [--opacity 1] [--label L] [--slots ...]
+  ./run overlay band GROUP... NAME neutral --from waist --to ankle [--opacity 0.55] [--slots ...]
 
 An overlay's texture is laid out like the group's skin: the same picture can be painted in any
 editor over a copy of skins/<skin>.png. `band` paints one for you: everything on the body between
@@ -17,6 +18,11 @@ Heights are named after the group's bones, so one command fits every group:
 
 Writes <group>/overlays/<name>/textures/<look>.png and <look>.yaml, and overlay.yaml with --slots
 the first time. Give several groups to paint each from its own body.
+
+The look `neutral` is the picture an NPC colours from the palette, <pack>/cloth_colours/
+(`tights (navy)` in an NPC file): light grey, NEUTRAL, with the weave, and not see-through where it
+covers. Its --opacity goes into overlay.yaml as the overlay's own, which an NPC file can change
+(`tights (tan, 40%)`). It writes no look file.
 """
 
 import argparse
@@ -34,6 +40,7 @@ from meshio import dilate  # noqa: E402
 EDGE = 0.004            # metres over which a band's edge fades in
 WEAVE = 0.035           # how far the weave's noise moves the colour, either way
 ARMS = ("Shoulder", "Arm", "Hand", "Thumb", "Index", "Middle", "Ring", "Little")   # in bone names
+NEUTRAL = "f0f0f0"      # the neutral picture's middle: a colour shows at 0.94 of itself, and the weave is not clipped
 GUTTER = 6              # texels the paint grows past the UV islands' edges, against seams at mipmaps
 
 
@@ -112,7 +119,13 @@ def smooth(x):
 
 
 def cmd_band(args):
-    rgb = np.array([int(args.color.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4)], np.float64) / 255
+    neutral = args.look == "neutral"
+    if neutral and args.color:
+        raise SystemExit("the neutral picture has no --color: an NPC file gives it one from the palette")
+    if not neutral and not args.color:
+        raise SystemExit("give a --color, such as 1d1d22, or paint the look 'neutral'")
+    colour = NEUTRAL if neutral else args.color
+    rgb = np.array([int(colour.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4)], np.float64) / 255
     for g in args.groups:
         group = Path(g)
         path, pos, uv, tris, on_arms, joints = body_of(group)
@@ -125,19 +138,24 @@ def cmd_band(args):
         alpha = smooth((top - y) / EDGE) * smooth((y - bottom) / EDGE) * (arms < 0.5) * covered
         weave = np.random.default_rng(7).normal(0, WEAVE, (h, w))
         img = np.clip(rgb[None, None] * (1 + weave[..., None]), 0, 1)
-        img = np.concatenate([img, alpha[..., None] * args.opacity], 2)
+        img = np.concatenate([img, alpha[..., None] * (1.0 if neutral else args.opacity)], 2)
         img, _ = dilate(img, covered, GUTTER)                # the gutter takes the paint beside it
 
         out = group / "overlays" / args.name
         (out / "textures").mkdir(parents=True, exist_ok=True)
         Image.fromarray((img * 255 + 0.5).astype(np.uint8), "RGBA").save(out / "textures" / f"{args.look}.png", optimize=True)
-        (out / f"{args.look}.yaml").write_text(yaml.safe_dump(
-            {"label": args.label or args.look.replace("_", " ").title(), "texture": f"{args.look}.png"}, sort_keys=False))
+        if not neutral:
+            (out / f"{args.look}.yaml").write_text(yaml.safe_dump(
+                {"label": args.label or args.look.replace("_", " ").title(), "texture": f"{args.look}.png"}, sort_keys=False))
         made = out / "overlay.yaml"
-        if not made.exists():
+        spec = (yaml.safe_load(made.read_text()) or {}) if made.exists() else {}
+        if not spec.get("slots"):
             if not args.slots:
                 raise SystemExit(f"{made} is new: give its --slots, such as --slots legs thighs waist")
-            made.write_text(yaml.safe_dump({"slots": args.slots}, default_flow_style=None, sort_keys=False))
+            spec["slots"] = args.slots
+        if neutral:
+            spec["opacity"] = args.opacity
+        made.write_text(yaml.safe_dump(spec, default_flow_style=None, sort_keys=False))
         prov = out / "provenance.yaml"
         if not prov.exists():
             prov.write_text(yaml.safe_dump({
@@ -155,7 +173,7 @@ def main(argv=None):
     b.add_argument("groups", nargs="+", help="group folders, then the overlay's name and the look's name")
     b.add_argument("--from", dest="top", default="waist", choices=["waist", "hips", "knee", "ankle"])
     b.add_argument("--to", dest="bottom", default="ankle", choices=["hips", "knee", "ankle", "sole"])
-    b.add_argument("--color", required=True, help="hex, such as 1d1d22")
+    b.add_argument("--color", help="hex, such as 1d1d22; none for the look neutral")
     b.add_argument("--opacity", type=float, default=1.0, help="1 hides the skin; tights are about 0.5")
     b.add_argument("--label")
     b.add_argument("--slots", nargs="+")

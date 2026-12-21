@@ -113,8 +113,9 @@ An overlay is a texture laid out like the group's skin, drawn over the body. It 
 
 ```text
 <group>/overlays/leggings/
-├── overlay.yaml               its slots
+├── overlay.yaml               its slots and opacity
 ├── textures/
+│   ├── neutral.png            RGBA, light grey: worn in any colour of the palette
 │   ├── black_leggings.png     RGBA, the size and layout of the group's skins
 │   ├── black_leggings.normal.png   optional: knit, seams
 │   └── navy_leggings.png
@@ -125,16 +126,35 @@ An overlay is a texture laid out like the group's skin, drawn over the body. It 
 
 ```yaml
 # overlay.yaml
-slots: [legs, thighs, waist]
+slots: [feet, legs, thighs, waist]
+opacity: 0.55          # default 1: how much of the skin the neutral picture hides
 ```
 
-Looks are as for garments: a `.yaml` file with `label` and `texture`. In an NPC file an overlay is listed with the garments (below). Overlays are drawn in the order listed, a later one over an earlier one.
+Looks are as for garments: a `.yaml` file with `label` and `texture`, worn as they are. In an NPC file an overlay is listed with the garments (below). Overlays are drawn in the order listed, a later one over an earlier one.
+
+**Colour.** An overlay with `textures/neutral.png` can be worn in any colour of the palette, as hair is (docs/formats/hair.md, Colour): `leggings (navy)`. The engine multiplies the picture by the colour. The picture is light grey, **#F0F0F0** with the weave around it, so a colour shows at 0.94 of itself. Where it covers, it is not see-through; how much it hides is `opacity` in overlay.yaml, which an NPC file can change: `tights (tan, 40%)` lets more skin show than the tights' own 55%, `tights (black, 100%)` is opaque. The opacity is for colours only; a look keeps the see-through it was painted with.
+
+The colours are in `<pack>/cloth_colours/<name>.yaml`, as hair colours are, one file each; a pack or a mod adds one by adding a file, and a name is in one pack only (the pack check says so):
+
+```yaml
+# packs/core/cloth_colours/navy.yaml
+label: Navy
+colour: "1c2442"
+```
+
+The core pack has 19: black, charcoal, grey, white, cream, navy, blue, teal, forest_green, olive, mustard, burgundy, red, pink, purple, brown, tan, nude_light and nude_dark; the last three are for tights. `./run viewer --interior=testbed/interiors/overlay_colours` shows them all on leggings, and tights at several opacities. Only overlays take colours so far; garments come in their looks.
 
 **Making one.** Any picture painted over a copy of the group's skin (`skins/<name>.png`) works: paint, keep the layout, make the rest transparent. For a band of the body in one colour, a tool does it for every group at once, each from its own body:
 
 ```bash
 ./run overlay band packs/core/groups/*_medium_humanoid_? leggings black_leggings --color 1d1d22 --slots legs thighs waist
 ./run overlay band packs/core/groups/*_medium_humanoid_? tights black_tights --to sole --color 141416 --opacity 0.55 --slots feet legs thighs waist
+```
+
+The look `neutral` paints the neutral picture, without `--color`; its `--opacity` goes into overlay.yaml:
+
+```bash
+./run overlay band packs/core/groups/*_medium_humanoid_? tights neutral --to sole --opacity 0.55
 ```
 
 `--from` and `--to` name heights from the bones: `waist` (just below the navel), `hips`, `knee`, `ankle`, and `sole` (feet included). Arms are never painted, though the hands hang below the waist. `--slots` is needed the first time, when `overlay.yaml` is written. The slots belong to the overlay, not the look, so leggings (to the ankle) and tights (feet too, so the `feet` slot as well) are two overlays.
@@ -156,11 +176,11 @@ initial_outfit:
   - crop_top/star_crop_top
 ```
 
-Overlays go in the same list:
+Overlays go in the same list, in a look or in a colour of the palette (with an opacity if wanted):
 
 ```yaml
 initial_outfit:
-  - tights/black_tights
+  - tights/black_tights        # or: tights (black), tights (tan, 40%)
   - loose_shorts/blue_loose_shorts
 ```
 
@@ -229,13 +249,30 @@ For clothes you made or changed yourself.
 - **The same place as in MakeHuman.** Each point of a MakeHuman garment hangs on three points of MakeHuman's base mesh. A body made with MPFB keeps that mesh, in its own shape, in `bodies/<name>/makehuman.glb`, so the garment lands where Blender would put it.
 - **Covered skin.** A point of skin is covered if the cloth is just over it, with each slider at 0, at 1 and at -1, and with all of them at 1 together and at -1 together. Covered triangles are left out when the NPC is built, except 1.2 cm along the garment's edges, and more where the cloth is loose, so no gap shows at a hem or in a neckline. Skin that the author of a MakeHuman garment hides, such as toes in a shoe, counts as covered too. That strip is moved inwards, at least 4 mm and as far as it takes to stay under the cloth.
 - **Soles.** A shoe's sole reaches below the bare foot. Its depth is in the extras (`sole`, metres), and the engine raises the person by it, so they stand on the floor.
-- The list of covered skin is in the extras of `mesh.glb`: `body`, `body_triangles`, `body_vertices`, `hidden` (one bit per triangle), `tuck` (one byte per vertex, in 0.1 mm) and, from a MakeHuman download, `given` (the author's hidden skin, one bit per vertex), all in base64.
+- The list of covered skin is in the extras of `mesh.glb`: `body`, `body_triangles`, `body_vertices`, `hidden` (one bit per triangle), `tuck` (one byte per vertex, in 0.1 mm) and, from a MakeHuman download, `given` (the author's hidden skin, one bit per vertex), all in base64. That list serves the body the garment was fitted to. On any other body of the group, or on that body once its mesh has changed, the engine works the same out when the NPC is loaded (`engine/adapter/CoverFit.cs`). It casts a ray along the skin's normal to the cloth at the same slider settings, and carries the author's hidden skin over from the fitted body by nearest point. That takes 0.5 to 1 s for each body and garment, once a session. It finds a little less than the import does (shorts 164 triangles against 240, a sweater 4221 against 4495), which is the safe side. `NPC_COVER_AT_LOAD=1` works it out on the fitted body too, to compare.
 
 The body files never change. `./run sliders refresh` and importing the body again with `./run mpfb --overwrite` fit its garments again.
 
+## Hanging cloth (an experiment)
+
+**The first step to drapes, in one group (female M), and not good enough yet.** A long or full skirt fitted as a garment follows the thighs, so a stride splits it like trousers. `--hang` hangs it instead:
+
+```bash
+./run garment downloaded/makehuman/community/1727_long_full_skirt/skirt_full_long.mhclo --pack packs/core \
+    --group female_medium_humanoid_m --name long_full_skirt --slots waist,thighs,legs \
+    --look floral_long_full_skirt --label "Floral Long Full Skirt" --hang
+```
+
+- **Chains.** From 6 cm above the hip joints, the cloth is split by its angle round the body into 16 parts, and each gets a chain of bones from Hips down its middle to the hem, `Drape_<n>_a`, `_b`, ... about 10 cm each, six at most (tools/importers/drape.py). The cloth eases into them over 4 cm, so the waistband stays on the body; below, each vertex is on one bone of a chain (between two chains by its angle). No part of the garment is on the legs' bones: they push it, they do not carry it.
+- **Cloth.** The engine adds the chains to the skeleton, as it does hair's, and moves their joints as one piece of cloth (engine/adapter/DrapeCloth.cs): a grid, rows down a chain and columns round the body. The top row stays on the hips; below, the points fall and swing, and are pulled back to where the cloth hangs at rest, turned as the hips turn about the upright (not as they lean). Each point keeps its distance to the one above and gets no further than its rest distance from its neighbours round the body, so pushing one chain pulls the next. Each frame is worked in steps of the same length, at least one, so the cloth moves with the body every frame. Capsules on the thighs (from 30% of the way down) and shins push out the points, the edges between them and the middles of the cells, the nearest way out, to no nearer than they are at rest: cloth that lies on a leg at rest is not pushed off it every step and pulled back. J (or `--stiff`) stops it, with the hair.
+- **Skin.** The cloth below the hips moves away from the legs, so no skin below the hip joints is hidden under it (`hangs_below` in the extras, also when the engine works the covered skin out).
+- `./run viewer --interior=testbed/interiors/skirts` shows it standing, walking and jogging, next to the jeans skirt, a plain garment.
+
+What is wrong: a thigh raised high (jogging) comes through the front of the cloth: the nearest way out of it is under it. Pushing the cloth any other way (towards where it hangs from, or to the side it was on before) made it jump across the leg and back, which shook it even standing still.
+
 ## Limits
 
-- **One body.** A garment is fitted to one body of the group. On another, it can be worn, with a warning, but skin may show through. By design every body in a group has its clothing size (docs/design.md, Groups), so one fit is meant to serve them all; another size is another group.
+- **One body.** A garment is fitted to one body of the group. Another body wears it as it is, with its covered skin worked out when the NPC is loaded (above), but skin that lies outside the cloth still shows through it. By design every body in a group has its clothing size (docs/design.md, Groups), so one fit is meant to serve them all; another size is another group. A body that passes the body contract (docs/formats/body_contract.md) stays inside every garment of its group.
 - Sliders at once are tested together only all at 1 and all at -1, besides each at its ends.
 - **High heels** stand on the floor, but the foot inside stays flat, so they look wrong. Use flat shoes.
 - Looser garments, with cloth more than 3 cm from the skin, hide less skin.

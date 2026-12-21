@@ -3,7 +3,7 @@
   ./run garment SOURCE --pack packs/core --group female_medium_humanoid_m --name jeans
                 --slots legs,thighs,waist --look blue_jeans --label "Blue Jeans"
                 --author "Who made it" --licence CC0-1.0 [--body young_human] [--url https://...]
-                [--part jeans_mesh] [--shorten 0.1] [--overwrite]
+                [--part jeans_mesh] [--shorten 0.1] [--hang] [--overwrite]
 
 SOURCE is the .mhclo file of a garment downloaded from MakeHuman's community, with its other files next
 to it; no Blender is needed (tools/importers/mhclo.py). Several .mhclo files make one garment, such as a
@@ -16,6 +16,9 @@ person whose body the group already has, wearing the garment. Written:
                                        /garment.yaml       its slots
                                        /<look>.yaml        label and texture: more looks are written by hand
                                        /provenance.yaml
+
+--hang hangs the cloth below the hips on chains of bones of its own, which swing and are pushed aside by
+the legs (tools/importers/drape.py): for long and full skirts. The skin below the hips is then never hidden.
 
 --part picks the mesh to take by (part of) its name in Blender, if the person wears more than one
 thing; give it several times to make one garment of several meshes.
@@ -46,6 +49,7 @@ import yaml
 from PIL import Image, ImageFile
 from scipy.spatial import cKDTree
 
+import drape as hanging
 import human_group as hg
 import mhclo
 import mpfb
@@ -381,7 +385,11 @@ def refresh(group_name, only_body=None, log=print):
             continue
         log(f"  garment {path.parent.name}")
         c = load_cooked(path)
-        write(path, c, *fit(c, body, there[body], log, extras, multipliers(path.parent)))
+        morphs, fitted = fit(c, body, there[body], log, extras, multipliers(path.parent))
+        if "hangs_below" in extras:
+            b = load_cooked(there[body])
+            fitted = hanging.free_below(fitted, b.verts, b.faces, extras["hangs_below"])
+        write(path, c, morphs, fitted)
 
 
 # ---- from an export ----------------------------------------------------------------------------
@@ -526,6 +534,7 @@ def main(argv=None):
     ap.add_argument("--shorten", type=float, metavar="METRES", help="cut this much off the bottom, such as 0.1 for a top that reaches over the hips")
     ap.add_argument("--author", help="who made the garment (not needed for a download of ./run makehuman)")
     ap.add_argument("--licence", help=f"its licence: {', '.join(LICENCES)}")
+    ap.add_argument("--hang", action="store_true", help="the cloth below the hips hangs on chains of bones that swing, as a long skirt")
     ap.add_argument("--overwrite", action="store_true", help="replace the mesh, slots and this look of a garment that exists")
     args = ap.parse_args(argv)
     credit(args, ap)
@@ -586,7 +595,16 @@ def main(argv=None):
     keep = set(range(len(c.names))) - set(c.subtree(c.bone("Neck"))) | {c.bone("Neck")}
     hg.reassign(c, sorted(keep), c.bone("Neck"))              # a garment hangs on the body's bones, not the head's
     print(f"{args.name}: {title}, {len(c.faces)} triangles, on bodies/{body}")
-    write(out / "mesh.glb", c, *fit(c, body, there[body], given=hides, multiplier=multipliers(out)))
+    morphs, fitted = fit(c, body, there[body], given=hides, multiplier=multipliers(out))
+    if args.hang:
+        b = load_cooked(there[body])
+        c, made, top = hanging.add_chains(c)
+        if not made:
+            raise SystemExit(f"--hang: the cloth hangs less than {hanging.LONG:g} m below the hips; leave it out")
+        fitted = hanging.free_below(fitted, b.verts, b.faces, top)
+        print(f"  hangs below {top:.2f} m on {len(made)} chains of {', '.join(str(len(x) - 1) for _, x in made)} bones; "
+              f"the skin below is never hidden")
+    write(out / "mesh.glb", c, morphs, fitted)
     files = save_texture(used[0], c, out / "textures", look)
     (out / "garment.yaml").write_text(f"slots: [{', '.join(slots)}]\n")
     label = args.label or look.replace("_", " ").capitalize()

@@ -3,7 +3,8 @@
   ./run human_group contract SOURCE --bonemap B --group G  measure the contract from SOURCE's neck
   ./run human_group head SOURCE --bonemap B --name NAME  recover SOURCE's head, fitted to the contract
   ./run human_group body SOURCE --bonemap B --name NAME  recover SOURCE's body, fitted to the contract
-  ./run human_group check NAME                           check heads/NAME and bodies/NAME against it
+  ./run human_group check NAME                           check heads/NAME and bodies/NAME against it, and a body
+                                                         against the body contract (docs/formats/body_contract.md)
 
 head, body and check take --out FOLDER to write to (or check) a group folder other than GROUP, such as
 packs/local/groups/female_medium_humanoid_m: a local pack that extends the group and is never committed. A source
@@ -65,6 +66,28 @@ LIMIT_RING_MEDIAN = 0.0015   # metres, piece surface to the contract's rings on 
 LIMIT_RING_MAX = 0.004
 LIMIT_CREASE = 12.0          # degrees, surface normal next to the seam against the contract's normal
 LIMIT_FLIPPED = 0            # band or zipper triangles facing into the neck
+
+# Body contract (docs/formats/body_contract.md). A draft: change these as the bodies are worked on,
+# and the doc's table with them. Metres unless named otherwise.
+BODY_ZONES = (               # a vertex's zone is that of its most weighted bone; the first pattern that matches
+    ("hands", ("Hand", "Thumb", "Index", "Middle", "Ring", "Little")),
+    ("feet", ("Foot", "Toes")),
+    ("arms", ("UpperArm", "LowerArm")),
+    ("legs", ("UpperLeg", "LowerLeg", "Buttock")),
+    ("torso", ("",)),
+)
+BODY_LIMITS = {              # zone: (furthest outside the reference body, furthest inside it), at the 99th percentile
+    "torso": (0.004, 0.025),
+    "arms": (0.004, 0.02),
+    "hands": (0.006, 0.01),
+    "legs": (0.004, 0.025),
+    "feet": (0.004, 0.015),
+}
+BODY_QUANTILE = 0.99         # share of a zone's points held to its limits; the rest are reported only
+BODY_JOINTS = 0.01           # a body's bone rests against the group skeleton's
+BODY_WEIGHTS = 0.95          # share of points whose main bone is the reference body's main bone there
+BODY_WEIGHTS_CLEAR = 0.6     # ...counting only points where the reference's main bone has at least this weight
+BODY_STEP = 0.005            # metres between the levels searched for the chest, waist and hips
 
 
 # ---- skeleton conventions ----------------------------------------------------------------------
@@ -1027,7 +1050,7 @@ def piece(args, side, c=None, prov=None):
             raise SystemExit("a body cannot come from a head-only source")
     if side < 0:                        # every body takes the group's skeleton, in its rest pose
         if rigged:
-            c, moved = rigmod.conform(c, ref)
+            c, moved = rigmod.conform(c, ref, along=True)
             print(f"  put on the group's skeleton: joints moved up to {moved * 100:.1f} cm")
         else:
             print("  no rig: the group's reference body is fitted onto it for the skeleton and weights")
@@ -1332,6 +1355,247 @@ def check_piece(path, k, side):
     return not problems
 
 
+# ---- body contract (docs/formats/body_contract.md) --------------------------------------------
+
+def reference_body(group):
+    """The group's reference body: the one its garments are fitted to (they must agree), or, with no
+    garments, its only body."""
+    group = Path(group)
+    named = set()
+    for glb in sorted(group.glob("garments/*/mesh.glb")):
+        g = Gltf(glb)
+        named |= {n["extras"]["body"] for n in g.nodes if "body" in (n.get("extras") or {})}
+    if len(named) > 1:
+        raise SystemExit(f"{group}: garments are fitted to different bodies {sorted(named)}; the contract needs one")
+    if named:
+        return named.pop()
+    bodies = sorted(p.parent.name for p in group.glob("bodies/*/mesh.glb"))
+    if len(bodies) != 1:
+        raise SystemExit(f"{group}: no garments name a body, and it has {len(bodies)} bodies: no reference body")
+    return bodies[0]
+
+
+def body_zones(c):
+    """Each vertex's zone index (into BODY_ZONES), by its most weighted bone."""
+    main = c.joints[np.arange(len(c.joints)), c.weights.argmax(1)]
+    of_bone = np.array([next(z for z, (_, pats) in enumerate(BODY_ZONES) if any(p in n for p in pats))
+                        for n in c.names])
+    return of_bone[main]
+
+
+def closest_on_triangles(p, a, b, c):
+    """Closest points on triangles (a, b, c) to points p, all (n, 3); and their barycentrics (n, 3)."""
+    ab, ac, ap = b - a, c - a, p - a
+    d1, d2 = np.sum(ab * ap, 1), np.sum(ac * ap, 1)
+    bp = p - b
+    d3, d4 = np.sum(ab * bp, 1), np.sum(ac * bp, 1)
+    cp = p - c
+    d5, d6 = np.sum(ab * cp, 1), np.sum(ac * cp, 1)
+    va, vb, vc = d3 * d6 - d5 * d4, d5 * d2 - d1 * d6, d1 * d4 - d3 * d2
+    denom = (va + vb + vc)
+    denom = np.where(np.abs(denom) < 1e-20, 1e-20, denom)
+    v, w = vb / denom, vc / denom
+    bary = np.stack([1 - v - w, v, w], 1)                        # inside the face
+    def edge(mask, i, j, t):
+        t = np.clip(np.nan_to_num(t), 0, 1)
+        e = np.zeros((mask.sum(), 3))
+        e[:, i], e[:, j] = 1 - t[mask], t[mask]
+        bary[mask] = e
+    with np.errstate(divide="ignore", invalid="ignore"):
+        m = (vc <= 0) & (d1 >= 0) & (d3 <= 0)
+        edge(m, 0, 1, d1 / (d1 - d3))
+        m = (vb <= 0) & (d2 >= 0) & (d6 <= 0)
+        edge(m, 0, 2, d2 / (d2 - d6))
+        m = (va <= 0) & (d4 - d3 >= 0) & (d5 - d6 >= 0)
+        edge(m, 1, 2, (d4 - d3) / ((d4 - d3) + (d5 - d6)))
+    for i, m in enumerate([(d1 <= 0) & (d2 <= 0), (d3 >= 0) & (d4 <= d3), (d6 >= 0) & (d5 <= d6)]):
+        bary[m] = np.eye(3)[i]
+    return bary[:, :1] * a + bary[:, 1:2] * b + bary[:, 2:] * c, bary
+
+
+def signed_distance(points, verts, normals, faces, near=8):
+    """Each point's distance to the surface (verts, faces), positive outside it by the surface's
+    shading normal; and the index of the nearest surface vertex."""
+    from scipy.spatial import cKDTree
+    tree = cKDTree(verts)
+    _, nv = tree.query(points, near)
+    incident = [[] for _ in range(len(verts))]
+    for f, tri in enumerate(faces):
+        for v in tri:
+            incident[v].append(f)
+    width = max(len(x) for x in incident)
+    inc = np.full((len(verts), width), -1)
+    for v, x in enumerate(incident):
+        inc[v, :len(x)] = x
+    cand = inc[nv].reshape(len(points), -1)                       # faces around the nearest vertices
+    best = np.full(len(points), np.inf)
+    sign = np.zeros(len(points))
+    for col in range(cand.shape[1]):
+        f = cand[:, col]
+        ok = f >= 0
+        tri = faces[f[ok]]
+        q, bary = closest_on_triangles(points[ok], verts[tri[:, 0]], verts[tri[:, 1]], verts[tri[:, 2]])
+        d = np.linalg.norm(points[ok] - q, axis=1)
+        n = np.einsum("nk,nkd->nd", bary, normals[tri])
+        s = np.sign(np.sum((points[ok] - q) * n, 1))
+        idx = np.flatnonzero(ok)
+        better = d < best[idx]
+        best[idx[better]], sign[idx[better]] = d[better], s[better]
+    return best * np.where(sign == 0, 1, sign), nv[:, 0]
+
+
+def with_morphs(c, morphs, on):
+    """Vertices and normals with the named shape keys fully on."""
+    v, n = c.verts.copy(), c.normals.copy()
+    for key, dp, dn in morphs:
+        if key in on:
+            v += dp
+            n += dn
+    return v, n / np.linalg.norm(n, axis=1, keepdims=True).clip(1e-12)
+
+
+def girths(c, verts):
+    """Chest, waist and hips like a tape measure: the convex perimeter of the trunk's cross-section,
+    the largest within 6 cm of the breast bones, the smallest between hips and chest, the
+    largest from 12 cm below the legs' joints to 5 cm above the hips."""
+    from scipy.spatial import ConvexHull
+    zone = body_zones(c)
+    trunk = c.faces[np.isin(zone[c.faces], [i for i, (z, _) in enumerate(BODY_ZONES) if z in ("torso", "legs")]).all(1)]
+    y = lambda b: c.pos(b)[1]
+
+    def around(h):
+        e = np.concatenate([trunk[:, [0, 1]], trunk[:, [1, 2]], trunk[:, [2, 0]]])
+        a, b = verts[e[:, 0]], verts[e[:, 1]]
+        cross = (a[:, 1] - h) * (b[:, 1] - h) < 0
+        t = (h - a[cross, 1]) / (b[cross, 1] - a[cross, 1])
+        pts = (a[cross] + t[:, None] * (b[cross] - a[cross]))[:, [0, 2]]
+        return ConvexHull(pts).area if len(pts) >= 3 else 0.0
+
+    def search(lo, hi, pick):
+        levels = np.arange(lo, hi, BODY_STEP)
+        g = np.array([around(h) for h in levels])
+        i = pick(g)
+        return float(g[i]), float(levels[i])
+    legs = (y("LeftUpperLeg") + y("RightUpperLeg")) / 2
+    breasts = (y("LeftBreast") + y("RightBreast")) / 2
+    return {"chest": search(breasts - 0.06, breasts + 0.06, np.argmax),
+            "waist": search(y("Hips"), y("Chest"), np.argmin),
+            "hips": search(legs - 0.12, y("Hips") + 0.05, np.argmax)}
+
+
+def size_band(group, name):
+    """The girth band of this clothing size: from half-way to the next smaller size's reference body
+    to half-way to the next larger one's. At the ends, as far beyond as half the step in."""
+    group = Path(group)
+    m = re.match(r"(.+_)([sml])$", group.name)
+    if not m:
+        return None
+    ref = {}
+    for s in "sml":
+        g = group.parent / (m[1] + s)
+        if g.exists():
+            body = reference_body(g)
+            c = load_character(g / "bodies" / body / "mesh.glb", "standard")
+            ref[s] = {k: v[0] for k, v in girths(c, c.verts).items()}
+    here = m[2]
+    if here not in ref or len(ref) < 2:
+        return None
+    sizes = [s for s in "sml" if s in ref]
+    i = sizes.index(here)
+    band = {}
+    for k in ref[here]:
+        lo = (ref[sizes[i - 1]][k] + ref[here][k]) / 2 if i > 0 else None
+        hi = (ref[sizes[i + 1]][k] + ref[here][k]) / 2 if i + 1 < len(sizes) else None
+        lo = lo if lo is not None else ref[here][k] - (hi - ref[here][k])
+        hi = hi if hi is not None else ref[here][k] + (ref[here][k] - lo)
+        band[k] = (min(lo, hi), max(lo, hi))
+    return band
+
+
+def check_body(path, group, k):
+    """The body against the group's reference body: skeleton, sliders, weights, shape, girths."""
+    problems = []
+    group = Path(group)
+    ref_name = reference_body(group)
+    c = load_character(path, "standard")
+    skel = load_group_skeleton(group)
+    missing = [b for b in skel.names if c.bone(b) is None]
+    if missing:
+        problems.append(f"skeleton: lacks the group's bones {missing}")
+    off = {b: float(np.linalg.norm(c.pos(b) - skel.pos(b))) for b in skel.names if c.bone(b) is not None}
+    worst = max(off, key=off.get)
+    if off[worst] > BODY_JOINTS:
+        problems.append(f"skeleton: {worst} sits {off[worst] * 100:.1f} cm from the group's (limit {BODY_JOINTS * 100:.0f})")
+    print(f"  body contract, reference body {ref_name}: bones furthest {off[worst] * 1000:.1f} mm off ({worst})")
+    band = size_band(group, path.parent.name)
+    g = girths(c, c.verts)
+    print("  girths: " + ", ".join(f"{n} {v * 100:.1f} cm at {h:.2f} m" + (f" (size {band[n][0] * 100:.1f} to {band[n][1] * 100:.1f})" if band else "")
+                                   for n, (v, h) in g.items()))
+    if band:
+        for n, (v, _) in g.items():
+            if not band[n][0] <= v <= band[n][1]:
+                problems.append(f"girth: {n} {v * 100:.1f} cm, outside this size's {band[n][0] * 100:.1f} to {band[n][1] * 100:.1f}")
+    else:
+        print("  girths: no other clothing size of this group to set a band; not checked")
+    ref_path = group / "bodies" / ref_name / "mesh.glb"
+    if path.resolve() == ref_path.resolve():
+        print("  this is the reference body: shape and sliders not compared")
+    else:
+        r = load_character(ref_path, "standard")
+        rm, cm = load_morphs(ref_path), load_morphs(path)
+        keys = [key for key, _, _ in rm]
+        lacking = sorted(set(keys) - {key for key, _, _ in cm})
+        if lacking:
+            problems.append(f"sliders: lacks the reference body's shape keys {lacking}")
+        # weights: the main bone at each point agrees with the reference's at the nearest point
+        _, nearest = signed_distance(c.verts, r.verts, r.normals, r.faces)
+        r_main = r.joints[np.arange(len(r.joints)), r.weights.argmax(1)]
+        c_main = c.joints[np.arange(len(c.joints)), c.weights.argmax(1)]
+        clear = r.weights.max(1)[nearest] >= BODY_WEIGHTS_CLEAR
+        same = np.array([r.names[a] == c.names[b] for a, b in zip(r_main[nearest], c_main)])[clear]
+        print(f"  weights: main bone agrees with the reference at {same.mean():.1%} of {clear.sum()} points")
+        if same.mean() < BODY_WEIGHTS:
+            problems.append(f"weights: main bone agrees at {same.mean():.1%} of points (limit {BODY_WEIGHTS:.0%})")
+        # shape, at rest and at the sliders' ends: each alone, then all at 1 and all at -1
+        plus = [key for key in keys if not key.endswith("_minus")]
+        states = [("rest", set())] + [(key, {key}) for key in keys if key not in lacking]
+        states += [("all at 1", set(plus) - set(lacking)), ("all at -1", set(keys) - set(plus) - set(lacking))]
+        seam_h = k.heights[k.seam]
+        c_zone, r_zone = body_zones(c), body_zones(r)
+        c_free = to_neck(c, c.verts)[:, 1] < seam_h - BAND[-1]          # the neck band is the neck contract's
+        r_free = to_neck(r, r.verts)[:, 1] < seam_h - BAND[-1]
+        worst = {}
+        for label, on in states:
+            cv, cn = with_morphs(c, cm, on)
+            rv, rn = with_morphs(r, rm, on)
+            out_c, _ = signed_distance(cv, rv, rn, r.faces)              # >0: the body is outside the reference
+            out_r, _ = signed_distance(rv, cv, cn, c.faces)              # >0: the reference is outside the body
+            for z, (zone, _) in enumerate(BODY_ZONES):
+                a = out_c[(c_zone == z) & c_free]
+                b = out_r[(r_zone == z) & r_free]
+                if not len(a):
+                    continue
+                outside = np.quantile(a, BODY_QUANTILE)
+                inside = max(np.quantile(-a, BODY_QUANTILE), np.quantile(b, BODY_QUANTILE) if len(b) else 0)
+                w = worst.setdefault(zone, [0, "", 0, "", 0, 0])
+                if outside > w[0]:
+                    w[0], w[1] = outside, label
+                if inside > w[2]:
+                    w[2], w[3] = inside, label
+                w[4], w[5] = max(w[4], a.max()), max(w[5], max(-a.min(), b.max() if len(b) else 0))
+        for zone, (o, ol, i, il, omax, imax) in worst.items():
+            lo, li = BODY_LIMITS[zone]
+            print(f"  shape {zone}: outside {o * 1000:.1f} mm ({ol}), inside {i * 1000:.1f} mm ({il}); "
+                  f"furthest {omax * 1000:.1f} out, {imax * 1000:.1f} in")
+            if o > lo:
+                problems.append(f"shape: {zone} {o * 1000:.1f} mm outside the reference body at {ol} (limit {lo * 1000:.0f})")
+            if i > li:
+                problems.append(f"shape: {zone} {i * 1000:.1f} mm inside the reference body at {il} (limit {li * 1000:.0f})")
+    for p in problems:
+        print(f"  FAIL body contract: {p}")
+    return not problems
+
+
 def cmd_check(args):
     group = Path(args.group)
     k = Contract.load(group)
@@ -1345,6 +1609,8 @@ def cmd_check(args):
         if path.exists():
             found = True
             ok &= check_piece(path, k, side)
+            if side < 0:
+                ok &= check_body(path, group, k)
     if not found:
         print(f"FAIL no heads/{args.name} or bodies/{args.name} in {args.out or group}")
         ok = False

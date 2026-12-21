@@ -15,9 +15,11 @@ without extensions so that a texture's companion maps (ecorche.normal.png) count
 
 Garments (docs/formats/garments.md), <group>/garments/<name>/, are checked too: the mesh, garment.yaml
 with slots the group has, and every look's texture. A group's slots are SLOTS, or the list in the
-slots.yaml of the pack that defines it. Overlays, <group>/overlays/<name>/, likewise, without a mesh.
+slots.yaml of the pack that defines it. Overlays, <group>/overlays/<name>/, likewise, without a mesh;
+an overlay with textures/neutral.png, worn in a colour, needs no look, and its opacity is above 0 and at most 1.
 Hair (docs/formats/hair.md), <group>/hair/<name>/: the mesh, provenance, the neutral picture, hair.yaml
-(label, length, hair_texture) and every look's texture. Hair colours, <pack>/hair_colours/<name>.yaml: a colour in hex, and no name in two packs.
+(label, length, hair_texture) and every look's texture. Hair colours, <pack>/hair_colours/<name>.yaml, and
+cloth colours, <pack>/cloth_colours/<name>.yaml: a colour in hex, and no name in two packs.
 """
 
 import re
@@ -120,7 +122,10 @@ def garment_errors(group, known, root):
         f = o / "overlay.yaml"
         data = (yaml.safe_load(f.read_text()) or {}) if f.exists() else {}
         errors += [f"{where}/overlay.yaml: {e}" for e in slot_errors(data.get("slots"), known, group.name)]
-        errors += look_errors(o, where, OVERLAY_FILES)
+        opacity = data.get("opacity", 1)
+        if isinstance(opacity, bool) or not isinstance(opacity, (int, float)) or not 0 < opacity <= 1:
+            errors.append(f"{where}/overlay.yaml: opacity is above 0 and at most 1, not {opacity!r}")
+        errors += look_errors(o, where, OVERLAY_FILES, needed=not (o / "textures" / "neutral.png").is_file())
         if (group / "garments" / o.name).is_dir():
             errors.append(f"{where}: the group has a garment of the same name; an NPC file could not tell them apart")
     for h in sorted(x for x in (group / "hair").glob("*") if x.is_dir()):
@@ -133,17 +138,19 @@ def garment_errors(group, known, root):
 
 
 def colour_errors(root):
-    """What is wrong with the hair colours of every pack: <pack>/hair_colours/<name>.yaml."""
-    errors, seen = [], {}
-    for pack in pack_folders(root):
-        for f in sorted((pack / "hair_colours").glob("*.yaml")):
-            where = f.relative_to(root)
-            if f.stem in seen:
-                errors.append(f"{where}: the hair colour '{f.stem}' is also in {seen[f.stem]}; rename one")
-            seen.setdefault(f.stem, where)
-            colour = str((yaml.safe_load(f.read_text()) or {}).get("colour", ""))
-            if not re.fullmatch(r"[0-9a-fA-F]{6}", colour):
-                errors.append(f"{where}: colour is six hex digits in quotes, such as \"8c4228\", not {colour!r}")
+    """What is wrong with the palettes of every pack: <pack>/hair_colours/<name>.yaml and cloth_colours/."""
+    errors = []
+    for folder, what in (("hair_colours", "hair colour"), ("cloth_colours", "cloth colour")):
+        seen = {}
+        for pack in pack_folders(root):
+            for f in sorted((pack / folder).glob("*.yaml")):
+                where = f.relative_to(root)
+                if f.stem in seen:
+                    errors.append(f"{where}: the {what} '{f.stem}' is also in {seen[f.stem]}; rename one")
+                seen.setdefault(f.stem, where)
+                colour = str((yaml.safe_load(f.read_text()) or {}).get("colour", ""))
+                if not re.fullmatch(r"[0-9a-fA-F]{6}", colour):
+                    errors.append(f"{where}: colour is six hex digits in quotes, such as \"8c4228\", not {colour!r}")
     return errors
 
 

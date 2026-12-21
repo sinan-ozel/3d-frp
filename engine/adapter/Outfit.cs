@@ -82,21 +82,58 @@ public sealed record Garment(string Id, string Folder, IReadOnlyList<string> Slo
 /// <summary>
 /// One way to wear an overlay: a texture laid out like the group's skin, drawn over the body
 /// (docs/formats/garments.md, Overlays). No mesh, so it cannot clip: its slots are counted apart
-/// from the garments', and leggings can be worn under a skirt.
+/// from the garments', and leggings can be worn under a skirt. Worn in a colour, its neutral picture is
+/// multiplied by Tint and its see-through by Opacity; a look is worn as it is (Tint null, Opacity 1).
 /// </summary>
-public sealed record Overlay(string Id, string Folder, IReadOnlyList<string> Slots, string Label, string Texture)
+public sealed record Overlay(string Id, string Folder, IReadOnlyList<string> Slots, string Label, string Texture,
+                             Color? Tint = null, float Opacity = 1f)
 {
-    /// <summary>Reads overlay/look, such as leggings/black_leggings, from the group in whichever pack has it.</summary>
+    private sealed class OverlayFile { public List<string>? Slots { get; set; } public float? Opacity { get; set; } }
+
+    /// <summary>An overlay in a colour of the palette, with its opacity if given: "tights (navy)",
+    /// "tights (tan, 40%)". Null if the text has no brackets.</summary>
+    private static readonly System.Text.RegularExpressions.Regex Coloured =
+        new(@"^\s*([^\s(/]+)\s*\(\s*([^\s,)]+)\s*(?:,\s*(\d+(?:\.\d+)?)\s*%\s*)?\)\s*$");
+
+    /// <summary>The overlay's name in an outfit entry: leggings in leggings/black_leggings or leggings (navy).</summary>
+    public static string NameOf(string id) => id.Split('/', '(')[0].Trim();
+
+    /// <summary>Reads overlay/look, such as leggings/black_leggings, or an overlay in a colour of the palette,
+    /// such as leggings (navy) or tights (tan, 40%), from the group in whichever pack has it.</summary>
     public static Overlay Load(Groups groups, string group, string id)
     {
-        if (id.Split('/') is not [var name, var look])
-            throw new InvalidDataException($"'{id}' is not an overlay and a look, such as leggings/black_leggings");
+        var coloured = Coloured.Match(id);
+        if (!coloured.Success && (id.Contains('(') || id.Split('/') is not [_, _]))
+            throw new InvalidDataException($"'{id}' is not an overlay and a look, such as leggings/black_leggings, " +
+                                           "or an overlay in a colour, such as leggings (navy) or tights (tan, 40%)");
+        var name = coloured.Success ? coloured.Groups[1].Value : id.Split('/')[0];
         var folder = groups.Part(group, "overlays", name);
-        var made = Garment.Parse<Garment.MeshFile>(Path.Combine(folder, "overlay.yaml"));
+        var made = Garment.Parse<OverlayFile>(Path.Combine(folder, "overlay.yaml"));
         var slots = Garment.ReadSlots(made?.Slots, $"{name}/overlay.yaml", Garment.SlotsOf(groups, group), group);
-        var (label, texture) = Garment.ReadLook(folder, look);
-        return new Overlay($"{name}/{look}", folder, slots, label, texture);
+        if (!coloured.Success)
+        {
+            var (label, texture) = Garment.ReadLook(folder, id.Split('/')[1]);
+            return new Overlay(id, folder, slots, label, texture);
+        }
+        var neutral = Path.Combine(folder, "textures", "neutral");
+        if (!File.Exists(neutral + ".png"))
+            throw new InvalidDataException($"the overlay '{name}' has no textures/neutral.png, so it comes only in its looks " +
+                                           $"({string.Join(", ", Garment.Looks(folder))})");
+        var (colourLabel, tint) = groups.ClothColour(coloured.Groups[2].Value);
+        var opacity = made?.Opacity ?? 1f;
+        if (coloured.Groups[3].Success)
+        {
+            opacity = float.Parse(coloured.Groups[3].Value, System.Globalization.CultureInfo.InvariantCulture) / 100f;
+            if (opacity <= 0 || opacity > 1)
+                throw new InvalidDataException($"'{id}': the opacity is more than 0% and at most 100%");
+        }
+        var percent = coloured.Groups[3].Success ? $", {coloured.Groups[3].Value}%" : "";
+        return new Overlay($"{name} ({coloured.Groups[2].Value}{percent})", folder, slots,
+                           $"{colourLabel} {Title(name)}{(percent == "" ? "" : $" ({coloured.Groups[3].Value}%)")}", neutral, tint, opacity);
     }
+
+    private static string Title(string name) =>
+        string.Join(' ', name.Split('_').Select(w => w.Length == 0 ? w : char.ToUpperInvariant(w[0]) + w[1..]));
 }
 
 /// <summary>A hairstyle, &lt;group&gt;/hair/&lt;name&gt;/ (docs/formats/hair.md): a mesh on the group's
@@ -160,11 +197,11 @@ public sealed class Outfit
     /// <summary>Overlays in the order they were put on: a later one is drawn over an earlier one.</summary>
     public IReadOnlyList<Overlay> Overlays => _overlays;
 
-    /// <summary>Puts on a garment or an overlay, such as jeans/blue_jeans or leggings/black_leggings.
-    /// A name can be a garment or an overlay of the group, not both.</summary>
+    /// <summary>Puts on a garment or an overlay, such as jeans/blue_jeans, leggings/black_leggings or
+    /// leggings (navy). A name can be a garment or an overlay of the group, not both.</summary>
     public void Equip(Groups groups, string group, string id)
     {
-        var name = id.Split('/')[0];
+        var name = Overlay.NameOf(id);
         bool garment = groups.Has(group, "garments", name), overlay = groups.Has(group, "overlays", name);
         if (garment && overlay)
             throw new InvalidDataException($"the group '{group}' has both a garment and an overlay named '{name}': rename one");
@@ -216,8 +253,9 @@ public sealed class Outfit
 
 /// <summary>
 /// The skin garments cover, so it cannot show through them. A garment's mesh.glb lists, in its
-/// extras, the triangles of its body it hides and how far the skin under its edges moves inwards
-/// (tools/importers/garment.py). Shoes list their sole too.
+/// extras, the triangles of the body it was fitted to that it hides, and how far the skin under its
+/// edges moves inwards (tools/importers/garment.py). On any other body, <see cref="CoverFit"/> works
+/// the same out when the NPC is loaded. Shoes list their sole too.
 /// </summary>
 public sealed class CoveredSkin
 {
@@ -228,8 +266,9 @@ public sealed class CoveredSkin
     /// <summary>How far the soles of what is worn reach below the bare feet, in metres.</summary>
     public float Sole { get; private set; }
 
-    /// <summary>Adds what a garment covers of the body of this name. False if it was made for another.</summary>
-    public bool Add(Node garment, string body)
+    /// <summary>Adds what a garment covers of the body of this name, as fitted. False if it was fitted
+    /// to another body, or to this one before its mesh (TRIANGLES, VERTICES) changed.</summary>
+    public bool Add(Node garment, string body, int triangles, int vertices)
     {
         var extras = AssetLoader.Walk(garment).OfType<MeshInstance3D>().Where(m => m.HasMeta("extras"))
             .Select(m => m.GetMeta("extras").AsGodotDictionary()).FirstOrDefault(x => x.ContainsKey("hidden"));
@@ -241,16 +280,28 @@ public sealed class CoveredSkin
             return false;
         var bits = Convert.FromBase64String(extras["hidden"].AsString());
         var tuck = Convert.FromBase64String(extras["tuck"].AsString());
-        int triangles = extras["body_triangles"].AsInt32();
+        if (extras["body_triangles"].AsInt32() != triangles || tuck.Length != vertices)
+            return false;
         _hidden ??= new bool[triangles];
-        _tuck ??= new float[tuck.Length];
-        if (_hidden.Length != triangles || _tuck.Length != tuck.Length)
+        _tuck ??= new float[vertices];
+        if (_hidden.Length != triangles || _tuck.Length != vertices)
             return false;
         for (int i = 0; i < triangles; i++)
             _hidden[i] |= (bits[i / 8] >> (i % 8) & 1) != 0;
         for (int i = 0; i < tuck.Length; i++)
             _tuck[i] = Mathf.Max(_tuck[i], tuck[i] * TuckStep);
         return true;
+    }
+
+    /// <summary>Adds covered skin worked out for this body (<see cref="CoverFit"/>).</summary>
+    public void Add(bool[] hidden, float[] tuck)
+    {
+        _hidden ??= new bool[hidden.Length];
+        _tuck ??= new float[tuck.Length];
+        for (int i = 0; i < hidden.Length; i++)
+            _hidden[i] |= hidden[i];
+        for (int i = 0; i < tuck.Length; i++)
+            _tuck[i] = Mathf.Max(_tuck[i], tuck[i]);
     }
 
     /// <summary>Takes the covered skin off the body's mesh. False if the mesh is not the one the

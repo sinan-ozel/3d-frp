@@ -45,8 +45,11 @@ def rotation_between(a, b):
     return np.eye(3) + k + k @ k / (1 + c)
 
 
-def pose_transforms(template, target):
-    """Per template bone: a 4x4 taking the template's bind pose to the target's."""
+def pose_transforms(template, target, along=False):
+    """Per template bone: a 4x4 taking the template's bind pose to the target's. ALONG: a bone of
+    another length is stretched only along itself, so the body around it keeps its girth (two rigs
+    that split the spine differently would otherwise pinch and swell it); a leaf takes only its
+    parent's turn."""
     out = np.array([np.eye(4) for _ in template.names])
     done = np.zeros(len(template.names), bool)
 
@@ -82,13 +85,19 @@ def pose_transforms(template, target):
                 d_t, d_s = template.pos(child) - p_t, target.pos(child) - p_s
                 r = rotation_between(d_t, d_s)
                 s = np.linalg.norm(d_s) / max(np.linalg.norm(d_t), 1e-9)
+                u = d_t / max(np.linalg.norm(d_t), 1e-9)
+                lin = r @ (np.eye(3) + (s - 1) * np.outer(u, u)) if along else r * s
             else:                                             # leaf: keep the parent's turn and scale
                 pm = solve(parent) if parent >= 0 else np.eye(4)
                 s = np.cbrt(abs(np.linalg.det(pm[:3, :3])))
-                r = pm[:3, :3] / s
+                if along:
+                    uu, _, vt = np.linalg.svd(pm[:3, :3])
+                    lin = uu @ vt
+                else:
+                    lin = pm[:3, :3]
             m = np.eye(4)
-            m[:3, :3] = r * s
-            m[:3, 3] = p_s - (r * s) @ p_t
+            m[:3, :3] = lin
+            m[:3, 3] = p_s - lin @ p_t
             out[i] = m
         done[i] = True
         return out[i]

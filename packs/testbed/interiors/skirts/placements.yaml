@@ -1,0 +1,13 @@
+# Skirts, the first step to drapes (docs/formats/garments.md): a long full skirt standing, walking and jogging,
+# and a short jeans skirt walking. ./run viewer --interior=testbed/interiors/skirts
+lamp1: {object: core/static/lamps/ceiling_lamp, at: [-1.6, 3.0, 2.0]}
+lamp2: {object: core/static/lamps/ceiling_lamp, at: [0.0, 3.0, 2.0]}
+lamp3: {object: core/static/lamps/ceiling_lamp, at: [1.6, 3.0, 2.0]}
+lamp4: {object: core/static/lamps/ceiling_lamp, at: [-1.6, 3.0, 0.0]}
+lamp5: {object: core/static/lamps/ceiling_lamp, at: [0.0, 3.0, 0.0]}
+lamp6: {object: core/static/lamps/ceiling_lamp, at: [1.6, 3.0, 0.0]}
+
+full_idle: {npc: testbed/npc/skirts/full_idle, at: [-1.2, 0.0, 1.0]}
+full_walk: {npc: testbed/npc/skirts/full_walk, at: [-0.4, 0.0, 1.0]}
+full_jog: {npc: testbed/npc/skirts/full_jog, at: [0.4, 0.0, 1.0]}
+jeans_walk: {npc: testbed/npc/skirts/jeans_walk, at: [1.2, 0.0, 1.0]}

@@ -69,9 +69,11 @@ def take_skeleton(c, ref, joints, weights):
                      c.face_part, joints, weights, c.parts)
 
 
-def conform(c, ref):
-    """A rigged body onto the group's skeleton. Returns (character, how far its joints moved, max)."""
-    mats = wrapmod.pose_transforms(c, ref)
+def conform(c, ref, along=False):
+    """A rigged body onto the group's skeleton. Returns (character, how far its joints moved, max).
+    ALONG: bones of another length stretch only along themselves, keeping the body's girth (a rig
+    that splits the spine otherwise than the group's, such as Character Creator's)."""
+    mats = wrapmod.pose_transforms(c, ref, along=along)
     moved = [np.linalg.norm(c.pos(n) - ref.pos(n)) for n in c.names if ref.bone(n) is not None]
     c.verts = wrapmod.skin(c.verts, c.joints, c.weights, mats)
     lin = sum(c.weights[:, q, None, None] * mats[c.joints[:, q], :3, :3] for q in range(4))
