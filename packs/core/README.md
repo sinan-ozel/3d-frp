@@ -1,12 +1,11 @@
 # core pack
 
-The platform's base pack. It holds seven groups (docs/folder_structure.md, Groups): a woman and a man in three clothing sizes each, and the older group `man`.
+The platform's base pack. It holds six groups (docs/folder_structure.md, Groups): a woman and a man in three clothing sizes each.
 
 | Group | What it is |
 | --- | --- |
 | `female_medium_humanoid_s`, `_m`, `_l` | a woman of D&D's medium size, in clothing sizes S, M and L |
 | `male_medium_humanoid_s`, `_m`, `_l` | a man of the same height, in the same three sizes |
-| `man` | the first group, kept for its scanned body (`ecorche`); its heads are also in `male_medium_humanoid_m` |
 
 A group is one clothing size (docs/design.md, Groups). The `_m` groups are made by hand, below; `_s` and `_l` are made from them, garments included, by `./run sliders size` (docs/formats/sliders.md): every body and garment moves by its own weight key to MakeHuman's weight -0.75 or 0.75, and the weight slider covers the next stretch, so neighbouring sizes meet. Make them again after any change to the `_m` group:
 
@@ -26,7 +25,7 @@ The seam follows the jawline: just under the chin at the front, rising under the
 belongs to its own head, and a skin to its own body; the engine gives the body the
 face's tone and continues its texture across the seam when it loads an NPC. Heads keep their own eyes. Heads and bodies do not cross between groups.
 
-The bodies of `man` keep the clothes their source came with. Those of `female_medium_humanoid_m` and `male_medium_humanoid_m` have plain underwear painted on their skin, and wear garments (docs/formats/garments.md).
+The bodies have plain underwear painted on their skin, and wear garments (docs/formats/garments.md).
 
 Rebuilding a contract changes the group's neck: every head and body must be fitted again.
 Adding a head or body step by step: docs/agents/recover_head.md.
@@ -41,10 +40,12 @@ How it was made, command by command: docs/mpfb.md, "A man, in two complexions". 
 | --- | --- | --- | --- |
 | `young_man` | yes | yes | MPFB, all CC0 |
 | `darker_complexion` | yes | | MPFB, all CC0 |
-| `trekker`, `black_tee`, `bearded_black_tee`, `white_tee` | yes | | restore50's unrigged scans (the table of `man`, below) |
+| `trekker` | yes | | restore50, Casual Trekker (unrigged scan) |
+| `black_tee` | yes | | restore50, Casual Portrait Of A Man In A Black T-Shirt (unrigged scan) |
+| `bearded_black_tee` | yes | | restore50, Casual Portrait In Black T-Shirt (unrigged scan) |
+| `white_tee` | yes | | restore50, Casual Portrait In A White T-Shirt (unrigged scan) |
 
-The last four are heads of `man`, recovered again onto this group's neck contract. `man`'s `eric` is not among them: this
-group's seam sits lower on the neck, where his scan has a shirt collar.
+The last four are scans recovered onto this group's neck contract. They were first heads of the older group `man`, since removed.
 
 ```bash
 G="--group packs/core/groups/male_medium_humanoid_m"
@@ -267,48 +268,21 @@ K=packs/core/groups/female_medium_humanoid_m
 ./run paint_skin $K/skins/young_human.png $M/community/3006_sports_bra/*.mhclo $M/pants01/clothes/cortu_jeans_shorts/*.mhclo --body $K/bodies/young_human --smooth-chest
 ```
 
-## man
-
-Recovered from downloaded scans, with a neck contract measured from Eric's neck, 13 cm below the eyes
-(at 12 cm the contract's upper rings touched the chin).
-
-| Name | Head | Body | Source |
-| --- | --- | --- | --- |
-| `ecorche` | | yes | VeryCrunchyTaco, Ecorche - Body (unrigged, painted). The tool fits Eric's weighted body onto it for the group's skeleton and weights, so it animates. Its shorts are a flat colour, kept as a tile in the skin texture. |
-| `eric` | yes | | Renderpeople, Eric Rigged 001. Also the source of the neck contract. |
-| `trekker` | yes | | restore50, Casual Trekker (unrigged scan) |
-| `black_tee` | yes | | restore50, Casual Portrait Of A Man In A Black T-Shirt (unrigged scan) |
-| `bearded_black_tee` | yes | | restore50, Casual Portrait In Black T-Shirt (unrigged scan) |
-| `white_tee` | yes | | restore50, Casual Portrait In A White T-Shirt (unrigged scan) |
-
-### Rebuild
-
-```bash
-G="--group packs/core/groups/man"
-./run human_group contract downloaded/eric_rigged_001_-_rigged_3d_business_man/scene.gltf --bonemap renderpeople --eyes-to-seam 0.13 $G
-./run human_group body downloaded/ecorche_-_body/scene.gltf --name ecorche $G
-./run human_group head downloaded/eric_rigged_001_-_rigged_3d_business_man/scene.gltf --bonemap renderpeople --name eric $G
-./run human_group head downloaded/casual_trekker/scene.gltf --name trekker $G
-./run human_group head downloaded/casual_portrait_of_a_man_in_a_black_t-shirt/scene.gltf --name black_tee $G
-./run human_group head downloaded/casual_portrait_in_black_t-shirt/scene.gltf --name bearded_black_tee $G
-./run human_group head downloaded/casual_portrait_in_a_white_t-shirt/scene.gltf --name white_tee $G
-```
-
 ## Skeleton and animations
 
 Each group has one skeleton, one set of skin weights and one set of animations, shared by every
 NPC in it (docs/formats/group_skeleton.md). `skeleton/mesh.glb` is the contract source's skeleton
-and weighted body: `young_human`'s for `female_medium_humanoid_m`, Eric's for `man`. `contract` writes it, and `body` and
+and weighted body: `young_human`'s for `female_medium_humanoid_m`, `young_man`'s for `male_medium_humanoid_m`. `contract` writes it, and `body` and
 `head` fit every piece onto it, so rebuild the contract first.
 
 `animations/` holds 84 clips per group, converted from Quaternius's Universal Animation Library 1
-and 2 (CC0). `./run mpfb` converts a new group's clips from those of `man`. Rebuild the clips of `man` after the heads and bodies (downloaded from
-[quaternius.com](https://quaternius.com/packs/universalanimationlibrary.html), Standard version):
+and 2 (CC0). They were made for the older group `man` (since removed) and converted to each group's skeleton; `./run mpfb` converts a new group's clips from those of `male_medium_humanoid_m`. To make them again from the source (downloaded from
+[quaternius.com](https://quaternius.com/packs/universalanimationlibrary.html), Standard version), after the heads and bodies; this has not been run on these groups yet:
 
 ```bash
 for f in "downloaded/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb" \
          "downloaded/Universal Animation Library 2[Standard]/Unreal-Godot/UAL2_Standard.glb"; do
-  ./run animations "$f" --bonemap quaternius --group packs/core/groups/man
+  ./run animations "$f" --bonemap quaternius --group packs/core/groups/male_medium_humanoid_m
 done
 ```
 
@@ -320,28 +294,18 @@ Each group's `sliders/mesh.glb` and `expressions/mesh.glb` hold its sliders and 
 shapes, as shape keys on the reference body (docs/formats/sliders.md, docs/formats/expressions.md).
 `refresh` carries both onto every head and body; `head` and `body` do it for the piece they write.
 
-`./run mpfb` makes both for a new group, with MakeHuman's own face shapes and body sliders. `man` keeps its starter sliders, `weight` and `nose_width`, made before the body sliders came from MakeHuman's targets: `seed` now needs a body with a `makehuman.glb`. Its face shapes:
-
-```bash
-G="--group packs/core/groups/man"
-./run expressions seed $G         # once: the face shapes, from ICT-FaceKit
-./run sliders refresh $G
-```
+`./run mpfb` makes both for a new group, with MakeHuman's own face shapes and body sliders.
 
 `animations/face/` holds the facial clips, which play on any head (docs/formats/face_clips.md).
 `talk_test` is a line spoken by espeak-ng and lip-synced by Rhubarb (`./run lipsync`).
 
 ## Credits
 
-`young_human` is CC0; all other character assets are CC-BY 4.0. The face shapes of `man` are MIT (the ICT Face Model Light,
-Copyright (c) 2020 USC Institute for Creative Technologies; the licence is in its
-`expressions/ICT-FaceKit.LICENSE.txt`), those of `female_medium_humanoid_m` CC0; the animations are CC0 (Universal Animation Library 1 and 2 by Quaternius, credited with thanks though not required). Each folder's `provenance.yaml` records the source and the
+`young_human` and `young_man` are CC0; all other character assets are CC-BY 4.0. The face shapes are CC0 (MakeHuman's); the animations are CC0 (Universal Animation Library 1 and 2 by Quaternius, credited with thanks though not required). Each folder's `provenance.yaml` records the source and the
 changes made.
 
 - This work is based on "Carla Rigged 001 - Rigged 3D Business Women" (https://sketchfab.com/3d-models/carla-rigged-001-rigged-3d-business-women-acf520f450d14dd799f98a6fede3edf5) by Renderpeople (https://sketchfab.com/renderpeople) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
 - This work is based on "Claudia Rigged 002 - 3D Rigged Business Women" (https://sketchfab.com/3d-models/claudia-rigged-002-3d-rigged-business-women-c659bd0accab47c6bbe390cf822a2b92) by Renderpeople (https://sketchfab.com/renderpeople) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
-- This work is based on "Ecorche - Body" (https://sketchfab.com/3d-models/ecorche-body-c1e6dec953b64c66bde06d90f7664428) by VeryCrunchyTaco (https://sketchfab.com/VeryCrunchyTaco) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
-- This work is based on "Eric Rigged 001 - Rigged 3D Business Man" (https://sketchfab.com/3d-models/eric-rigged-001-rigged-3d-business-man-a46bc9f67aaa415bb4f3241eef900e7f) by Renderpeople (https://sketchfab.com/renderpeople) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
 - This work is based on "Casual Trekker" (https://sketchfab.com/3d-models/casual-trekker-dc0371679e0b4d2c92662a0e1ec6600a) by restore50 (https://sketchfab.com/restore50) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
 - This work is based on "Casual Portrait Of A Man In A Black T-Shirt" (https://sketchfab.com/3d-models/casual-portrait-of-a-man-in-a-black-t-shirt-dd550cb5a06a4c4d8c5655a288914030) by restore50 (https://sketchfab.com/restore50) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
 - This work is based on "Casual Portrait In Black T-Shirt" (https://sketchfab.com/3d-models/casual-portrait-in-black-t-shirt-d5ca4924d52f43a4b013a9a8a32bcca4) by restore50 (https://sketchfab.com/restore50) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

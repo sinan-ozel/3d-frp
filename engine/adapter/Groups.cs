@@ -9,7 +9,7 @@ namespace NpcWorld.Adapter;
 /// The character groups across all packs (docs/folder_structure.md, Groups and Mods), found by name.
 /// A &lt;pack&gt;/groups/&lt;name&gt;/ folder with reference/ or skeleton/ defines the group; one without
 /// either extends it. PackCheck makes sure a name has one definer and a part one owner, so an NPC
-/// file can name its group and parts by short name: group: man, body: ecorche.
+/// file can name its group and parts by short name: group: male_medium_humanoid_m, body: young_man.
 /// </summary>
 public sealed class Groups
 {

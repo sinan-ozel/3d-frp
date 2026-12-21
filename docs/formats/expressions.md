@@ -11,8 +11,8 @@ At 1.0 a key is the full expression: `jawOpen` is the mouth wide open, and `eyeB
 ## Seeding from the ICT face model
 
 ```bash
-./run expressions seed --group packs/core/groups/man [--force]
-./run sliders refresh --group packs/core/groups/man
+./run expressions seed --group packs/<pack>/groups/<group> [--force]
+./run sliders refresh --group packs/<pack>/groups/<group>
 ```
 
 The shapes come from the ICT Face Model Light (`downloaded/ict_facekit/FaceXModel`, from [ICT-FaceKit](https://github.com/USC-ICT/ICT-FaceKit), MIT licence). It is a generic face with ARKit-style expressions. Get it with a sparse clone that leaves out the 70 identity meshes:

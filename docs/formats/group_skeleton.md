@@ -9,12 +9,12 @@ One skinned glTF mesh: the body of the neck contract's source, untextured, with 
 - **Bone names:** Godot's humanoid profile (ADR 0005). It must have the torso, neck, head, arm, hand, leg and foot bones. It may have extra bones, such as twist bones or eyelids.
 - **Rests:** canonical, as in every piece of the group. Each bone's Y axis points at its main child and Z to the front; the eye bones are world-aligned.
 - **Neck:** placed as in the neck contract (`docs/formats/neck_contract.md`).
-- **Pose:** the source's rest pose. In `man` that is the Renderpeople A-pose, arms about 45 degrees down.
+- **Pose:** the source's rest pose.
 
-| | `female_medium_humanoid_m` | `man` |
+| | `female_medium_humanoid_m` | `male_medium_humanoid_m` |
 | --- | --- | --- |
-| Source | `young_human`, made with MPFB | Eric Rigged 001 |
-| Bones | 64 | 89 |
+| Source | `young_human`, made with MPFB | `young_man`, made with MPFB |
+| Bones | 64 | 64 |
 
 `human_group contract` writes it next to the neck contract, from the same source.
 
@@ -53,7 +53,7 @@ Bones the source lacks get no track and stay at their rest relative to their par
 ### Converting
 
 ```bash
-./run animations SOURCE.glb --bonemap quaternius --group packs/core/groups/man [--clips Idle_Loop,Walk_Loop]
+./run animations SOURCE.glb --bonemap quaternius --group packs/core/groups/male_medium_humanoid_m [--clips Idle_Loop,Walk_Loop]
 ```
 
 The source is a glTF with a skin and animations. The bone map (`tools/importers/bonemaps/`) renames its bones to the standard names. It must give at least the bones a group skeleton needs: torso, neck, head, arms, hands, legs and feet. A licence file `license.txt` must sit next to the source or up to two folders above it. Only CC0 is taken for now. The record goes into `animations/provenance.yaml` under `<source>.provenance.yaml`.

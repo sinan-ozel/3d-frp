@@ -446,7 +446,7 @@ Body animations are converted once onto each group's skeleton and play on every 
 
 **Animation lists**
 
-Each group's body list is the files in its `animations/` folder, such as `core/groups/man/animations/`. It holds clips such as idle, walk, run, sit and fall. Every NPC in the group plays every clip, unless its body has an override clip of its own. The facial list is the files in `core/animations/face/`, for the whole platform. It holds clips such as blink, visemes for speech, and basic expressions. Every face plays every facial clip.
+Each group's body list is the files in its `animations/` folder, such as `core/groups/male_medium_humanoid_m/animations/`. It holds clips such as idle, walk, run, sit and fall. Every NPC in the group plays every clip, unless its body has an override clip of its own. The facial list is the files in `core/animations/face/`, for the whole platform. It holds clips such as blink, visemes for speech, and basic expressions. Every face plays every facial clip.
 
 **Converting clips onto a group**
 

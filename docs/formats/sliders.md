@@ -28,7 +28,7 @@ The body sliders of `female_medium_humanoid_m` and `male_medium_humanoid_m` are 
 
 **Tone takes fat off.** On a man, each tone at 1 makes `weight` above 0 count for 0.29 less (`EASED`, stored in the body's extras as `eased`): at `weight` 1 he weighs 75 kg, and 68 kg with both tones at 1. The engine does this when either slider changes.
 
-`weight` and the two tones set who the person is; the rest fine-tune them. A woman's group takes MakeHuman's female targets and a man's the male ones (`--sex`). The older group `man` has its starter `weight` and `nose_width` only, both 0 to 1.
+`weight` and the two tones set who the person is; the rest fine-tune them. A woman's group takes MakeHuman's female targets and a man's the male ones (`--sex`).
 
 `./run sliders seed --group <group> --force` makes them again. It needs a body with `makehuman.glb` (docs/mpfb.md) and `tools/importers/mh_targets.npz`, which `./run sliders targets FOLDER` packs from MPFB's `data/targets` folder (in Blender's extensions folder; copy it into `build/` first, since tools see only the repository).
 

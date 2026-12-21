@@ -66,7 +66,7 @@ From the repository's folder, in a terminal:
 ```
 
 - `--pack`: your mod's folder. It is created if it is new. Use `packs/local` for something you only want to try: git ignores it.
-- `--group`: the group's name. It has to be new: `female_medium_humanoid_m`, `male_medium_humanoid_m` and `man` are taken by the core pack.
+- `--group`: the group's name. It has to be new: the core pack's six groups, `female_medium_humanoid_s` to `male_medium_humanoid_l`, are taken.
 - `--name`: this person's name. Lowercase letters, digits and underscores.
 - `--sex`: `female` or `male`, for a new group only: the group's body sliders (weight, muscle tone, breasts, belly, hips, thighs) are MakeHuman's own, for women or for men. A group named with `female` or `male` needs none.
 
@@ -164,7 +164,7 @@ done
 
 ## A man, in two complexions
 
-How the core pack's group `male_medium_humanoid_m` was made, as an example of the whole path. An MPFB man does not fit the older core group `man`, so he started a group of his own.
+How the core pack's group `male_medium_humanoid_m` was made, as an example of the whole path. An MPFB man did not fit the older core group `man` (since removed), so he started a group of his own.
 
 1. Make him as in step 2: `Gender` at 1, `Height` near the middle (about 1.7 to 1.8 m). Load a male skin, such as `young caucasian male`, and eyes, eyebrows, eyelashes, teeth and tongue. No clothes.
 2. Save the `.blend` file: the second complexion needs the same person.

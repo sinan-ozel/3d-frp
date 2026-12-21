@@ -1,4 +1,4 @@
-"""Build a character group (female_medium_humanoid_m, man) around its neck contract (docs/formats/neck_contract.md).
+"""Build a character group (female_medium_humanoid_m, male_medium_humanoid_m) around its neck contract (docs/formats/neck_contract.md).
 
   ./run human_group contract SOURCE --bonemap B --group G  measure the contract from SOURCE's neck
   ./run human_group head SOURCE --bonemap B --name NAME  recover SOURCE's head, fitted to the contract
@@ -10,7 +10,7 @@ packs/local/groups/female_medium_humanoid_m: a local pack that extends the group
 whose licence or rig cannot be redistributed (Character Creator, a licence other than CC0, CC-BY or
 CC-BY-SA, no license.txt) is converted only into a local pack. Character Creator: ./run charactercreator.
 
-GROUP defaults to packs/core/groups/female_medium_humanoid_m (the other groups: packs/core/groups/male_medium_humanoid_m, and the older packs/core/groups/man). Agents: docs/agents/recover_head.md.
+GROUP defaults to packs/core/groups/female_medium_humanoid_m (the others: its S and L sizes, and packs/core/groups/male_medium_humanoid_*). Agents: docs/agents/recover_head.md.
 
 The contract is a short tube around the neck, in the Neck bone's frame: RINGS rings of ANGLES
 points each, SPACING apart, the middle ring being the seam. A head is the source above the seam;

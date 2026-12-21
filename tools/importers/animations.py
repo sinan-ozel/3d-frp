@@ -1,6 +1,6 @@
 """Convert body animations onto a group's skeleton (docs/formats/group_skeleton.md, Animations).
 
-  ./run animations SOURCE.glb --bonemap quaternius --group packs/core/groups/man [--clips Idle_Loop,Walk_Loop]
+  ./run animations SOURCE.glb --bonemap quaternius --group packs/core/groups/male_medium_humanoid_m [--clips Idle_Loop,Walk_Loop]
 
 Writes one GLB per clip to <group>/animations/<clip in lowercase>.glb: the group's skeleton, a
 placeholder triangle (so engines import a skeleton) and the clip, sampled at FPS.

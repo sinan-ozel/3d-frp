@@ -18,7 +18,7 @@ Not planned: `OpenPose` as a rig to import. It has no finger bones, and it is a 
 
 - [x] **A man's body** (Sinan). Made with MakeHuman (MPFB), undressed, as a new group `male_medium_humanoid_m`: an MPFB body does not fit the group `man`, whose proportions come from a scan. Steps: [docs/mpfb.md](docs/mpfb.md), "A man, in two complexions".
 - [x] **The man's darker complexion** (Sinan). The same person exported again with another skin, and imported with `--only skin`.
-- [ ] **Retire the group `man`.** No NPC uses it any more, and all its heads but `eric` (a shirt collar on the neck) are in `male_medium_humanoid_m`. Delete it, or keep it for its scanned body.
+- [x] **Retire the group `man`.** Removed: no NPC used it, and its four scanned heads are in the `male_medium_humanoid_*` groups. Its head `eric` and body `ecorche` went with it.
 - [ ] **Heads without hair.** A head is the head alone: `human_group head` keeps the source's hair today, and should cut it off and leave the scalp. The heads made with MPFB are bald already and take hair from the hair folders; this is for heads from other sources. A source whose hair is part of the same surface as the head (most scans and generated models) cannot give a head.
 - [ ] **More heads and bodies for fantasy races**: elves, half-orcs, tieflings, satyrs, dwarves; and perhaps cartoonish ones. Bodies on the same skeleton join an existing group; others need groups of their own.
 - [ ] **A face from a photo.** A face-landmark detector (MediaPipe Face Landmarker, Apache 2.0, 478 points) finds the same points on a portrait and on a render of our head; the photo is warped, triangle by triangle, from its points to the head's texture, and blended into the skin around it. The portraits come from an image generator run locally (Z-Image, for instance), prompted for a passport photo: front-on, neutral face, even light, plain background. That is what the warp needs (see the limits below), and gives many characters from one head with no real person involved.
@@ -79,9 +79,12 @@ Not planned: `OpenPose` as a rig to import. It has no finger bones, and it is a 
   - [x] every hair classified: `length` 0 shaved to 5 waist, let down, and `hair_texture` straight, wavy or curly
   - [ ] changing hair by those: within one texture and length, loose, ponytail and bun without a hairdresser; a cut makes it shorter, and it grows back over time
   - [ ] eyebrows coloured like the hair, from the same palette
-  - [ ] beards and moustaches: 18 in the community (Facialhair), as a kind of their own or as hair, in the hair's colour
   - [ ] chains that collide with garments too (collars, hoods), and a high ponytail that swings from where it is tied
   - [ ] hair on the scanned heads: they keep the hair in their surface, so they take none
+- [ ] **Beards and moustaches**, as a kind of their own, `<group>/facial_hair/<name>/`, with `facial_hair: name` in an NPC file, in the hair's colour by default (neutral pictures, the same palette). 18 in MakeHuman's community (Facialhair), for the men's groups in every size.
+  - [ ] they move with the mouth: the face clips move it with shape keys (`jawOpen`, `mouthPucker`, ...; docs/formats/face_clips.md), so a beard needs the same keys. Make each key from the head's: every beard vertex moves as the skin under it does, as garments follow the body's sliders
+  - [ ] fitted per head: the MakeHuman ones hang on the base mesh, so they fit the MPFB heads (`young_man`, `darker_complexion`); the four scanned heads (`black_tee`, `white_tee`, `trekker`, `bearded_black_tee`) are shaped differently, and `bearded_black_tee` has its beard in its surface already
+  - [ ] a length, as for hair: 0 stubble to 3 full, for trimming and growth later; stubble may be better painted on the face as an overlay than as a mesh
 - [ ] **Hats, helmets and gloves.** They need slots of their own, such as `head` and `hands`. Found: templar, corinthian, leather and horned helmets, chainmail hood and gloves, wizard hat, flat cap, beanie (community 2014, 667, 1457, 1487, 2016, 2018, 1481, 1814, 2088).
 - [x] **Body sliders** ([docs/formats/sliders.md](docs/formats/sliders.md)): weight, upper and lower body tone, breasts, belly, hips and thighs, from MakeHuman's targets, -1 to 1, changeable in the game. Garments hang over the body's hollows and follow every slider.
 - [x] **Collision shapes and mass that follow the sliders**: a convex shape per bone, and its mass from the volume inside the skin.
