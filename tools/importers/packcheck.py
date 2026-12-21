@@ -116,6 +116,8 @@ def garment_errors(group, known, root):
         errors += [f"{where}/garment.yaml: {e}" for e in slot_errors(data.get("slots"), known, group.name)]
         if not isinstance(data.get("swing", False), bool):
             errors.append(f"{where}/garment.yaml: swing is true or false, not {data['swing']!r}")
+        if not isinstance(data.get("running", True), bool):
+            errors.append(f"{where}/garment.yaml: running is true or false, not {data['running']!r}")
         errors += look_errors(g, where, GARMENT_FILES)
     for o in sorted(x for x in (group / "overlays").glob("*") if x.is_dir()):
         where = o.relative_to(root)

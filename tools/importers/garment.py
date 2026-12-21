@@ -606,7 +606,10 @@ def main(argv=None):
               f"the skin below is never hidden")
     write(out / "mesh.glb", c, morphs, fitted)
     files = save_texture(used[0], c, out / "textures", look)
-    (out / "garment.yaml").write_text(f"slots: [{', '.join(slots)}]\n")
+    # the slots are new; any other line (swing, running) is kept
+    kept = [x for x in (out / "garment.yaml").read_text().splitlines() if not x.startswith("slots:")] \
+        if (out / "garment.yaml").exists() else []
+    (out / "garment.yaml").write_text("\n".join([f"slots: [{', '.join(slots)}]", *kept]) + "\n")
     label = args.label or look.replace("_", " ").capitalize()
     (out / f"{look}.yaml").write_text(yaml.safe_dump({"label": label, "texture": f"{look}.png"}, sort_keys=False, allow_unicode=True))
     hg.write_provenance(out, {"title": title, **({"source": args.url} if args.url else {}), "file": ", ".join(Path(s).name for s in args.source),

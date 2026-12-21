@@ -12,12 +12,12 @@ namespace NpcWorld.Adapter;
 /// the body. Their joints are the points of a grid: rows down a chain, columns round the body. The top
 /// row stays where the hips put it; the rest fall, swing and are pulled back towards where the cloth hangs
 /// at rest, turned as the hips turn about the upright. Each frame is worked in steps of the same length,
-/// at least one, while the hips move from where they were to where they are. Each point keeps its distance to the one above, and does not get further than its rest distance
-/// from the ones beside it (cloth stretches little, but folds), so a leg that pushes one chain pulls its
-/// neighbours along. Capsules on the thighs and shins push out the points, the edges between them and the
-/// middles of the grid's cells, the nearest way, to no nearer than they are at rest: a knee carries the
-/// cloth forward instead of coming through between two chains. Then each bone is turned to point at the
-/// next joint.
+/// at least one, while the hips move from where they were to where they are. Each point keeps its distance
+/// to the one above, and does not get further than its rest distance from the ones beside it (cloth
+/// stretches little, but folds), so a leg that pushes one chain pulls its neighbours along. Capsules on the
+/// thighs and shins push out the points, the edges between them and the middles of the grid's cells,
+/// straight out from the hips, to no nearer than they are at rest: a knee carries the cloth forward instead
+/// of coming through between two chains. Then each bone is turned to point at the next joint.
 /// </summary>
 public partial class DrapeCloth : SkeletonModifier3D
 {
@@ -31,8 +31,8 @@ public partial class DrapeCloth : SkeletonModifier3D
     private const float Stretch = 1.05f;       // the most a row stretches round the body, of its rest length
     private const float Radius = 0.02f;        // of the cloth, against the capsules
     private const float Thigh = 0.09f, Shin = 0.065f;
-    private const float ThighFrom = 0.3f;      // of the way down the thigh where its capsule starts: above, it is in
-                                               // the hips, and the cloth hanging at rest would be inside it
+    private const float ThighFrom = 0.1f;      // of the way down the thigh where its capsule starts: above, it is in
+                                               // the hips
     private const float Jump = 0.5f;           // metres in one frame: the NPC was put elsewhere, not moved
 
     /// <summary>A leg's capsule in the world: from A to B, of radius R.</summary>
@@ -254,8 +254,10 @@ public partial class DrapeCloth : SkeletonModifier3D
     }
 
     /// <summary>Moves the points (those not on the top row) so their middle is REACH from the capsule's axis,
-    /// the nearest way out. Any other way (towards where the cloth hangs from, or the side it was on before)
-    /// pushes it further through the leg, and it jumps.</summary>
+    /// straight out from the hips, level: cloth in front of a thigh goes forward, cloth beside it out to the
+    /// side, as a skirt is pushed. The nearest way out instead takes cloth just inside a leg's line round
+    /// to the inner side, and opens the skirt over the leg. Either way turns smoothly as the cloth moves;
+    /// a way that depends on which side the cloth was on before flips, and the cloth jumps.</summary>
     private void Out(Capsule shape, float reach, params Point[] points)
     {
         var middle = Vector3.Zero;
@@ -263,11 +265,9 @@ public partial class DrapeCloth : SkeletonModifier3D
             middle += p.Position;
         middle /= points.Length;
         var start = middle;
-        var outward = middle - Closest(shape.A, shape.B, middle);
-        if (outward.LengthSquared() >= reach * reach)
+        if ((middle - Closest(shape.A, shape.B, middle)).LengthSquared() >= reach * reach)
             return;
-        if (outward.LengthSquared() < 1e-8f)
-            outward = new Vector3(middle.X - _centre.X, 0f, middle.Z - _centre.Z);
+        var outward = new Vector3(middle.X - _centre.X, 0f, middle.Z - _centre.Z);
         if (outward.LengthSquared() < 1e-8f)
             return;
         outward = outward.Normalized();

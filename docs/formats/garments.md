@@ -107,6 +107,17 @@ swing: true       # default: false
 
 With `swing: true` the cloth follows the soft bones with the weights it already has. Without it, the garment holds still every soft bone it lies on, skin and all, as otherwise the skin would swing through the cloth. So under trousers the buttocks do not swing, and with a top that swings above them, the breasts do. If two garments lie on the same bone, both must swing. Only `crop_top` does today. It needs no new fitting: change the line and the viewer reloads.
 
+### Not for running
+
+A long or narrow skirt says that it cannot be run in:
+
+```yaml
+slots: [waist, thighs, legs]
+running: false    # default: true
+```
+
+Whoever wears it is meant to walk where they would run. The engine does not read it yet. `long_full_skirt` and `tiered_skirt` say so.
+
 ## Overlays
 
 An overlay is a texture laid out like the group's skin, drawn over the body. It has no mesh, so it bends, stretches and follows every slider exactly as the skin does, and nothing can poke through it. Parts of it can be see-through: where its texture is clear, the skin shows; where it is half clear, as in tights, the skin shows dimmed.
@@ -263,12 +274,12 @@ The body files never change. `./run sliders refresh` and importing the body agai
     --look floral_long_full_skirt --label "Floral Long Full Skirt" --hang
 ```
 
-- **Chains.** From 6 cm above the hip joints, the cloth is split by its angle round the body into 16 parts, and each gets a chain of bones from Hips down its middle to the hem, `Drape_<n>_a`, `_b`, ... about 10 cm each, six at most (tools/importers/drape.py). The cloth eases into them over 4 cm, so the waistband stays on the body; below, each vertex is on one bone of a chain (between two chains by its angle). No part of the garment is on the legs' bones: they push it, they do not carry it.
-- **Cloth.** The engine adds the chains to the skeleton, as it does hair's, and moves their joints as one piece of cloth (engine/adapter/DrapeCloth.cs): a grid, rows down a chain and columns round the body. The top row stays on the hips; below, the points fall and swing, and are pulled back to where the cloth hangs at rest, turned as the hips turn about the upright (not as they lean). Each point keeps its distance to the one above and gets no further than its rest distance from its neighbours round the body, so pushing one chain pulls the next. Each frame is worked in steps of the same length, at least one, so the cloth moves with the body every frame. Capsules on the thighs (from 30% of the way down) and shins push out the points, the edges between them and the middles of the cells, the nearest way out, to no nearer than they are at rest: cloth that lies on a leg at rest is not pushed off it every step and pulled back. J (or `--stiff`) stops it, with the hair.
+- **Chains.** From 6 cm above the hip joints, the cloth is split by its angle round the body into 16 parts, and each gets a chain of bones from Hips down its middle to the hem, `Drape_<n>_a`, `_b`, ... about 10 cm each, six at most (tools/importers/drape.py). The cloth eases into them over 4 cm, so the waistband stays on the body; below, each vertex is on one bone of a chain, going over to the next only near the joint between them (and between two chains by its angle). No part of the garment is on the legs' bones: they push it, they do not carry it.
+- **Cloth.** The engine adds the chains to the skeleton, as it does hair's, and moves their joints as one piece of cloth (engine/adapter/DrapeCloth.cs): a grid, rows down a chain and columns round the body. The top row stays on the hips; below, the points fall and swing, and are pulled back to where the cloth hangs at rest, turned as the hips turn about the upright (not as they lean). Each point keeps its distance to the one above and gets no further than its rest distance from its neighbours round the body, so pushing one chain pulls the next. Each frame is worked in steps of the same length, at least one, so the cloth moves with the body every frame. Capsules on the thighs (from 10% of the way down) and shins push out the points, the edges between them and the middles of the cells, straight out from the hips, level, to no nearer than they are at rest: cloth in front of a thigh goes forward, cloth beside it out to the side, and cloth that lies on a leg at rest is not pushed off it every step and pulled back. J (or `--stiff`) stops it, with the hair.
 - **Skin.** The cloth below the hips moves away from the legs, so no skin below the hip joints is hidden under it (`hangs_below` in the extras, also when the engine works the covered skin out).
-- `./run viewer --interior=testbed/interiors/skirts` shows it standing, walking and jogging, next to the jeans skirt, a plain garment.
+- `./run viewer --interior=testbed/interiors/skirts` shows it standing, walking and jogging, next to the jeans skirt, a plain garment; behind, the skirts01 skirts walking: two that hang (lace_ruffle_skirt, tiered_skirt) and three minis as plain garments.
 
-What is wrong: a thigh raised high (jogging) comes through the front of the cloth: the nearest way out of it is under it. Pushing the cloth any other way (towards where it hangs from, or to the side it was on before) made it jump across the leg and back, which shook it even standing still.
+What is wrong: where a thigh meets the hips, a stride still comes through the front of the cloth a little: the top row is held on the hips, and the cell below it can only move so far. A thigh raised high (jogging) comes through more. A skirt this long is not for running, so the plan is that an NPC cannot run in it, rather than making the cloth keep up. The nearest way out of a leg was tried, and opened the skirt over the leg: it took cloth just inside the leg's line round to its inner side. A way that depended on which side the cloth was on before flipped, and shook the cloth even standing still. Skirts in layers (tiered_skirt) come apart where the layers stand out from the chains.
 
 ## Limits
 

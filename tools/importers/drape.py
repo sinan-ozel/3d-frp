@@ -32,7 +32,8 @@ BELOW = -0.06            # metres below the hip joints where the cloth starts to
                          # raised to the front goes under the cloth, not through where it is held
 EASE = 0.04              # metres over which the cloth eases from the body's weights into the chains: short, or a
                          # raised thigh comes through the cloth held half on the hips
-LETTERS = "abcdefg"      # bone names end in letters: numbers at the end of a name are taken off on loading
+JOIN = 0.3              # of a bone, either side of a joint, over which a vertex goes from one bone to the next
+LETTERS = "abcdefg"     # bone names end in letters: numbers at the end of a name are taken off on loading
 PREFIX = "Drape_"
 
 
@@ -132,10 +133,16 @@ def add_chains(c):
                 continue
             seg = (top - points[-1][1]) / len(bones)
             s = (top - c.verts[on, 1]) / seg                       # along the chain, in bones
-            at = np.clip(s, 0, len(bones) - 1e-6)                  # on its own bone: a blend of two that bend sharply
-                                                                   # (at a knee) would pull the cloth in, through the leg
+            at = np.clip(s, 0, len(bones) - 1e-6)
             rows = np.flatnonzero(on)
-            np.add.at(chain, (rows, np.array(bones)[np.floor(at).astype(int)]), share[on])
+            # on its own bone, blended with the next only near the joint between them: a long blend of two that
+            # bend sharply (at a knee) pulls the cloth in, through the leg; none tears cloth that stands out from
+            # the chain (a tier's frill) at the joint
+            low = np.floor(at - JOIN).astype(int)
+            into = np.clip((at - low - 1 + JOIN) / (2 * JOIN), 0, 1)
+            first, second = np.clip(low, 0, len(bones) - 1), np.clip(low + 1, 0, len(bones) - 1)
+            np.add.at(chain, (rows, np.array(bones)[first]), share[on] * (1 - into))
+            np.add.at(chain, (rows, np.array(bones)[second]), share[on] * into)
     total = chain.sum(1, keepdims=True)
     has = total[:, 0] > 1e-6
     chain = np.where(has[:, None], chain / total.clip(1e-9), 0)
