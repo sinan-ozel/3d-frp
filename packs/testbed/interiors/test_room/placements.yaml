@@ -53,6 +53,3 @@ bearded_black_tee_on_young_man:
   npc: testbed/npc/bearded_black_tee_head_young_man_body
   at: [0.4, 0.0, -1.1]
 
-white_tee_on_young_man:
-  npc: testbed/npc/white_tee_head_young_man_body
-  at: [1.2, 0.0, -1.1]

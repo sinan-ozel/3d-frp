@@ -1,0 +1,6 @@
+title: talk_eyes
+source: spoken by espeak-ng (en-us) from the text
+text: "Good evening. Have you been here before? The food is lovely, and the music starts at nine. Oh, look who just walked in. I really did not expect to see her tonight."
+made: '2026-12-21'
+licence: own work: speech synthesised by espeak-ng (its GPL covers the program, not what it says)
+changes: mouth shapes found by Rhubarb Lip Sync (with the text), turned into ARKit shape weights by tools/lipsync/lipsync.py; blinks and glances added at random

@@ -1,0 +1,11 @@
+group: male_medium_humanoid_m
+body: young_man
+skin: young_man
+head: raglan
+face: raglan
+animation: idle_loop
+face_animation: talk_eyes
+initial_outfit:
+  - jeans/grey_jeans
+  - t_shirt/basic_t_shirt
+  - sneakers/red_sneakers

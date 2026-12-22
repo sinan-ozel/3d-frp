@@ -1,0 +1,13 @@
+# The male M heads, bald and talking, lit from above and the front, for checking by eye; the viewer numbers them in this order.
+# ./run viewer --interior=testbed/interiors/male_heads
+lamp0: {object: core/static/lamps/ceiling_lamp, at: [-1.2, 3.0, 1.0]}
+lamp1: {object: core/static/lamps/ceiling_lamp, at: [1.2, 3.0, 1.0]}
+lamp2: {object: core/static/lamps/ceiling_lamp, at: [0.0, 3.0, 1.9]}
+bearded_black_tee: {npc: testbed/npc/male_heads/bearded_black_tee, at: [-1.2, 0.0, 0.6]}
+black_tee: {npc: testbed/npc/male_heads/black_tee, at: [-0.4, 0.0, 0.6]}
+darker_complexion: {npc: testbed/npc/male_heads/darker_complexion, at: [0.4, 0.0, 0.6]}
+firefighter: {npc: testbed/npc/male_heads/firefighter, at: [1.2, 0.0, 0.6]}
+raglan: {npc: testbed/npc/male_heads/raglan, at: [-1.2, 0.0, -0.6]}
+shirtless: {npc: testbed/npc/male_heads/shirtless, at: [-0.4, 0.0, -0.6]}
+trekker: {npc: testbed/npc/male_heads/trekker, at: [0.4, 0.0, -0.6]}
+young_man: {npc: testbed/npc/male_heads/young_man, at: [1.2, 0.0, -0.6]}
