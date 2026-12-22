@@ -1,8 +1,8 @@
 group: male_medium_humanoid_m
 body: young_man
 skin: young_man
-head: bearded_black_tee
-face: bearded_black_tee
+head: young_man
+face: young_man
 animation: idle_loop
 initial_outfit:
   - hooded_jacket/navy_hooded_jacket

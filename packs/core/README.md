@@ -42,18 +42,14 @@ How it was made, command by command: docs/mpfb.md, "A man, in two complexions". 
 | `darker_complexion` | yes | | MPFB, all CC0 |
 | `trekker` | yes | | restore50, Casual Trekker (unrigged scan) |
 | `black_tee` | yes | | restore50, Casual Portrait Of A Man In A Black T-Shirt (unrigged scan) |
-| `bearded_black_tee` | yes | | restore50, Casual Portrait In Black T-Shirt (unrigged scan) |
 | `firefighter` | yes | | DENNISS75, Firefighter 007 (scan): `young_man` shaped like its face, the face baked from it |
-| `raglan` | yes | | restore50, Skull And Stache Raglan (scan), likewise |
-| `shirtless` | yes | | restore50, Shirtless Male Model In Black Shorts (scan), likewise |
 
-`trekker`, `black_tee` and `bearded_black_tee` are scans recovered onto this group's neck contract. They were first heads of the older group `man`, since removed. The last three are `young_man`'s own head, shaped and painted from a scan's face (tools/importers/dehair.py), so they share his mesh.
+`trekker` and `black_tee` are scans recovered onto this group's neck contract. They were first heads of the older group `man`, since removed. `firefighter` is `young_man`'s own head, shaped and painted from a scan's face (tools/importers/dehair.py), so it shares his mesh.
 
 ```bash
 G="--group packs/core/groups/male_medium_humanoid_m"
 ./run human_group head downloaded/casual_trekker/scene.gltf --name trekker $G
 ./run human_group head downloaded/casual_portrait_of_a_man_in_a_black_t-shirt/scene.gltf --name black_tee $G
-./run human_group head downloaded/casual_portrait_in_black_t-shirt/scene.gltf --name bearded_black_tee $G
 ```
 
 His chest at rest is MakeHuman's lifted a little and smoothed into the ribs (`CHEST` in `tools/importers/sliders.py`); the

@@ -54,5 +54,5 @@ As for sliders, with these differences for heads:
 
 ## Limits
 
-- **Photo scans** (`black_tee`, `bearded_black_tee`, `trekker`) have closed lips, no Jaw weights and painted eyes. On them `jawOpen` stretches the lips instead of parting them, and a blink moves skin over a painted eye. The Renderpeople heads (`carla`, `claudia`, `eric`) have open lips, teeth and eyeballs, and look right.
+- **Photo scans** (`black_tee`, `trekker`) have closed lips, no Jaw weights and painted eyes. On them `jawOpen` stretches the lips instead of parting them, and a blink moves skin over a painted eye. The Renderpeople heads (`carla`, `claudia`, `eric`) have open lips, teeth and eyeballs, and look right.
 - Blinks at full strength can leave a thin gap at the inner corner of the eye.

@@ -38,17 +38,6 @@ black_tee.png:
     by restore50 (https://sketchfab.com/restore50) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
   fetched: '2026-12-20'
   changes: cropped from the source texture to the head's UVs, with a strip for the neck band sampled from it
-bearded_black_tee.png:
-  source: https://sketchfab.com/3d-models/casual-portrait-in-black-t-shirt-d5ca4924d52f43a4b013a9a8a32bcca4
-  title: Casual Portrait In Black T-Shirt
-  author: restore50
-  author_url: https://sketchfab.com/restore50
-  licence: CC-BY-4.0
-  licence_url: http://creativecommons.org/licenses/by/4.0/
-  attribution: This work is based on "Casual Portrait In Black T-Shirt" (https://sketchfab.com/3d-models/casual-portrait-in-black-t-shirt-d5ca4924d52f43a4b013a9a8a32bcca4)
-    by restore50 (https://sketchfab.com/restore50) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
-  fetched: '2026-12-20'
-  changes: cropped from the source texture to the head's UVs, with a strip for the neck band sampled from it
 firefighter.png:
   source: https://sketchfab.com/3d-models/firefighter-007-9dfd8a5850934fdb90027aba74ae33c3
   title: Firefighter 007
@@ -58,30 +47,6 @@ firefighter.png:
   licence_url: http://creativecommons.org/licenses/by/4.0/
   attribution: This work is based on "Firefighter 007" (https://sketchfab.com/3d-models/firefighter-007-9dfd8a5850934fdb90027aba74ae33c3)
     by DENNISS75 (https://sketchfab.com/DENNISS75) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
-  fetched: '2026-12-21'
-  changes: baked from the source's face onto the UVs of the group's head (young_man); scalp, ears and nape from that head's
-    texture, tinted to the source's skin
-raglan.png:
-  source: https://sketchfab.com/3d-models/skull-and-stache-raglan-f736ed0b29f8462b85ce6667955e6123
-  title: Skull And Stache Raglan
-  author: restore50
-  author_url: https://sketchfab.com/restore50
-  licence: CC-BY-4.0
-  licence_url: http://creativecommons.org/licenses/by/4.0/
-  attribution: This work is based on "Skull And Stache Raglan" (https://sketchfab.com/3d-models/skull-and-stache-raglan-f736ed0b29f8462b85ce6667955e6123)
-    by restore50 (https://sketchfab.com/restore50) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
-  fetched: '2026-12-21'
-  changes: baked from the source's face onto the UVs of the group's head (young_man); scalp, ears and nape from that head's
-    texture, tinted to the source's skin
-shirtless.png:
-  source: https://sketchfab.com/3d-models/shirtless-male-model-in-black-shorts-eeeb2261610f463c9aad5578020b15d8
-  title: Shirtless Male Model In Black Shorts
-  author: restore50
-  author_url: https://sketchfab.com/restore50
-  licence: CC-BY-4.0
-  licence_url: http://creativecommons.org/licenses/by/4.0/
-  attribution: This work is based on "Shirtless Male Model In Black Shorts" (https://sketchfab.com/3d-models/shirtless-male-model-in-black-shorts-eeeb2261610f463c9aad5578020b15d8)
-    by restore50 (https://sketchfab.com/restore50) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
   fetched: '2026-12-21'
   changes: baked from the source's face onto the UVs of the group's head (young_man); scalp, ears and nape from that head's
     texture, tinted to the source's skin

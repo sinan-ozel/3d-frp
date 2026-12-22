@@ -48,8 +48,3 @@ trekker_on_young_man:
 black_tee_on_young_man:
   npc: testbed/npc/black_tee_head_young_man_body
   at: [-0.4, 0.0, -1.1]
-
-bearded_black_tee_on_young_man:
-  npc: testbed/npc/bearded_black_tee_head_young_man_body
-  at: [0.4, 0.0, -1.1]
-
