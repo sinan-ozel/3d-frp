@@ -3,6 +3,7 @@
   ./run hair SOURCE.mhclo GROUP... --name ponytail --length 4 --hair-texture straight [--label "Ponytail"]
                                    [--look two_tone_ponytail]
   ./run hair neutral PICTURE.png OUT.png
+  ./run hair fibre <group>/hair/<name> ...      strands, ragged ends and a roughness map (hair_fibre.py)
 
 SOURCE is a hair downloaded with ./run makehuman get, with its other files and credits.yaml next to it.
 GROUP is a group's folder, such as packs/core/groups/female_medium_humanoid_m; give several (a shell
@@ -12,7 +13,10 @@ from that body's export. Written, for each group:
 
   <group>/hair/<name>/mesh.glb               the hair on the group's skeleton
                      /textures/neutral.png   RGBA, grey: what the NPC's hair_colour multiplies; the
-                                             see-through parts of the hair cards are cut out
+                                             see-through parts of the hair cards are cut out; with
+                                             fibre drawn in (tools/importers/hair_fibre.py)
+                              /neutral.roughness.png  the shine, broken up strand by strand
+                              /neutral.normal.png     the strands raised
                      /hair.yaml              label, length and hair_texture
                      /provenance.yaml
 
@@ -22,6 +26,15 @@ a colour, for hair whose colours one tint cannot give. `./run hair neutral` make
 
 What the hair is weighted to: the head, and where it hangs below it, chains of its own that swing
 (tools/importers/hair_swing.py).
+
+SOURCE may instead be a whole person from Sketchfab (.glb, unrigged) whose hair is meshes of its own,
+named by --parts (a pattern of their node names), with --head naming the group's head to fit it to:
+
+  ./run hair downloaded/for-face-work/angelica/model.glb GROUP --parts Hair_Hair_0 --head young_human ...
+
+The person's face is found and laid on the head's as tools/importers/dehair.py lays it (eyes, nose,
+mouth), the hair moved with it, kept off the skull, weighted to the head and below it to chains of its
+own that swing.
 
 SOURCE may instead be a rigged hair from Sketchfab (.glb) that has a bone named Head and chains of
 bones under it, with --head naming the group's head to fit it to:
@@ -52,6 +65,7 @@ import human_group as hg  # noqa: E402
 import mhclo  # noqa: E402
 import packcheck  # noqa: E402
 import hair_swing  # noqa: E402
+import hair_fibre  # noqa: E402
 import rig as rigmod  # noqa: E402
 from character import Character, Part, load_character, load_cooked, write_glb  # noqa: E402
 from gltfio import Gltf  # noqa: E402
@@ -132,6 +146,9 @@ def fit(source, group):
     # the face's bones (jaw, eyes, brows) would make hair move with expressions: the head carries it
     face = set(c.subtree(head)) - {head}
     hg.reassign(c, sorted(set(range(len(c.names))) - face), head)
+    # nor shoulders and arms: lifting one arm would drag the hair on that side; the neck carries it
+    arms = {b for s in ("LeftShoulder", "RightShoulder") if c.bone(s) is not None for b in c.subtree(c.bone(s))}
+    hg.reassign(c, sorted(set(range(len(c.names))) - arms), c.bone("Neck"))
     return c, clothes, body
 
 
@@ -306,6 +323,34 @@ def fit_rigged(source, group, head_name, like=None):
     return c, made
 
 
+def fit_parts(source, group, head_name, pattern, facing=0.0):
+    """The meshes of SOURCE (unrigged) whose node names match PATTERN, placed on the group's head
+    HEAD_NAME by the face of the person they were made on, on the group's skeleton. Returns (character, chains)."""
+    import dehair
+    matrix = dehair.placement(group, head_name, source, facing)
+    src = hg.load_unrigged(source)
+    keep = np.array([bool(re.fullmatch(pattern, p.source)) for p in src.parts])
+    if not keep.any():
+        raise SystemExit(f"{source}: no mesh named like {pattern}; it has " + ", ".join(p.source for p in src.parts))
+    from character import submesh
+    src, _ = submesh(src, keep[src.face_part])
+    used = np.unique(src.face_part)                    # only the hair's parts, numbered again
+    src.parts = [src.parts[i] for i in used]
+    src.face_part = np.searchsorted(used, src.face_part)
+    ref = hg.load_group_skeleton(group)
+    v = src.verts @ matrix[:3, :3].T + matrix[:3, 3]
+    v = off_skull(Path(group) / "heads" / head_name / "mesh.glb", ref.pos("Head")[1], v)(v)
+    n = src.normals @ np.linalg.inv(matrix[:3, :3])
+    n /= np.linalg.norm(n, axis=1, keepdims=True).clip(1e-12)
+    count = len(v)
+    joints = np.zeros((count, 4), int)
+    joints[:, 0] = ref.bone("Head")
+    weights = np.c_[np.ones(count), np.zeros((count, 3))]
+    c = Character(list(ref.names), np.array(ref.parents), np.array(ref.rest), v, n, src.uv, src.faces,
+                  src.face_part, joints, weights, src.parts)
+    return hair_swing.add_chains(c)
+
+
 def flat_colours(source):
     """{mesh node name: sRGB 0-255} of the parts of SOURCE that have a colour and no picture."""
     g = Gltf(source)
@@ -375,6 +420,11 @@ def main(argv=None):
             raise SystemExit("usage: ./run hair neutral PICTURE.png OUT.png")
         save_picture(neutral(Image.open(argv[1])), Path(argv[2]))
         return
+    if argv[:1] == ["fibre"]:
+        if len(argv) < 2:
+            raise SystemExit("usage: ./run hair fibre <group>/hair/<name> ...")
+        hair_fibre.main(argv[1:])
+        return
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("source")
     ap.add_argument("groups", nargs="+", metavar="GROUP")
@@ -386,6 +436,8 @@ def main(argv=None):
     ap.add_argument("--look", help="also keep the picture as it came, a look worn without a colour, such as two_tone_ponytail")
     ap.add_argument("--head", help="for a rigged .glb: the group's head whose skull the hair is fitted to, such as young_human")
     ap.add_argument("--fit-like", metavar="GLB", help="for a rigged .glb: place it as this other rigged hair, made on the same head, is placed; for a bun or ponytail, whose cap is a poor guide")
+    ap.add_argument("--parts", metavar="PATTERN", help="for an unrigged .glb of a whole person: its hair's meshes, by node name (a regular expression)")
+    ap.add_argument("--facing", type=float, default=0.0, help="with --parts: degrees the person is turned from facing +Z")
     ap.add_argument("--overwrite", action="store_true")
     args = ap.parse_args(argv)
     look = args.look
@@ -411,7 +463,14 @@ def main(argv=None):
         out = group / "hair" / args.name
         if (out / "mesh.glb").exists() and not args.overwrite:
             raise SystemExit(f"{out} exists. Give a new --name, or add --overwrite. A colour needs no command.")
-        if rigged:
+        if rigged and args.parts:
+            c, made = fit_parts(source, group, args.head, args.parts, args.facing)
+            picture = atlas(c, source)
+            extras = {"head": args.head}
+            changes = (f"the meshes {args.parts} of an unrigged person, placed on heads/{args.head} by the person's "
+                       f"eyes, nose and mouth and kept off its skull; weighted to the head, and below it to chains "
+                       f"of its own that swing; its pictures cropped and put into one")
+        elif rigged:
             c, made = fit_rigged(source, group, args.head, args.fit_like)
             picture = atlas(c, source)
             extras = {"head": args.head}
@@ -432,6 +491,8 @@ def main(argv=None):
         out.mkdir(parents=True, exist_ok=True)
         write_glb(out / "mesh.glb", c, name="hair", material=material, extras=extras)
         save_picture(neutral(picture), out / "textures" / "neutral.png")
+        if args.hair_texture != "curly":                    # curls are left to the picture
+            hair_fibre.save(*hair_fibre.fibre(Image.open(out / "textures" / "neutral.png"), c), out)
         if look:
             save_picture(picture, out / "textures" / f"{look}.png")
             (out / f"{look}.yaml").write_text(yaml.safe_dump({"label": look.replace("_", " ").title(),
@@ -443,7 +504,7 @@ def main(argv=None):
         hg.write_provenance(out, {"title": credits["title"], "source": credits["source"], "file": source.name,
                                   "author": credits["author"], "licence": credits["licence"],
                                   "fetched": datetime.date.today().isoformat()},
-                            f"{changes}; texture made neutral grey, at most {TEX} pixels wide")
+                            f"{changes}; texture made neutral grey, at most {TEX} pixels wide, with fibre drawn in")
         ys = c.verts[:, 1]
         print(f"{out}: {len(c.faces)} triangles, from {ys.max():.2f} m down to {ys.min():.2f} m; "
               + ("; ".join(f"chain {p}, {len(b) - 1} bones" for p, b in made) or "short: no chain"))

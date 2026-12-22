@@ -23,7 +23,7 @@ from character import load_cooked, load_extras, write_glb  # noqa: E402
 
 PLACES = {"back": 180, "back_left": 125, "back_right": -125, "left": 75, "right": -75}   # degrees, 0 is the face, + left
 HANGS = 0.02             # metres below the head's joint where hair starts to hang
-LONG = 0.06              # hair that hangs less than this keeps no chain
+LONG = 0.04              # hair that hangs less than this keeps no chain: a bob's tips swing
 SHARE = 0.04             # of the hanging hair: a place with less gets no chain of its own
 BONE = 0.09              # metres: about the length of one bone of a chain
 MOST = 4                 # bones in one chain

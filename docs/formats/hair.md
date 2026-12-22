@@ -10,7 +10,9 @@ Hair is its own kind of asset, apart from heads and garments. A head is the head
 <group>/hair/ponytail/
 ├── mesh.glb                  the hair on the group's skeleton
 ├── textures/
-│   └── neutral.png           RGBA, grey: hair cards, see-through between the strands
+│   ├── neutral.png           RGBA, grey: hair cards, see-through between the strands, fibre drawn in
+│   ├── neutral.roughness.png the shine, broken up strand by strand (not on curly hair)
+│   └── neutral.normal.png    the strands raised (not on curly hair)
 ├── hair.yaml                 label, length and hair_texture
 └── provenance.yaml
 ```
@@ -116,10 +118,35 @@ It was not made for our heads, so `--head` names the head whose skull it is fitt
 
 The author and licence come from the file, where Sketchfab writes them.
 
+### The hair of an unrigged person
+
+Some people downloaded whole from Sketchfab have their hair as meshes of their own. `--parts` names them by node name (a regular expression), and `--head` the group's head to put them on:
+
+```bash
+./run hair downloaded/for-face-work/painted_oc/model.glb packs/core/groups/female_medium_humanoid_m \
+    --parts 'hair_low.*|bangs_low.*' --head young_human --name painted_long --length 4 --hair-texture straight
+```
+
+- **Placed by the face.** The person's face is found and laid on the head's as tools/importers/dehair.py lays it, by the eyes, the nose and the mouth (`dehair.placement`), and the hair moves with it. A whole person is first made 1.7 m tall, a head or a bust 25 cm, and the eyes then set the size. `--facing` turns a person who does not face +Z.
+- **Off the skin, and swinging,** as for a MakeHuman hair: kept clear of the skull, weighted to the head, chains of its own below it.
+- **The pictures** are cropped and put into one, as for a rigged hair.
+
 ## Swinging
 
-Hair that hangs more than 6 cm below the base of the skull gets chains of bones of its own, made by `./run hair` from the hair's shape (tools/importers/hair_swing.py). The hanging hair is split by where it hangs: behind, behind to the left or right, at the left or right side. Each part with enough hair gets a chain down its middle, `Hair_back_a`, `Hair_back_b`, ... from the head to the tip, one bone for about every 9 cm, at most four. Each vertex is weighted along its chain by height, and shared with the chain next to it, so the parts do not tear apart. Short hair gets no chain and stays still with the head.
+Hair that hangs more than 4 cm below the base of the skull gets chains of bones of its own, made by `./run hair` from the hair's shape (tools/importers/hair_swing.py). The hanging hair is split by where it hangs: behind, behind to the left or right, at the left or right side. Each part with enough hair gets a chain down its middle, `Hair_back_a`, `Hair_back_b`, ... from the head to the tip, one bone for about every 9 cm, at most four. Each vertex is weighted along its chain by height, and shared with the chain next to it, so the parts do not tear apart. A bob's tips get one bone, so they swing a little; shorter hair gets no chain and stays still with the head. `python hair_swing.py <group>/hair/<name>/mesh.glb` adds chains to a hair imported before.
 
 The engine adds the chains' bones to the skeleton and swings them with Godot's `SpringBoneSimulator3D` (engine/adapter/HairSwing.cs). They collide with a sphere on the head, capsules on the neck, the upper back and the back down to the waist, and spheres on the breasts, so the hair lies on the body instead of going through it. A chain of more than four bones has each bone held stiffer, as many times as it has more: a braid of ten would otherwise fly out behind. In the viewer, J (or `--stiff`) stops the swinging of hair and soft bones together, to compare.
 
 Limits: the chains collide with the body, not with garments, so long hair can pass into a thick collar or a hood. A ponytail tied high swings only below the base of the skull.
+
+## Fibre
+
+A hair card's picture is often smooth paint, and in the game it looks like a plastic shell. `./run hair` therefore draws fibre into the neutral picture, and `./run hair fibre <group>/hair/<name> ...` does it for a hair imported before (tools/importers/hair_fibre.py):
+
+- **Strands and clumps,** noise smeared along the way the hair runs: fine strands 1 mm wide and clumps 3.5 mm wide, on the head. The way comes from the picture itself where it has strands, and otherwise from the mesh, away from the crown. Where the picture already has strands, the fibre adds little. A picture too coarse for the strands is enlarged first, up to 2048 pixels.
+- **Ragged ends:** where a card's edge is cut sharp, the fibre eats into it, so cards end in strands.
+- **A roughness map and a normal map** beside the picture, at half its size. Dark hair hardly shows its picture, but it still catches the light strand by strand.
+- The picture is made neutral again, so its colour stays that of the palette. It is marked as done (a PNG text field), and a picture already done is left alone.
+- **Curly hair** (`hair_texture: curly`) is left as it is: its picture draws its own curls, and straight fibre would blur them.
+
+The engine also dulls all hair (engine/adapter/Npc.cs, `Dull`): roughness 0.8, where the GLBs say 0.6, and a weaker highlight. Many strands scatter the light that one smooth surface reflects.

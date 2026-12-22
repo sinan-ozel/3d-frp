@@ -118,6 +118,12 @@ services:
     entrypoint: [python, /repo/tools/importers/human_group.py]
     network_mode: none
 
+  dehair:
+    <<: *tool
+    build: tools/importers
+    entrypoint: [python, /repo/tools/importers/dehair.py]
+    network_mode: none
+
   animations:
     <<: *tool
     build: tools/importers

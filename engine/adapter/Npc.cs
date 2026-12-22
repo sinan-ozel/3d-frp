@@ -229,12 +229,29 @@ public static class Npc
     {
         var worn = loader.LoadGlb(Path.Combine(hair.Folder, "mesh.glb"));
         loader.ApplyTextureSet(worn, hair.Texture, hair.Tint);
+        Dull(worn);
         var own = SkeletonOf(worn, hair.Id);
         var added = AddOwnBones(own, skeleton, $"hair {hair.Id}");
         MoveMeshes(worn, own, skeleton);
         worn.Free();
         HairSwing.Attach(skeleton, added);
     }
+
+    /// <summary>Hair shines less than its GLB says: many strands scatter the light. Its roughness map,
+    /// if it has one, breaks this up strand by strand.</summary>
+    private static void Dull(Node3D hair)
+    {
+        foreach (var mi in AssetLoader.Walk(hair).OfType<MeshInstance3D>())
+            for (int i = 0; i < mi.GetSurfaceOverrideMaterialCount(); i++)
+                if (mi.GetSurfaceOverrideMaterial(i) is BaseMaterial3D mat)
+                {
+                    mat.Roughness = HairRoughness;
+                    mat.MetallicSpecular = HairSpecular;
+                }
+    }
+
+    private const float HairRoughness = 0.8f;                // the GLBs say 0.6
+    private const float HairSpecular = 0.3f;                 // Godot's default is 0.5
 
     /// <summary>Adds the bones of a hair's or garment's own skeleton that the body's does not have, such as
     /// the chains that swing, under the bones they hang on. Returns their names.</summary>
