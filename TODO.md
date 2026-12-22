@@ -69,10 +69,12 @@ Not planned: `OpenPose` as a rig to import. It has no finger bones, and it is a 
   - motorcycle pants, riding breeches, sports tights, leotards (community 836, 1565, 3551, 3575)
   - in the library already, but tight enough to become overlays: `halter_top`, `bodice`
 - [ ] **Drapes (Path C):** clothes that swing, with physics and collision. It should need no work per garment: import, choose slots, done.
-  - [ ] first experiment, hanging cloth (`--hang`, docs/formats/garments.md): the long full skirt in female M hangs on chains that the engine moves as one cloth (`DrapeCloth.cs`), and the legs push it straight out from the hips; standing and walking good, with a little coming through where the thigh meets the hips; then the other sizes
+  - [ ] first experiment, hanging cloth (`--hang`, docs/formats/garments.md): the long full skirt in female M hangs on chains that the engine moves as one cloth (`DrapeCloth.cs`), and the legs push it straight out from the hips; standing and walking good; then the other sizes
+  - [x] stiff along the thighs, loose at the hips, softer from the knees down (`BendThigh`): the upper skirt swings out as one panel, and the thigh no longer comes through at its top
+  - [x] short skirts looked like shorts in a stride and tore open at the front: the four minis now hang on short chains (2-3 bones, drape.py LONG 0.05), all above the knee, so all stiff (BendThigh); the thigh pushes the front out as one panel. Weights spread round the body were tried first and undone
   - [ ] cannot run in it: `running: false` in `garment.yaml` (`long_full_skirt`, `tiered_skirt`) is written but not read; the engine should keep an NPC wearing it to walking. Jogging in a long skirt is not worth making work
   - [ ] skirts in layers (`tiered_skirt`): the layers come apart where they stand out from the chains; hard, later
-  - [ ] skirts, by length (mini: `waist,thighs`; knee and longer: also `legs`) and fullness (pencil and straight: garments; A-line, full, tiered: drapes). In female M: the jeans skirt (445, punkduck, CC-BY) and skirts01 (CC0): `tartan_mini_skirt`, `pleated_mini_skirt`, `tiered_mini_skirt` as garments, `lace_ruffle_skirt` and `tiered_skirt` hanging. The tiered mini's frills swing out wide: the thighs carry them
+  - [ ] skirts, by length (mini: `waist,thighs`; knee and longer: also `legs`) and fullness (pencil and straight: garments; A-line, full, tiered: drapes). In female M: the jeans skirt (445, punkduck, CC-BY) and skirts01 (CC0): `tartan_mini_skirt`, `pleated_mini_skirt`, `tiered_mini_skirt` and `lace_ruffle_skirt` and `tiered_skirt` all hanging. No knee-length pencil or business skirt yet.
   - [ ] the denim skirt from Sketchfab (downloaded/clothes/jeans_skirt.glb, CC-BY): the first garment not made for MakeHuman's base mesh, so it needs placing on the body; also the black mini dress and sweater dress there
   Candidates:
   - monk robe, wizard robe, long open cardigan (suits02, suits03, shirts02)

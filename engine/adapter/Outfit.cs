@@ -9,7 +9,7 @@ using YamlDotNet.Serialization.NamingConventions;
 namespace NpcWorld.Adapter;
 
 /// <summary>One way to wear a garment: its mesh, slots, label and texture (docs/formats/garments.md).</summary>
-public sealed record Garment(string Id, string Folder, IReadOnlyList<string> Slots, string Label, string Texture, bool Swing)
+public sealed record Garment(string Id, string Folder, IReadOnlyList<string> Slots, string Label, string Texture, bool Swing, float Flare = 0f)
 {
     private static readonly IDeserializer Yaml = new DeserializerBuilder()
         .WithNamingConvention(UnderscoredNamingConvention.Instance).IgnoreUnmatchedProperties().Build();
@@ -17,7 +17,7 @@ public sealed record Garment(string Id, string Folder, IReadOnlyList<string> Slo
     /// <summary>The .yaml files in a garment's folder that are not looks.</summary>
     public static readonly string[] NotLooks = ["garment", "overlay", "hair", "provenance"];
 
-    internal sealed class MeshFile { public List<string>? Slots { get; set; } public bool Swing { get; set; } }
+    internal sealed class MeshFile { public List<string>? Slots { get; set; } public bool Swing { get; set; } public float Flare { get; set; } }
     private sealed class LookFile { public string? Label { get; set; } public string? Texture { get; set; } }
 
     /// <summary>Reads garment/look, such as jeans/blue_jeans, from the group in whichever pack has it.</summary>
@@ -62,7 +62,7 @@ public sealed record Garment(string Id, string Folder, IReadOnlyList<string> Slo
         var (label, texture) = ReadLook(folder, look);
         if (!File.Exists(Path.Combine(folder, "mesh.glb")))
             throw new InvalidDataException($"the garment '{name}' has no mesh.glb");
-        return new Garment($"{name}/{look}", folder, slots, label, texture, made?.Swing ?? false);
+        return new Garment($"{name}/{look}", folder, slots, label, texture, made?.Swing ?? false, made?.Flare ?? 0f);
     }
 
     public static IEnumerable<string> Looks(string folder) =>

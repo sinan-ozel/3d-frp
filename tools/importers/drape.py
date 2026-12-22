@@ -27,7 +27,7 @@ from hair_swing import frame  # noqa: E402
 CHAINS = 16              # around the body, 22.5 degrees apart: closer than a thigh is wide, so a leg pushes one aside
 BONE = 0.1               # metres: about the length of one bone of a chain
 MOST = 6                 # bones in one chain
-LONG = 0.12              # cloth that hangs less than this below the hips keeps no chain
+LONG = 0.05              # cloth that hangs less than this below the hips keeps no chain: a mini hangs on short chains
 BELOW = -0.06            # metres below the hip joints where the cloth starts to hang: above them, so a thigh
                          # raised to the front goes under the cloth, not through where it is held
 EASE = 0.04              # metres over which the cloth eases from the body's weights into the chains: short, or a

@@ -1,0 +1,12 @@
+group: female_medium_humanoid_m
+body: young_human
+skin: young_human
+head: young_human
+face: young_human
+hair: long_wavy
+hair_colour: black
+animation: rest_pose   # no such clip: the NPC stands in its rest pose
+initial_outfit:
+  - lace_ruffle_skirt/floral_lace_ruffle_skirt
+  - crop_top/star_crop_top
+  - ballet_flats/black_ballet_flats

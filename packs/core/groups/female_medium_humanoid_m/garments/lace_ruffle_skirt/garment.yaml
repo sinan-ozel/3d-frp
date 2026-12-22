@@ -1,1 +1,2 @@
 slots: [waist, thighs]
+flare: 0.015      # metres the cloth stands off the hips, below the waistband

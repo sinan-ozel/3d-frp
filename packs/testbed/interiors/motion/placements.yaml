@@ -1,0 +1,24 @@
+# Skirts and bodies in motion, to check by eye: walking (front row), dancing (middle), running (back),
+# with the long skirts stiff along the thighs (DrapeCloth.cs). ./run viewer --interior=testbed/interiors/motion
+lamp1: {object: core/static/lamps/ceiling_lamp, at: [-1.6, 3.0, 1.2]}
+lamp2: {object: core/static/lamps/ceiling_lamp, at: [0.0, 3.0, 1.2]}
+lamp3: {object: core/static/lamps/ceiling_lamp, at: [1.6, 3.0, 1.2]}
+lamp4: {object: core/static/lamps/ceiling_lamp, at: [-1.6, 3.0, -1.0]}
+lamp5: {object: core/static/lamps/ceiling_lamp, at: [0.0, 3.0, -1.0]}
+lamp6: {object: core/static/lamps/ceiling_lamp, at: [1.6, 3.0, -1.0]}
+
+full_walk: {npc: testbed/npc/skirts/full_walk, at: [-1.8, 0.0, 1.2]}
+tiered_walk: {npc: testbed/npc/skirts/tiered_walk, at: [-0.9, 0.0, 1.2]}
+lace_walk: {npc: testbed/npc/skirts/lace_walk, at: [0.0, 0.0, 1.2]}
+jeans_walk: {npc: testbed/npc/skirts/jeans_walk, at: [0.9, 0.0, 1.2]}
+pleated_walk: {npc: testbed/npc/skirts/pleated_walk, at: [1.8, 0.0, 1.2]}
+
+full_dance: {npc: testbed/npc/skirts/full_dance, at: [-1.8, 0.0, 0.0]}
+lace_dance: {npc: testbed/npc/skirts/lace_dance, at: [-0.9, 0.0, 0.0]}
+jeans_dance: {npc: testbed/npc/skirts/jeans_dance, at: [0.0, 0.0, 0.0]}
+tartan_dance: {npc: testbed/npc/skirts/tartan_dance, at: [0.9, 0.0, 0.0]}
+tiered_mini_dance: {npc: testbed/npc/skirts/tiered_mini_dance, at: [1.8, 0.0, 0.0]}
+
+full_jog: {npc: testbed/npc/skirts/full_jog, at: [-1.2, 0.0, -1.2]}
+woman_run: {npc: testbed/npc/running/woman, at: [0.0, 0.0, -1.2]}
+man_run: {npc: testbed/npc/running/man, at: [1.2, 0.0, -1.2]}

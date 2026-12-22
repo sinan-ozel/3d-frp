@@ -1,0 +1,9 @@
+# The three skirts that hang as cloth, in the rest pose (no clip), to see the cloth's own shape.
+# ./run viewer --interior=testbed/interiors/skirts_rest
+lamp1: {object: core/static/lamps/ceiling_lamp, at: [-1.6, 3.0, 1.0]}
+lamp2: {object: core/static/lamps/ceiling_lamp, at: [0.0, 3.0, 1.0]}
+lamp3: {object: core/static/lamps/ceiling_lamp, at: [1.6, 3.0, 1.0]}
+
+full_rest: {npc: testbed/npc/skirts/full_rest, at: [-1.2, 0.0, 0.0]}
+lace_rest: {npc: testbed/npc/skirts/lace_rest, at: [0.0, 0.0, 0.0]}
+tiered_rest: {npc: testbed/npc/skirts/tiered_rest, at: [1.2, 0.0, 0.0]}
