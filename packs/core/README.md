@@ -174,6 +174,10 @@ From MakeHuman's community collection (the number is for `./run makehuman get`).
 | `monk_strap_shoes` | feet | `black_monk_strap_shoes` | Mindfront | CC-BY-4.0 | 621 |
 | `running_shoes` | feet | `black_running_shoes` | punkduck | CC-BY-3.0 | 570 |
 | `tennis_shoes` | feet | `white_tennis_shoes` | punkduck | CC-BY-3.0 | 748 |
+| `polka_dot_skirt` | waist, thighs, legs | `polka_dot_skirt` | punkduck | CC-BY-3.0 | 780 |
+| `medieval_dress` | torso, both arms and forearms, waist, thighs, legs | `medieval_dress` | punkduck | CC-BY-4.0 | 1379 |
+| `elven_chain_dress` | torso, waist, thighs, legs | `elven_chain_dress` | Elvaerwyn | CC-BY-4.0 | 1810 |
+| `fantasy_gown` | torso, waist, thighs, legs | `black_fantasy_gown` | Elvaerwyn | CC-BY-4.0 | 1917 |
 
 They were picked to stand off the body and keep their shape. Skin-tight clothes are left for overlays, and robes, long skirts and wide flares for drapes (TODO.md). The sweater reached over the hips; it is cut to end at the waist. Anything worn at the waist goes with any top, but close-fitting pairs touch: the `bodice` clips a little with every pair of trousers, and `harem_pants` with ankle-high shoes. Belts push through tops: `uniform_pants` goes with `uniform_jacket`, and `trousers` with untucked tops. The painted underwear shows in the necklines of `boho_tunic` and `goth_jacket`.
 
@@ -237,10 +241,10 @@ g suits02 viking_tunic torso,left_arm,right_arm,left_forearm,right_forearm vikin
 The garments with numbers, and the painted underwear:
 
 ```bash
-./run makehuman get 1464 1463 1461 248 251 144 145 2015 2017 409 1849 247 1809 211 1203 674 847 835 2091 861 629 661 1104 1799 2909 3122 3646 3647 630 1655 3244 1959 2092 2698 1739 1742 11 130 1566 3633 1741 621 570 748 3006
+./run makehuman get 1464 1463 1461 248 251 144 145 2015 2017 409 1849 247 1809 211 1203 674 847 835 2091 861 629 661 1104 1799 2909 3122 3646 3647 630 1655 3244 1959 2092 2698 1739 1742 11 130 1566 3633 1741 621 570 748 3006 780 1379 1810 1917
 T=torso,left_arm,right_arm,left_forearm,right_forearm S=torso,left_arm,right_arm L=waist,thighs,legs
 c() { n=$1 s=$2 k=$3 l=$4; shift 4; f=(); o=()
-  for i; do case $i in --texture=*) o=(--texture $M/community/${last}_*/${i#*=});; *) f+=($M/community/${i}_*/*.mhclo); last=$i;; esac; done
+  for i; do case $i in --texture=*) o+=(--texture $M/community/${last}_*/${i#*=});; --*) o+=($i);; *) f+=($M/community/${i}_*/*.mhclo); last=$i;; esac; done
   ./run garment "${f[@]}" --pack packs/core --group female_medium_humanoid_m --name $n --slots $s --look $k --label "$l" "${o[@]}" --overwrite; }
 c leather_armor torso brown_leather_armor "Leather Armour" 1464
 c plain_leather_pants $L leather "Plain Leather Pants" 1463
@@ -279,6 +283,10 @@ c loafers feet beige_loafers "Loafers" 1741
 c monk_strap_shoes feet black_monk_strap_shoes "Monk Strap Shoes" 621
 c running_shoes feet black_running_shoes "Running Shoes" 570
 c tennis_shoes feet white_tennis_shoes "Tennis Shoes" 748
+c polka_dot_skirt $L polka_dot_skirt "Polka Dot Skirt" 780 --hang
+c medieval_dress $T,$L medieval_dress "Medieval Dress" 1379 --hang
+c elven_chain_dress torso,$L elven_chain_dress "Elven Chain Dress" 1810 --hang
+c fantasy_gown torso,$L black_fantasy_gown "Black Fantasy Gown" 1917 --hang
 K=packs/core/groups/female_medium_humanoid_m
 ./run paint_skin $K/skins/darker_complexion.png $M/community/3006_sports_bra/*.mhclo $M/pants01/clothes/cortu_jeans_shorts/*.mhclo --body $K/bodies/young_human
 ./run paint_skin $K/skins/young_human.png $M/community/3006_sports_bra/*.mhclo $M/pants01/clothes/cortu_jeans_shorts/*.mhclo --body $K/bodies/young_human --smooth-chest

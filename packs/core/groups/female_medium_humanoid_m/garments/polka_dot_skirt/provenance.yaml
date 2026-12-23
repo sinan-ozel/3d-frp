@@ -1,0 +1,8 @@
+title: polkadotskirt
+source: http://files.makehumancommunity.org/sites/default/files/clothes/1665/365070941/polkadotskirt.mhmat
+file: polkadotskirt.mhclo
+author: punkduck
+licence: CC-BY-3.0
+fetched: '2026-12-22'
+changes: a MakeHuman garment, hung on the body's base mesh by tools/importers/mhclo.py; put on the group's skeleton, with
+  the sliders of bodies/young_human; textures at most 2048 pixels wide, and no sharper than needed

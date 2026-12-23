@@ -1,0 +1,12 @@
+group: female_medium_humanoid_m
+body: young_human
+skin: young_human
+head: young_human
+face: young_human
+hair: long_wavy
+hair_colour: blond
+animation: walk_loop
+initial_outfit:
+  - polka_dot_skirt/polka_dot_skirt
+  - puff_sleeve_top/red_puff_sleeve_top
+  - ballet_flats/black_ballet_flats
