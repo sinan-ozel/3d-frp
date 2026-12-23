@@ -48,7 +48,8 @@ RINGS = 5                    # rings in the contract; the middle one is the seam
 SPACING = 0.005              # metres between rings
 COVERED = 0.015             # `check`: a ring point this far outside the contract is hair or a collar, not skin
 SEAM_TILT = 0.0             # degrees the seam frame is turned about X (the jaw lift shapes the seam instead)
-JAW_LIFT_SIDE = 0.045       # metres the seam rises from under the chin to under the ears
+JAW_LIFT_SIDE = 0.045       # metres the seam rises from under the chin to under the ears (the default for
+                            # `contract`: a group's own is its contract's, use_group)
 OFF_CENTRE = 0.01            # metres a rig's neck may sit off the contract's middle before it is centred
 JAW_LIFT_BACK = 0.025       # metres it rises from under the chin to the back of the neck
 EYES_TO_SEAM = 0.12         # metres from the eye line down to the seam, along the neck (default for `contract`)
@@ -156,7 +157,7 @@ def load_unrigged(path):
             v = g.accessor(a["POSITION"]).astype(float)
             n = g.accessor(a["NORMAL"]).astype(float) if "NORMAL" in a else np.zeros_like(v)
             f = g.accessor(p["indices"]).reshape(-1, 3).astype(int) if "indices" in p else np.arange(len(v)).reshape(-1, 3)
-            part = Part(name=f"part{len(parts)}")
+            part = Part(name=f"part{len(parts)}", source=node.get("name") or g.json["meshes"][node["mesh"]].get("name", ""))
             uv = g.accessor(a["TEXCOORD_0"]).astype(float) if "TEXCOORD_0" in a else np.zeros((len(v), 2))
             if tex is not None:
                 part.image = g.image_path(g.json["textures"][tex["index"]]["source"])
@@ -376,6 +377,20 @@ def jaw_lift(x, z):
     return c1 * (1 - np.cos(th)) + (JAW_LIFT_SIDE - c1) * np.sin(th) ** 2
 
 
+def use_lifts(side, back):
+    """Every seam-frame position from here on follows a jaw lift of SIDE and BACK metres."""
+    global JAW_LIFT_SIDE, JAW_LIFT_BACK
+    JAW_LIFT_SIDE, JAW_LIFT_BACK = float(side), float(back)
+
+
+def use_group(group):
+    """Takes the jaw lift from GROUP's neck contract, if it has one: each group's seam follows its own jaw."""
+    f = Path(group) / "reference/neck/mesh.glb"
+    if f.exists():
+        x = Gltf(f).json["nodes"][0]["extras"]
+        use_lifts(x.get("jaw_lift_side", JAW_LIFT_SIDE), x.get("jaw_lift_back", JAW_LIFT_BACK))
+
+
 def to_neck(c, points):
     """World positions -> the seam frame: the seam frame's coordinates with the jaw lift taken
     off the height, so the seam and every ring are level (y = constant) in it."""
@@ -460,9 +475,9 @@ class Contract:
     def load(cls, group):
         g = Gltf(Path(group) / "reference/neck/mesh.glb")
         x = g.json["nodes"][0]["extras"]
-        if (abs(x.get("tilt", 0) - SEAM_TILT) > 1e-6 or x["spacing"] != SPACING
-                or abs(x.get("jaw_lift_side", 0) - JAW_LIFT_SIDE) > 1e-6 or abs(x.get("jaw_lift_back", 0) - JAW_LIFT_BACK) > 1e-6):
-            raise SystemExit("the neck contract was built with other settings (tilt, jaw lift, spacing): rebuild it and every piece")
+        if abs(x.get("tilt", 0) - SEAM_TILT) > 1e-6 or x["spacing"] != SPACING:
+            raise SystemExit("the neck contract was built with other settings (tilt, spacing): rebuild it and every piece")
+        use_lifts(x.get("jaw_lift_side", JAW_LIFT_SIDE), x.get("jaw_lift_back", JAW_LIFT_BACK))
         if "neck_tilt" not in x:
             raise SystemExit("the neck contract is older than this tool (no neck_tilt): rebuild it and every piece")
         p = g.accessor(g.json["meshes"][0]["primitives"][0]["attributes"]["POSITION"]).astype(float)
@@ -630,6 +645,9 @@ def centre_neck(c, k):
 
 def cmd_contract(args, c=None, prov=None):
     """c, prov: the source already loaded, and its provenance (tools/importers/mpfb.py)."""
+    if getattr(args, "jaw_lift_side", None) is not None or getattr(args, "jaw_lift_back", None) is not None:
+        use_lifts(args.jaw_lift_side if args.jaw_lift_side is not None else JAW_LIFT_SIDE,
+                  args.jaw_lift_back if args.jaw_lift_back is not None else JAW_LIFT_BACK)
     c = c or load_source(args.source, args.bonemap)
     prov = prov or provenance(args.source)
     seam_h = eye_height(c) - args.eyes_to_seam
@@ -1668,6 +1686,8 @@ def main(argv=None):
     p_con.add_argument("--bonemap", required=True)
     p_con.add_argument("--eyes-to-seam", type=float, default=EYES_TO_SEAM,
                        help="metres from the eye line down to the seam; pick the middle of the bare neck")
+    p_con.add_argument("--jaw-lift-side", type=float, help=f"metres the seam rises from under the chin to under the ears (default {JAW_LIFT_SIDE})")
+    p_con.add_argument("--jaw-lift-back", type=float, help=f"metres it rises from under the chin to the back of the neck (default {JAW_LIFT_BACK})")
     pieces = []
     for name in ("head", "body"):
         p = sub.add_parser(name, help=f"recover a source's {name}, fitted to the contract")
@@ -1688,6 +1708,7 @@ def main(argv=None):
     for p in [p_chk, *pieces]:
         p.add_argument("--group", default=str(GROUP))
     args = ap.parse_args(argv)
+    use_group(args.group)
     if args.cmd == "contract":
         cmd_contract(args)
     elif args.cmd == "check":

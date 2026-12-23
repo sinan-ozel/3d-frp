@@ -21,11 +21,20 @@ Not planned: `OpenPose` as a rig to import. It has no finger bones, and it is a 
 - [x] **Retire the group `man`.** Removed: no NPC used it, and its four scanned heads are in the `male_medium_humanoid_*` groups. Its head `eric` and body `ecorche` went with it.
 - [ ] **Heads without hair.** A head is the head alone: `human_group head` keeps the source's hair today, and should cut it off and leave the scalp. The heads made with MPFB are bald already and take hair from the hair folders; this is for heads from other sources. A source whose hair is part of the same surface as the head (most scans and generated models) cannot give a head.
 - [ ] **More heads and bodies for fantasy races**: elves, half-orcs, tieflings, satyrs, dwarves; and perhaps cartoonish ones. Bodies on the same skeleton join an existing group; others need groups of their own.
-- [ ] **A face from a photo.** A face-landmark detector (MediaPipe Face Landmarker, Apache 2.0, 478 points) finds the same points on a portrait and on a render of our head; the photo is warped, triangle by triangle, from its points to the head's texture, and blended into the skin around it. The portraits come from an image generator run locally (Z-Image, for instance), prompted for a passport photo: front-on, neutral face, even light, plain background. That is what the warp needs (see the limits below), and gives many characters from one head with no real person involved.
-  - texture only: the shape of the head stays, so a narrow face on a wide head still looks wide. Shape too would need a face model; the known ones (FLAME, DECA) are for research only
-  - a portrait gives the front only: the sides, ears and neck keep the head's own skin, and their colour is matched to the photo
-  - light and shadow in the photo stay in the texture: evenly lit portraits only
-  - photos of real people only with their consent; generated passport photos are the main use, and a generated face can still look like someone real by chance
+- [ ] **A face from a photo**, for `young_human` only (female M): [docs/face_generation.md](docs/face_generation.md) in short, [docs/agents/face_from_photo.md](docs/agents/face_from_photo.md) in full. A generated passport photo gives a face texture and values for 42 face sliders (nose, mouth, lips, eyes and lids, chin, jaw, cheeks, temples, brows, face width). 36 generated faces (`testbed/interiors/photo_faces`, `photo_faces_2`) and six elves (`testbed/interiors/elves`).
+  - [x] young_human rests slimmer (`./run sliders shape`): it was broad, long-chinned and low-browed against every portrait
+  - [x] the eyeballs move with `face_width` and `eye_distance` in the fit, as in the game: their whites no longer show at the outer corners
+  - [x] the portrait's shaded edge: a magic wand from eight points round the outline selects it, and it is brightened to the lit skin's colour (`edge_fill`, `deshade`)
+  - [x] temple width, left and right
+  - [x] refit every face after the changes above (the elves, f01 to f36, photo_test) and copy the sliders into their NPC files
+  - [x] the chin cut off: not the neck seam (the same head on a contract with the seam 2.5 cm lower at the sides looked the same) but young_human's shape, which had taken the chin 20 mm up and the jaw's angle 13 mm up; shaped again, milder (docs/formats/sliders.md)
+  - [x] the elves' eyes turned up: `eye_tilt` +0.5 (6 degrees) and `upper_lid_tilt` +0.3 over the fitted values, as the generated portraits are not (a refit takes them off again)
+  - [ ] **the texture blend**: where the portrait's face meets the rest of the head's texture, the join still shows; blend the two (colour and detail) so the face does not look pasted on
+  - [ ] **more texture for the face**, for close-ups: the face takes about 350 pixels across of the head's 2252 × 3080 texture, and a portrait has about 1000. Lay out the head's UVs again so the face fills most of it (with the neck seam: both change the head, and every face texture and derived head is baked again); a shared skin-detail normal map for pores; full size only for close and close-up NPCs (Video memory); larger portraits (2048) after that
+  - [ ] skin hue: the head's and the body's skin matched to the portrait's colour; a grey or blue elf has a face unlike its body
+  - [ ] the other heads (`sliders refresh`); the eye colour; pointed ears (elves); teeth show at the mouth's sides
+  - texture only for depth: nothing measures how far the nose, chin or brow stand out
+  - photos of real people only with their consent; a generated face can still look like someone real by chance
 - [ ] **Groups that are not human.** The engine plays any skeleton; the import tools ask for a humanoid one. Add an importer for one-piece creatures (deer, dragon), whose file brings its own skeleton and clips.
 
 ## What characters wear
@@ -95,6 +104,10 @@ Not planned: `OpenPose` as a rig to import. It has no finger bones, and it is a 
   - [ ] they move with the mouth: the face clips move it with shape keys (`jawOpen`, `mouthPucker`, ...; docs/formats/face_clips.md), so a beard needs the same keys. Make each key from the head's: every beard vertex moves as the skin under it does, as garments follow the body's sliders
   - [ ] fitted per head: the MakeHuman ones hang on the base mesh, so they fit the MPFB heads (`young_man`, `darker_complexion`); the two scanned heads (`black_tee`, `trekker`) are shaped differently
   - [ ] a length, as for hair: 0 stubble to 3 full, for trimming and growth later; stubble may be better painted on the face as an overlay than as a mesh
+- [ ] **Faces, hair, clothes and skins from whole downloaded people** (downloaded/for-face; `testbed/interiors/overnight`). Hairless heads by `./run dehair` (the group's head laid on the scan's face and wrapped onto it); hair by `./run hair --parts`; a top and a skirt by `./run garment --person` (tools/importers/takeoff.py); skins by `./run scan_skin`. Still to do:
+  - eight large scans run out of memory (6 GB) in dehair and scan_skin: midnight, zelinne, kavrina, serenyth, vexa, midnight_b, stand_pose, isolvera, and firefighter's skin; casual_confidence and radiant fail to find a head;
+  - every hairless head has the reference's eyes (a brown iris) and a tinted buzz-cut scalp;
+  - an arm that touches the side all the way down is taken for trunk (belted_shorts); skins keep the body's own painted underwear where the scan is not used (straps on the shoulders).
 - [ ] **Hats, helmets and gloves.** They need slots of their own, such as `head` and `hands`. Found: templar, corinthian, leather and horned helmets, chainmail hood and gloves, wizard hat, flat cap, beanie (community 2014, 667, 1457, 1487, 2016, 2018, 1481, 1814, 2088).
 - [x] **Body sliders** ([docs/formats/sliders.md](docs/formats/sliders.md)): weight, upper and lower body tone, breasts, belly, hips and thighs, from MakeHuman's targets, -1 to 1, changeable in the game. Garments hang over the body's hollows and follow every slider.
 - [x] **Collision shapes and mass that follow the sliders**: a convex shape per bone, and its mass from the volume inside the skin.
@@ -113,6 +126,8 @@ The game shares a 12 GB card with the LLM. See [docs/texture_memory.md](docs/tex
 - [ ] **Measure the video memory of a full room**, with and without compression.
 - [ ] Perhaps, after that: **Intel's neural texture compression (TSNC)**, another 2 to 4 times less than block compression. Train offline, and decode in C# and shaders only.
 
+Notes for learning: the skeleton and weights in Blender, [docs/blender_skeleton.md](docs/blender_skeleton.md).
+
 ## More Notes and TODO from Sinan
 - I am note so sure about striped shirts or tops for the Path A. I am interested in tattoos, however, and furthermore, I want these to be very easy to create.
 - [x] For Path A, I think that we want leggings. I would like to add one garment called leggins, and then add multiple textures to it, includeing opaque and transparent ones for different effects, i.e. leggings vs tights. The idea is to test the tranparency, but also give a good way to deal with the pants and tops clipping issue.
@@ -130,3 +145,4 @@ The game shares a 12 GB card with the LLM. See [docs/texture_memory.md](docs/tex
 - We may want to include an MCP server or something of the sort to help an LLM generate interiors and NPCs.
 - Just like each NPC can behave like an MCP server and an LLM, we might want to have a Dungeon Master/Game Master Agent. This one has access to a wider set of tools that actually change the world.
 - [ ] Extend *_medium_humanoid_m bodies to satyrs, and whatever D&D models you can find, perhaps even some cartoonish characters. (See "More heads and bodies for fantasy races".)
+- [ ] HIMBO is a body that is CC, or similar. Maybe we can use the safe versions for our game.

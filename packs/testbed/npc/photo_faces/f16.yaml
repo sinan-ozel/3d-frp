@@ -1,0 +1,57 @@
+# the face fitted to a generated portrait (tools/face_photo): ./run viewer --interior=testbed/interiors/photo_faces
+group: female_medium_humanoid_m
+body: young_human
+skin: young_human
+head: young_human
+face: f16
+hair: long
+hair_colour: black
+animation: idle_loop
+face_animation: talk_eyes
+sliders:
+  nose_width: 0.22
+  nose_length: -0.11
+  mouth_width_left: 0.59
+  mouth_width_right: 0.6
+  mouth_corner_left: 0.52
+  mouth_corner_right: 0.51
+  upper_lip_left: -0.4
+  upper_lip_right: -0.44
+  lower_lip: -0.71
+  eye_width_left: -0.82
+  eye_width_right: -0.89
+  eye_height_left: -0.76
+  eye_height_right: -0.71
+  eye_distance_left: -0.41
+  eye_distance_right: -0.39
+  eye_tilt_left: -0.11
+  eye_tilt_right: -0.14
+  upper_lid_tilt_left: 0.1
+  upper_lid_tilt_right: 0.23
+  lower_lid_tilt_left: 0.08
+  lower_lid_tilt_right: 0.15
+  lower_lid_curve_left: -0.2
+  lower_lid_curve_right: -0.2
+  chin_length: 0.07
+  chin_width: -0.07
+  chin_point: 0.38
+  jaw_width_left: -0.21
+  jaw_width_right: 0.04
+  jaw_height_left: 0.74
+  jaw_height_right: 0.55
+  cheek_width_left: -0.02
+  cheek_width_right: 0.04
+  temple_width_left: -0.49
+  temple_width_right: -0.49
+  brow_inner_left: -0.24
+  brow_inner_right: -0.29
+  brow_middle_left: -0.27
+  brow_middle_right: -0.34
+  brow_outer_left: -0.38
+  brow_outer_right: -0.41
+  brow_distance: -0.28
+  face_width: 0.0
+initial_outfit:
+  - t_shirt/basic_t_shirt
+  - shorts/denim_shorts
+  - sneakers/red_sneakers

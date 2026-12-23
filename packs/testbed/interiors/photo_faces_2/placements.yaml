@@ -1,0 +1,25 @@
+# Faces fitted to generated portraits (tools/face_photo/fit.py), each on young_human, in rows of seven;
+# f21 to f36; f01 to f20 are in photo_faces. ./run viewer --interior=testbed/interiors/photo_faces_2
+lamp0: {object: core/static/lamps/ceiling_lamp, at: [-2.0, 3.0, 1.6]}
+lamp1: {object: core/static/lamps/ceiling_lamp, at: [0.0, 3.0, 1.6]}
+lamp2: {object: core/static/lamps/ceiling_lamp, at: [2.0, 3.0, 1.6]}
+lamp3: {object: core/static/lamps/ceiling_lamp, at: [-1.0, 3.0, 0.4]}
+lamp4: {object: core/static/lamps/ceiling_lamp, at: [1.0, 3.0, 0.4]}
+lamp5: {object: core/static/lamps/ceiling_lamp, at: [-1.0, 3.0, -0.8]}
+lamp6: {object: core/static/lamps/ceiling_lamp, at: [1.0, 3.0, -0.8]}
+f21: {npc: testbed/npc/photo_faces_2/f21, at: [-2.1, 0.0, 0.6]}
+f22: {npc: testbed/npc/photo_faces_2/f22, at: [-1.4, 0.0, 0.6]}
+f23: {npc: testbed/npc/photo_faces_2/f23, at: [-0.7, 0.0, 0.6]}
+f24: {npc: testbed/npc/photo_faces_2/f24, at: [-0.0, 0.0, 0.6]}
+f25: {npc: testbed/npc/photo_faces_2/f25, at: [0.7, 0.0, 0.6]}
+f26: {npc: testbed/npc/photo_faces_2/f26, at: [1.4, 0.0, 0.6]}
+f27: {npc: testbed/npc/photo_faces_2/f27, at: [2.1, 0.0, 0.6]}
+f28: {npc: testbed/npc/photo_faces_2/f28, at: [-2.1, 0.0, -0.6]}
+f29: {npc: testbed/npc/photo_faces_2/f29, at: [-1.4, 0.0, -0.6]}
+f30: {npc: testbed/npc/photo_faces_2/f30, at: [-0.7, 0.0, -0.6]}
+f31: {npc: testbed/npc/photo_faces_2/f31, at: [-0.0, 0.0, -0.6]}
+f32: {npc: testbed/npc/photo_faces_2/f32, at: [0.7, 0.0, -0.6]}
+f33: {npc: testbed/npc/photo_faces_2/f33, at: [1.4, 0.0, -0.6]}
+f34: {npc: testbed/npc/photo_faces_2/f34, at: [2.1, 0.0, -0.6]}
+f35: {npc: testbed/npc/photo_faces_2/f35, at: [-2.1, 0.0, -1.8]}
+f36: {npc: testbed/npc/photo_faces_2/f36, at: [-1.4, 0.0, -1.8]}

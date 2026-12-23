@@ -6,7 +6,9 @@
                                               whose name ends in _m (female_medium_humanoid_s)
   ./run sliders bake [--group G]              once, for a man's group without garments: give it the
                                               chest it rests with (CHEST)
-  ./run sliders targets FOLDER                once: pack MakeHuman's targets (*.target.gz) into
+  ./run sliders shape heads/NAME slider=value...   bake face slider values into a head's rest shape
+                                              (shape_head), then refresh it
+  ./run sliders targets FOLDER               once: pack MakeHuman's targets (*.target.gz) into
                                               tools/importers/mh_targets.npz
 
 The body sliders are made from MakeHuman's own targets (CC0), which MPFB keeps in its data/targets
@@ -48,6 +50,7 @@ import numpy as np
 import scipy.sparse as sp
 import trimesh
 import yaml
+from PIL import Image
 from scipy.spatial import cKDTree
 
 import human_group as hg
@@ -56,7 +59,7 @@ import physics
 import rig as rigmod
 import wrap as wrapmod
 from gltfio import Gltf
-from character import face_normals_to_vertex, load_cooked, load_extras, load_morphs, weld, write_glb
+from character import components, face_normals_to_vertex, load_cooked, load_extras, load_morphs, weld, write_glb
 
 SLIDERS = "sliders/mesh.glb"
 EXPRESSIONS = "expressions/mesh.glb"
@@ -66,6 +69,12 @@ REACH = 0.01           # metres past the seam the slider mesh is taken, on the p
 INSIDE = 0.003        # metres from the carried surface beyond which a vertex is inside the mouth
 SMOOTH = 3            # rounds of neighbour averaging of a head's carried movement (lips that are one surface)
 EYE_CLEAR = 0.001     # metres a shape key keeps the skin above an eyeball's surface
+EYE_SHARE = 0.45      # an eyeball's vertex: on its eye bone by more than this
+LIP_LEFT_OPEN = 0.0001  # metres the lips are left apart at rest by close_lips
+LIP_CLOSE_FADE = 0.004  # metres from a lip's edge over which close_lips' movement fades
+LIP_CLOSED = 0.00005   # metres: a gap narrower than this is closed
+LIP_CLOSE_HALF = 0.0125 # metres out from the middle that close_lips closes, to nothing at this
+EYE_RING = 0.003      # metres beyond an eyeball's surface the skin is taken for how far the eye moves
 JAW_LOWER, JAW_UPPER = 0.7, 0.3   # Jaw weight above which a vertex is lower lip or chin, below which upper lip
 
 TARGETS = Path(__file__).with_name("mh_targets.npz")
@@ -156,6 +165,56 @@ SWING = "skeleton/soft_bones.yaml"    # how the soft bones swing, read by the en
 SOFT = ("LeftBreast", "RightBreast", "LeftButtock", "RightButtock")   # end bones that move with the sliders
 ARMS = {"LeftUpperArm": "LeftHand", "RightUpperArm": "RightHand"}    # arms move as far as their hand's skin
 NOSE_WIDTH = 0.7      # at 1.0, the nose's sides move out by this share of their distance from its middle
+NOSE_NARROW = 0.35    # at -1.0, in by this share
+NOSE_LONG = 0.015     # metres the nose's tip and nostrils go down at nose_length 1 (and up at -1)
+MOUTH_WIDE = 0.25     # at mouth_width 1, the lips move out by this share of their distance from the mouth's middle
+MOUTH_NARROW = 0.18   # at -1, in by this share
+MOUTH_LIFT = 0.006    # metres a corner of the mouth goes up at mouth_corner 1 (down at -1)
+MOUTH_LIP_TOP, MOUTH_LIP_BOTTOM = 0.009, 0.012   # metres above and below the mouth's line to the lips' outer edges
+LIP_FULL, LIP_THIN = 0.006, 0.0065      # metres the upper lip's outer edge moves out at 1, and in at -1
+LOWER_FULL, LOWER_THIN = 0.009, 0.011   # and the lower lip's: portraits' lower lips vary more, and young_human's is full
+# The eyes, each round its own centre (the eye bone), in the eye's frame: outward (from the nose) and up.
+# The lids' shapes go along the eye from its inner corner (-1) to its outer one (+1), the corners staying.
+EYE_HALF = 0.013      # metres from an eye's centre to its corners
+LID_UP, LID_DOWN = 0.0025, -0.005    # metres above and below the eye's centre to the lids' edges, the middle
+LID_FOLD = 0.009      # metres above the eye's centre to the upper lid's fold: lid_mask is full up to it
+LID_MASK_SIZE = 1024  # pixels: the side of a head's lids.png
+LIDS = "lids.png"     # a head's lid mask (lid_mask), next to its mesh.glb
+EYE_APART = 0.005     # metres each eye (lids, socket, eyeball) moves out at eye_distance 1, and in at -1
+EYE_WIDE = 0.15       # at eye_width 1, the eye's skin moves out from its centre by this share; in at -1
+EYE_OPEN = (0.003, 0.0015)     # metres the upper lid goes up and the lower down, the middle, at eye_height 1
+EYE_SHUT = 0.8        # eye_height -1 closes the lids by this share of how far 1 opens them
+EYE_TILT = 12.0       # degrees the eye turns at eye_tilt 1, its outer corner up (for elves); down at -1
+LID_TILT = 0.0025     # metres a lid's outer half goes up, and its inner half down, at its tilt 1 (most)
+LID_CURVE = (0.002, 0.0035)   # metres the lower lid's middle goes down at lower_lid_curve 1, and up at -1:
+                              # -1 is about flat, past it upside down; with lower_lid_tilt, an S
+CHIN_BELOW = 0.07     # metres the chin's lowest point is below the nose tip; under it the chin's keys fade out
+CHIN_LONG, CHIN_SHORT = 0.013, 0.02   # metres the chin goes down at chin_length 1, and up at -1
+CHIN_WIDE = 0.4       # at chin_width 1, the chin moves out from the middle by this share (in at -1, CHIN_NARROW)
+CHIN_NARROW = 0.3
+CHIN_POINT = 0.006    # metres the chin's middle goes down, and its sides up by a little more than half, at chin_point 1
+JAW_WIDE, JAW_NARROW = 0.008, 0.012   # metres the jaw's side, at its angle, moves out at jaw_width 1, and in at -1
+JAW_DROP = 0.014      # metres the jaw's angle goes down at jaw_height -1 (up at 1)
+FACE_WIDE, FACE_NARROW = 0.10, 0.10   # at face_width 1, the face moves out from its middle by this share; in at -1
+CHEEK_WIDE, CHEEK_NARROW = 0.010, 0.012   # metres a side of the face, at the cheekbone, moves out at cheek_width 1; in at -1
+TEMPLE_WIDE, TEMPLE_NARROW = 0.008, 0.010   # metres a side of the face, at the temple, moves out at temple_width 1; in at -1
+BROW_UP = 0.010       # metres a brow's part (inner end, middle, outer end) goes up at 1, down at -1
+BROW_APART = 0.004    # metres each brow's inner end moves out at brow_distance 1, in at -1
+SHAPE_EYES = 0.024    # metres round each eye that shape_head's face_width leaves where it is
+SHAPE_RELAX = 40      # rounds of relaxing the skin under the jaw after shape_head
+SHAPE_RELAX_TOP, SHAPE_RELAX_LOW = 0.045, 0.115   # metres below the nose tip it is relaxed between (fading 15 mm)
+EYE_CARRY = ("eye_distance_left", "eye_distance_left_minus", "eye_distance_right", "eye_distance_right_minus",
+             "face_width", "face_width_minus")
+                      # keys that carry the eyeballs: their bones move too
+EYE_SLIDERS = ("eye_width", "eye_height", "eye_distance", "eye_tilt", "upper_lid_tilt", "lower_lid_tilt", "lower_lid_curve")
+FACE_SLIDERS = ("nose_width", "nose_length",
+                *(f"{k}_{s}" for k in ("mouth_width", "mouth_corner", "upper_lip") for s in ("left", "right")), "lower_lip",
+                *(f"{k}_{s}" for k in EYE_SLIDERS for s in ("left", "right")), "chin_length", "chin_width",
+                "chin_point", *(f"{k}_{s}" for k in ("jaw_width", "jaw_height", "cheek_width", "temple_width") for s in ("left", "right")),
+                *(f"brow_{k}_{s}" for k in ("inner", "middle", "outer") for s in ("left", "right")), "brow_distance",
+                "face_width")
+FACE_KEYS = tuple(k for s in FACE_SLIDERS for k in (s, s + LESS))
+RETIRED = ("mouth_width", *EYE_SLIDERS)   # face sliders now one a side: dropped from a slider mesh that has them
 
 
 # ---- starter sliders ---------------------------------------------------------------------------
@@ -193,7 +252,125 @@ def bone_factor(ref, table):
 def eye_vertices(ref):
     eyes = [ref.bone(e) for e in hg.EYES if ref.bone(e) is not None]
     dense = rigmod.dense_weights(ref.joints, ref.weights, len(ref.names))
-    return dense[:, eyes].sum(1) > 0.5 if eyes else np.zeros(len(ref.verts), bool)
+    return dense[:, eyes].sum(1) > EYE_SHARE if eyes else np.zeros(len(ref.verts), bool)
+
+
+def rigid_eyes(c):
+    """Puts every vertex of an eyeball wholly on its eye bone. MPFB's rig gives the eyeballs half to Head
+    and half to the eye bone, so they turned half as far as the eye bone and bent as they turned.
+    Returns how many vertices were moved over."""
+    n = 0
+    for eye in hg.EYES:
+        b = c.bone(eye)
+        if b is None:
+            continue
+        on = np.where(c.joints == b, c.weights, 0).sum(1) > EYE_SHARE / 2
+        part = on & (np.where(c.joints == b, c.weights, 0).sum(1) < 0.999)
+        c.joints[on] = [b, 0, 0, 0]
+        c.weights[on] = [1.0, 0, 0, 0]
+        n += int(part.sum())
+    return n
+
+
+def close_lips(c):
+    """Closes the lips at rest (close_lips_once, again until they are closed). Returns the widest gap
+    there was (metres); a closed mouth is left as it is."""
+    first = 0.0
+    for _ in range(8):
+        gap = close_lips_once(c)
+        first = first or gap
+        if gap < LIP_CLOSED:
+            break
+    return first
+
+
+def close_lips_once(c):
+    """Closes the lips at rest. MPFB's head rests with its lips a little apart in the middle (1.4 mm), and
+    its own colour shows the gap as a dark line between them. Across the mouth, the gap between the upper
+    lip's lowest front edge (on Head) and the lower lip's highest (on Jaw) is measured, and each lip's skin
+    moves half of it towards the other, most at the edge, fading over LIP_CLOSE_FADE. Returns the widest gap
+    closed (metres); a closed mouth is left as it is."""
+    jb, hb_i = c.bone("Jaw"), c.bone("Head")
+    if jb is None or hb_i is None:
+        return 0.0
+    hb = c.rest[hb_i]
+    loc = (c.verts - hb[:3, 3]) @ hb[:3, :3]
+    jaw = rigmod.dense_weights(c.joints, c.weights, len(c.names))[:, jb]
+    tip = loc[np.argmax(np.where(np.abs(loc[:, 0]) < 0.003, loc[:, 2], -9))]
+    near = (loc[:, 1] < tip[1] - 0.015) & (loc[:, 1] > tip[1] - 0.045) & (loc[:, 2] > tip[2] - 0.03)
+    xs = np.arange(0, LIP_CLOSE_HALF + 1e-6, 0.0025)        # the middle of the mouth: near its corners the lips meet
+    gap, up_y, low_y = np.zeros(len(xs)), np.zeros(len(xs)), np.zeros(len(xs))
+    for k, x in enumerate(xs):
+        s = near & (np.abs(np.abs(loc[:, 0]) - x) < 0.0015)
+        if not s.any():
+            continue
+        front = s & (loc[:, 2] > loc[s, 2].max() - 0.008)
+        u, low = front & (jaw < 0.5), front & (jaw >= 0.5)
+        if u.any() and low.any():
+            up_y[k], low_y[k] = loc[u, 1].min(), loc[low, 1].max()
+            gap[k] = max(up_y[k] - low_y[k] - LIP_LEFT_OPEN, 0) if k < len(xs) - 1 else 0.0
+    if gap.max() < LIP_CLOSED:
+        return 0.0
+    ax = np.abs(loc[:, 0])
+    g = np.interp(ax, xs, gap, right=0.0)
+    edge_u, edge_l = np.interp(ax, xs, up_y), np.interp(ax, xs, low_y)
+    zone = near & (loc[:, 2] > tip[2] - 0.03)
+    fall_u = np.exp(-(np.maximum(loc[:, 1] - edge_u, 0) / LIP_CLOSE_FADE) ** 2) * (jaw < 0.5) * zone
+    fall_l = np.exp(-(np.maximum(edge_l - loc[:, 1], 0) / LIP_CLOSE_FADE) ** 2) * (jaw >= 0.5) * zone
+    dy = (-fall_u + fall_l) * g / 2
+    c.verts = c.verts + np.outer(dy, hb[:3, 1])
+    return float(gap.max())
+
+
+def lid_mask(c, size=LID_MASK_SIZE):
+    """Where a head's lids are shaded (docs/formats/sliders.md, The lids), in its texture's UVs: 1 over each
+    upper lid, from its edge up into the fold under the brow, half as much in a thin band under the
+    lower lid, fading out past the eye's corners. A size x size greyscale picture (0 to 1), or None."""
+    from dehair import rasterize            # here: dehair imports this module's neighbours
+    hb_i = c.bone("Head")
+    eyes = [c.bone(e) for e in hg.EYES]
+    if hb_i is None or None in eyes:
+        return None
+    hb = c.rest[hb_i]
+    loc = (c.verts - hb[:3, 3]) @ hb[:3, :3]
+    w = np.zeros(len(loc))
+    welded, wpos = weld(c.verts)                   # the skin: the largest part, not the eyes, lashes or brows
+    comp = components(len(wpos), welded[c.faces])
+    skin = comp[welded] == np.bincount(comp).argmax()
+    for e in eyes:
+        cen = (c.rest[e][:3, 3] - hb[:3, 3]) @ hb[:3, :3]
+        side = np.sign(cen[0]) or 1.0
+        a, b = side * (loc[:, 0] - cen[0]) - 0.0015, loc[:, 1] - cen[1]        # a little towards the outer corner
+        across = np.exp(-(np.maximum(np.abs(a) - EYE_HALF * 0.85, 0) / 0.005) ** 2)
+        front = smoothstep((loc[:, 2] - (cen[2] - 0.004)) / 0.006)
+        upper = smoothstep((b - LID_UP) / 0.002) * np.exp(-(np.maximum(b - LID_FOLD, 0) / 0.004) ** 2)
+        lower = 0.5 * smoothstep((LID_DOWN - b) / 0.0015) * np.exp(-(np.maximum(LID_DOWN - 0.002 - b, 0) / 0.003) ** 2)
+        w = np.maximum(w, (upper + lower) * across * front * skin)
+    keep = (w[c.faces] > 0.001).any(1)
+    faces = c.faces[keep]
+    ys, xs, tf, tb = rasterize(c.uv, faces, size, size)
+    out = np.zeros((size, size))
+    ok = (ys >= 0) & (ys < size) & (xs >= 0) & (xs < size)
+    out[ys[ok], xs[ok]] = np.einsum("nk,nk->n", tb[ok], w[faces[tf[ok]]])
+    return out.clip(0, 1)
+
+
+def eye_moves(c, dp):
+    """How far each eye moves with a shape key's movement dp: the mean movement of the skin round it
+    (the lids' edges, within EYE_RING of the eyeball, in front of its centre). {eye bone: (3,)}."""
+    dense = rigmod.dense_weights(c.joints, c.weights, len(c.names))
+    out = {}
+    for eye in hg.EYES:
+        b = c.bone(eye)
+        if b is None or not (ball := dense[:, b] > EYE_SHARE).any():
+            continue
+        centre = c.rest[b][:3, 3]
+        radius = np.median(np.linalg.norm(c.verts[ball] - centre, axis=1))
+        to = c.verts - centre
+        ring = ~ball & (np.linalg.norm(to, axis=1) < radius + EYE_RING) & (to @ c.rest[c.bone("Head")][:3, 2] > 0)
+        if ring.any():
+            out[eye] = dp[ring].mean(0)
+    return out
 
 
 def cmd_targets(args):
@@ -325,6 +502,257 @@ def nose_key(ref):
     return local @ head[:3, :3].T, tip
 
 
+def smoothstep(x):
+    x = np.clip(x, 0, 1)
+    return x * x * (3 - 2 * x)
+
+
+def eye_keys(p, c, face):
+    """One eye's sliders' movements in the Head frame (X left, Y up, Z forward), for points p: {slider: (more,
+    less)}, its keys at 1 and at -1. c: the eye's centre. The eye moves round its own centre, in its frame:
+    a outward from the nose, b up. Along the eye, u goes from the inner corner (-1) to the outer (+1); a
+    lid's shapes are (1 - u^2), its middle, and u (1 - u^2), its two halves the opposite ways, both nothing
+    at the corners."""
+    side = np.sign(c[0]) or 1.0                       # +1 the left eye (X left): outward is +X
+    a, b = side * (p[:, 0] - c[0]), p[:, 1] - c[1]
+    front = smoothstep((p[:, 2] - (c[2] - 0.004)) / 0.006) * face
+    u = a / EYE_HALF
+    bowl = np.clip(1 - u * u, 0, None)
+    skew = np.where(np.abs(u) < 1, u * (1 - u * u), 0) * (3 * np.sqrt(3) / 2)   # most 1, at u = 1/sqrt(3)
+    # the socket and the skin round it, out to the brow and the cheek, fading before the nose's middle
+    socket = np.exp(-(a / 0.022) ** 4 - (b / 0.018) ** 4) * front
+    # the lids: the skin round the opening, the upper lid up to its fold, the lower down to the cheek
+    mid_b = (LID_UP + LID_DOWN) / 2
+    upper = (b > mid_b) * np.exp(-(np.maximum(b - LID_UP, 0) / 0.007) ** 2) * front
+    lower = (b <= mid_b) * np.exp(-(np.maximum(LID_DOWN - b, 0) / 0.006) ** 2) * front
+    lids = np.exp(-(a / 0.018) ** 4 - (b / 0.012) ** 4) * front
+    out = lambda da, db: np.c_[side * da, db, np.zeros(len(p))]
+
+    def turned(th):
+        return out(((np.cos(th) - 1) * a - np.sin(th) * b) * socket, (np.sin(th) * a + (np.cos(th) - 1) * b) * socket)
+    opened = out(0 * a, (EYE_OPEN[0] * upper - EYE_OPEN[1] * lower) * bowl)
+    return {
+        "eye_distance": (out(EYE_APART * socket, 0 * a), out(-EYE_APART * socket, 0 * a)),
+        "eye_width": (out(EYE_WIDE * a * lids, 0 * a), out(-EYE_WIDE * a * lids, 0 * a)),
+        "eye_height": (opened, -EYE_SHUT * opened),
+        "eye_tilt": (turned(np.radians(EYE_TILT)), turned(-np.radians(EYE_TILT))),
+        "upper_lid_tilt": (out(0 * a, LID_TILT * skew * upper), out(0 * a, -LID_TILT * skew * upper)),
+        "lower_lid_tilt": (out(0 * a, LID_TILT * skew * lower), out(0 * a, -LID_TILT * skew * lower)),
+        "lower_lid_curve": (out(0 * a, -LID_CURVE[0] * bowl * lower), out(0 * a, LID_CURVE[1] * bowl * lower)),
+    }
+
+
+def mouth_keys(p, tip, m_y, m_z, jaw, face):
+    """The mouth's sliders' movements in the Head frame: {slider: (more, less)}. Each half of the mouth
+    (left, +X; right) on its own: its corner out from the middle or in (mouth_width), up or down
+    (mouth_corner); its half of the upper lip fuller or thinner (upper_lip: the lip's top edge up or down,
+    the mouth's line staying); and the lower lip, all of it, fuller or thinner (lower_lip)."""
+    x = p[:, 0] - tip[0]
+    band = np.exp(-((p[:, 1] - m_y) / 0.013) ** 2) * np.exp(-(np.minimum(p[:, 2] - (m_z - 0.012), 0) / 0.012) ** 2) \
+        * np.exp(-(x / 0.04) ** 4) * face
+    near = (np.abs(p[:, 1] - m_y) < 0.003) & (p[:, 2] > m_z - 0.012) & (face > 0)
+    corner = np.quantile(np.abs(x[near]), 0.98) if near.any() else 0.024     # the mouth's half width
+    zero = np.zeros(len(p))
+    # the lips: above the mouth's line the upper lip, up to under the nose; below it the lower, down to the chin
+    lips = np.exp(-((p[:, 1] - m_y) / 0.02) ** 2) * np.exp(-(np.minimum(p[:, 2] - (m_z - 0.012), 0) / 0.012) ** 2) \
+        * np.exp(-(x / 0.04) ** 4) * face                          # as band, but as tall as both lips
+    above = np.clip((p[:, 1] - m_y) / MOUTH_LIP_TOP, 0, None)            # the line itself stays: smoothstep below
+    upper_w = np.where(above <= 1, smoothstep(above), np.exp(-((above - 1) / 0.6) ** 2)) * (jaw < 0.5) * lips
+    below = np.clip((m_y - p[:, 1]) / MOUTH_LIP_BOTTOM, 0, None)
+    lower_w = np.where(below <= 1, smoothstep(below), np.exp(-((below - 1) / 0.6) ** 2)) * (jaw >= 0.5) * lips
+    lower_w *= np.exp(-(x / corner) ** 4)
+    keys = {"lower_lip": (np.c_[zero, -LOWER_FULL * lower_w, zero], np.c_[zero, LOWER_THIN * lower_w, zero])}
+    for name, s in (("left", 1.0), ("right", -1.0)):
+        half = smoothstep(s * x / 0.004 + 0.5)                       # this side of the middle line
+        stretch = np.c_[x * band * half, zero, zero]
+        at_corner = smoothstep(s * x / corner) ** 2 * np.exp(-(np.maximum(s * x - corner, 0) / 0.012) ** 2) * band * half
+        up_half = upper_w * half * np.exp(-(x / corner) ** 4)
+        keys[f"mouth_width_{name}"] = (stretch * MOUTH_WIDE, -stretch * MOUTH_NARROW)
+        keys[f"mouth_corner_{name}"] = (np.c_[zero, MOUTH_LIFT * at_corner, zero], np.c_[zero, -MOUTH_LIFT * at_corner, zero])
+        keys[f"upper_lip_{name}"] = (np.c_[zero, LIP_FULL * up_half, zero], np.c_[zero, -LIP_THIN * up_half, zero])
+    return keys, corner
+
+
+def chin_keys(p, tip, m_y, face):
+    """The chin sliders' movements in the Head frame: {slider: (more, less)}: the chin, below the lower lip,
+    down (chin_length) or out from the middle (chin_width), the lip staying and the jaw's sides following
+    less towards the ears."""
+    below = smoothstep(((m_y - 0.004) - p[:, 1]) / 0.045)       # 0 at the mouth, 1 from the chin's front down: spread, not creased
+    across = np.exp(-((p[:, 0] - tip[0]) / 0.03) ** 4)
+    front = smoothstep((p[:, 2] - (tip[2] - 0.12)) / 0.04)      # the chin and under it, not the neck behind the jaw
+    under = np.exp(-(np.minimum(p[:, 1] - tip[1] + CHIN_BELOW, 0) / 0.02) ** 2)   # fading out down the neck's front
+    front = front * under
+    w = below * across * front * face
+    down = np.c_[np.zeros(len(p)), -CHIN_LONG * w, np.zeros(len(p))]
+    wide = np.c_[(p[:, 0] - tip[0]) * w, np.zeros(len(p)), np.zeros(len(p))]
+    # chin_point: the middle down, the sides (a chin's width out) up: a pointed chin, or at -1 a square one
+    x = p[:, 0] - tip[0]
+    point = np.exp(-(x / 0.022) ** 2) - 0.6 * np.exp(-((np.abs(x) - 0.04) / 0.015) ** 2)
+    sharp = np.c_[np.zeros(len(p)), -CHIN_POINT * point * below * front * face, np.zeros(len(p))]
+    return {"chin_length": (down, -down * CHIN_SHORT / CHIN_LONG), "chin_width": (wide * CHIN_WIDE, -wide * CHIN_NARROW), "chin_point": (sharp, -sharp)}
+
+
+def jaw_keys(p, tip, face):
+    """jaw_width_left and _right in the Head frame: {slider: (more, less)}: the jaw's side out from the
+    middle (in at -1), most at its angle, from below the cheekbone down to the jaw's underside; the
+    middle (the chin's own sliders), the ear and the neck behind the jaw staying."""
+    d = p - tip
+    out = smoothstep((np.abs(d[:, 0]) - 0.028) / 0.03)                     # 0 inside the mouth's corners, 1 at the jaw's angle
+    high = smoothstep((-0.005 - d[:, 1]) / 0.02)                           # 0 at the nose tip's height, 1 from the mouth down
+    low = np.exp(-(np.minimum(d[:, 1] + 0.05, 0) / 0.025) ** 2)            # fading out under the jaw, down the neck
+    back = smoothstep((d[:, 2] + 0.135) / 0.035)                           # the jaw back to below the ear; not the neck behind
+    w = out * high * low * back * face
+    keys = {}
+    for name, s in (("left", 1.0), ("right", -1.0)):
+        half = smoothstep(s * d[:, 0] / 0.004 + 0.5) * w
+        move = np.c_[s * half, np.zeros(len(p)), np.zeros(len(p))]
+        keys[f"jaw_width_{name}"] = (move * JAW_WIDE, -move * JAW_NARROW)
+        # jaw_height: the jaw's angle, its lower edge out at the side, up (down at -1): where the jaw turns
+        lower = smoothstep((-0.03 - d[:, 1]) / 0.03) * smoothstep(s * d[:, 0] / 0.004 + 0.5)
+        lift = np.c_[np.zeros(len(p)), out * lower * low * back * face, np.zeros(len(p))]
+        keys[f"jaw_height_{name}"] = (lift * JAW_DROP, -lift * JAW_DROP)
+    return keys
+
+
+def cheek_keys(p, tip, face):
+    """cheek_width_left and _right in the Head frame: {slider: (more, less)}: a side of the face out from the
+    middle (in at -1), most at the cheekbone, fading up the temple and down to the jaw (jaw_width); the
+    eyes, the nose and the ears behind stay."""
+    d = p - tip
+    out = smoothstep((np.abs(d[:, 0]) - 0.035) / 0.03)                    # 0 inside the eyes' outer corners, 1 at the side
+    level = np.exp(-((d[:, 1] - 0.02) / 0.035) ** 2)                       # the cheekbone, below the eyes
+    back = smoothstep((d[:, 2] + 0.16) / 0.06)                             # 0 behind the ears, 1 from the cheeks forward
+    w = out * level * back * face
+    keys = {}
+    for name, s in (("left", 1.0), ("right", -1.0)):
+        move = np.c_[s * w * (s * d[:, 0] > 0), np.zeros(len(p)), np.zeros(len(p))]
+        keys[f"cheek_width_{name}"] = (move * CHEEK_WIDE, -move * CHEEK_NARROW)
+    return keys
+
+
+def temple_keys(p, tip, eyes, face):
+    """temple_width_left and _right in the Head frame: {slider: (more, less)}: a side of the face out from
+    the middle (in at -1), most at the temple, at the brows' height, outside the eye's outer corner; fading
+    down to the cheekbone (cheek_width) and up the forehead. The eyes, their lids and the ears behind stay."""
+    d = p - tip
+    keys = {}
+    for c in eyes:
+        side, s = ("left", 1.0) if c[0] > 0 else ("right", -1.0)
+        out = smoothstep((s * p[:, 0] - (abs(c[0]) + 0.014)) / 0.02)        # 0 inside the eye's outer corner
+        level = np.exp(-((p[:, 1] - (c[1] + 0.018)) / 0.025) ** 2)          # the brow's height
+        back = smoothstep((d[:, 2] + 0.15) / 0.05)                         # 0 in front of the ears and behind
+        w = out * level * back * face
+        move = np.c_[s * w, np.zeros(len(p)), np.zeros(len(p))]
+        keys[f"temple_width_{side}"] = (move * TEMPLE_WIDE, -move * TEMPLE_NARROW)
+    return keys
+
+
+def face_width_keys(p, tip, face):
+    """face_width in the Head frame: {slider: (more, less)}: the face wider from its middle (narrower at
+    -1), from the brows down to the jaw, the ears' fronts with it; the upper forehead and the skull
+    behind stay. The eyes ride along on their bones (EYE_CARRY)."""
+    d = p - tip
+    front = smoothstep((d[:, 2] + 0.16) / 0.06)                            # 0 behind the ears, 1 from the cheeks forward
+    below = 1 - smoothstep((d[:, 1] - 0.06) / 0.03)                        # 1 up to the brows, 0 on the upper forehead
+    head = smoothstep((d[:, 1] + 0.12) / 0.03) * (np.abs(d[:, 0]) < 0.1)  # the head: fading out down the neck, not the hands
+    w = front * below * head * face
+    move = np.c_[d[:, 0] * w, np.zeros(len(p)), np.zeros(len(p))]
+    return {"face_width": (move * FACE_WIDE, -move * FACE_NARROW)}
+
+
+def brow_keys(p, c, face):
+    """One brow's sliders in the Head frame, round the eye centre c: {slider: (more, less)}. Along the brow,
+    u goes from its inner end (-1) to its outer (+1); its inner end, middle and outer end each go up (down
+    at -1), the three together the whole brow; brow_distance (both brows' halves of it) the inner end out
+    from the nose, the middle line staying. The skin from the lid's fold up the forehead, and the brow's
+    cards on it."""
+    side = np.sign(c[0]) or 1.0
+    a, b = side * (p[:, 0] - c[0]) - 0.004, p[:, 1] - c[1]               # from the brow's middle, outward
+    u = np.clip(a / 0.02, -1, 1)
+    ends = np.exp(-(np.maximum(np.abs(a) - 0.02, 0) / 0.012) ** 2)
+    rise = smoothstep((b - 0.004) / 0.007) * np.exp(-(np.maximum(b - 0.018, 0) / 0.015) ** 2)
+    front = smoothstep((p[:, 2] - (c[2] - 0.015)) / 0.01) * face
+    mine = smoothstep(side * p[:, 0] / 0.008)                              # this side of the middle line
+    w = rise * front * ends * mine
+    inner, outer = smoothstep(-u), smoothstep(u)
+    zero = np.zeros(len(p))
+    up = lambda g: np.c_[zero, BROW_UP * g * w, zero]
+    keys = {f"brow_{k}": (up(g), -up(g)) for k, g in (("inner", inner), ("middle", 1 - inner - outer), ("outer", outer))}
+    apart = np.c_[side * BROW_APART * smoothstep(-a / 0.02 + 0.5) * w, zero, zero]
+    return keys, apart
+
+
+def face_keys(ref):
+    """The face sliders (FACE_SLIDERS), drawn on the reference: the nose wider or narrower, longer or
+    shorter (its tip and nostrils down or up, the bridge following, the lip staying); each half of the
+    mouth, each eye and the chin (mouth_keys, eye_keys, chin_keys). [(name, deltas)], the nose tip, and
+    the mouth's middle (below and behind the tip) and half width."""
+    head = ref.rest[ref.bone("Head")]
+    inv = np.linalg.inv(head)
+    p = ref.verts @ inv[:3, :3].T + inv[:3, 3]                     # Head frame: X left, Y up, Z forward
+    eyes = np.array([(inv @ np.r_[ref.pos(e), 1])[:3] for e in hg.EYES])
+    mid = eyes.mean(0)
+    face = ~eye_vertices(ref)
+    wide, tip = nose_key(ref)
+    to_head = lambda local: local @ head[:3, :3].T
+    d = p - tip
+    # the nose: across it as nose_key; down from the eyes to the tip more and more, and the nostrils below
+    # the tip with it, fading out before the lip
+    side = np.exp(-(d[:, 0] / 0.02) ** 2) * np.exp(-(np.minimum(d[:, 2] + 0.012, 0) / 0.012) ** 2)
+    along = np.where(d[:, 1] >= 0, np.clip((mid[1] - p[:, 1]) / max(mid[1] - tip[1], 1e-3), 0, 1) ** 1.5,
+                     np.exp(-(d[:, 1] / 0.011) ** 2))
+    g = np.where(face, side * along, 0.0)
+    down = np.zeros_like(p)
+    down[:, 1] = -NOSE_LONG * g
+    narrow = np.zeros_like(p)
+    gw = np.linalg.norm(wide, axis=1) > 0
+    narrow[gw] = -(wide @ inv[:3, :3].T)[gw] * (NOSE_NARROW / NOSE_WIDTH)
+    # the mouth: its middle is where the lower lip (on Jaw) meets the upper, at the front, under the nose
+    dense = rigmod.dense_weights(ref.joints, ref.weights, len(ref.names))
+    jaw = dense[:, ref.bone("Jaw")] if ref.bone("Jaw") is not None else np.zeros(len(p))
+    strip = face & (np.abs(p[:, 0] - tip[0]) < 0.004) & (p[:, 1] < tip[1] - 0.01) & (p[:, 1] > tip[1] - 0.06) \
+        & (p[:, 2] > tip[2] - 0.035)
+    up_lip, low_lip = strip & (jaw < 0.5), strip & (jaw >= 0.5)
+    m_y = (p[up_lip, 1].min() + p[low_lip, 1].max()) / 2 if up_lip.any() and low_lip.any() else tip[1] - 0.03
+    m_z = p[strip & (np.abs(p[:, 1] - m_y) < 0.006), 2].max() if strip.any() else tip[2] - 0.015
+    f = face.astype(float)
+    pairs = {"nose_width": (wide @ inv[:3, :3].T, narrow), "nose_length": (down, -down)}
+    mouth, corner = mouth_keys(p, tip, m_y, m_z, jaw, f)
+    pairs.update(mouth)
+    pairs.update(chin_keys(p, tip, m_y, f))
+    pairs.update(jaw_keys(p, tip, f))
+    pairs.update(cheek_keys(p, tip, f))
+    pairs.update(temple_keys(p, tip, eyes, f))
+    pairs.update(face_width_keys(p, tip, f))
+    apart = 0
+    for c in eyes:
+        side = "left" if c[0] > 0 else "right"
+        pairs.update({f"{k}_{side}": v for k, v in eye_keys(p, c, f).items()})
+        brows, out = brow_keys(p, c, f)
+        pairs.update({f"{k}_{side}": v for k, v in brows.items()})
+        apart = apart + out
+    pairs["brow_distance"] = (apart, -apart)
+    keys = []
+    for s in FACE_SLIDERS:
+        more, less = pairs[s]
+        keys += [(s, to_head(more)), (s + LESS, to_head(less))]
+    return keys, tip, (m_y - tip[1], m_z - tip[2], corner)
+
+
+def cmd_face(args):
+    """Draw the face sliders (FACE_KEYS) again on the group's slider mesh, keeping its other keys."""
+    group = Path(args.group)
+    out = group / SLIDERS
+    ref = hg.load_group_skeleton(group)
+    keys, tip, (my, mz, corner) = face_keys(ref)
+    kept = [(n, d, dn) for n, d, dn in load_morphs(out) if n not in FACE_KEYS and n.removesuffix(LESS) not in RETIRED]
+    write_glb(out, ref, name="sliders", extras=load_extras(out), morphs=[*kept, *((n, d, None) for n, d in keys)])
+    for n, d in keys:
+        print(f"  {n}: up to {np.linalg.norm(d, axis=1).max() * 1000:.1f} mm")
+    print(f"Wrote {out}: kept {len(kept)} keys, drew {len(keys)}; the mouth's middle {-my * 100:.1f} cm under the nose "
+          f"tip and {-mz * 100:.1f} cm behind it, {corner * 200:.1f} cm wide. Then: ./run sliders refresh --group {group}")
+
+
 def cmd_seed(args):
     group = Path(args.group)
     out = group / SLIDERS
@@ -335,7 +763,7 @@ def cmd_seed(args):
     body = body_keys(group, ref, sex)
     nose, tip = nose_key(ref)
     write_glb(out, ref, name="sliders", extras={"sliders_of": str(group), "density": DENSITY, "eased": EASED.get(sex, {})},
-              morphs=[*((n, d, None) for n, d in body), ("nose_width", nose, None)])
+              morphs=[*((n, d, None) for n, d in body), *((n, d, None) for n, d in face_keys(ref)[0])])
     prov_path = group / "skeleton" / "provenance.yaml"
     prov = yaml.safe_load(prov_path.read_text()) if prov_path.exists() else {}
     prov.pop("changes", None)
@@ -392,21 +820,23 @@ def graft(c, ref, side):
     return added
 
 
-def clear_eyes(c, dp):
+def clear_eyes(c, dp, carry=False):
     """A shape key's movement with no vertex pushed into an eyeball: a vertex that would end up
     nearer an eye's centre than the eyeball's surface plus EYE_CLEAR (or than it was, if nearer
     at rest) is moved back out along the line from the centre. So a closing lid slides over the
-    eye instead of through it."""
+    eye instead of through it. carry: the key moves the eyes too (EYE_CARRY), by eye_moves."""
     dense = rigmod.dense_weights(c.joints, c.weights, len(c.names))
     out = dp.copy()
+    moves = eye_moves(c, dp) if carry else {}
     for eye in hg.EYES:
         b = c.bone(eye)
-        if b is None or not (dense[:, b] > 0.5).any():
+        if b is None or not (dense[:, b] > EYE_SHARE).any():
             continue
-        ball = dense[:, b] > 0.5
+        ball = dense[:, b] > EYE_SHARE
         centre = c.rest[b][:3, 3]
         radius = np.median(np.linalg.norm(c.verts[ball] - centre, axis=1))
         r0 = np.linalg.norm(c.verts - centre, axis=1)
+        centre = centre + moves.get(eye, 0)
         p = c.verts + out
         r = np.linalg.norm(p - centre, axis=1)
         allowed = np.minimum(r0, radius + EYE_CLEAR)
@@ -540,7 +970,7 @@ def transfer(c, side, sl, keys, seam_h, log=print):
     base_n = face_normals_to_vertex(wpos_c, welded_c[c.faces])
     out = []
     for q, (name, _, _) in enumerate(keys):
-        dp = clear_eyes(c, (moved[:, q] @ back.T) * fade[:, None])
+        dp = clear_eyes(c, (moved[:, q] @ back.T) * fade[:, None], carry=name in EYE_CARRY)
         size = np.linalg.norm(dp, axis=1).max()
         if size < TINY:
             log(f"    {name}: does not move this piece")
@@ -584,6 +1014,10 @@ def bone_moves(c, morphs):
             m = (w[:, None] * d).sum(0) / w.sum()
             if np.linalg.norm(m) > TINY:
                 out.setdefault(name, {})[bone] = [round(float(x), 5) for x in m]
+        if name in EYE_CARRY:
+            for bone, m in eye_moves(c, d).items():
+                if np.linalg.norm(m) > TINY:
+                    out.setdefault(name, {})[bone] = [round(float(x), 5) for x in m]
     return out
 
 
@@ -596,6 +1030,13 @@ def refresh_piece(path, side, group, ref=None, sliders=None, log=print):
     extras = load_extras(path)
     added = graft(c, ref, side)
     log(f"  {Path(path).parent.name}: " + (f"added bones {', '.join(added)}" if added else "no new bones"))
+    if side > 0 and (n := rigid_eyes(c)):
+        log(f"    eyeballs put wholly on their eye bones ({n} vertices were partly on Head)")
+    if side > 0 and (gap := close_lips(c)):
+        log(f"    lips closed at rest (they were up to {gap * 1000:.1f} mm apart)")
+    if side > 0 and (mask := lid_mask(c)) is not None:
+        Image.fromarray((mask * 255).round().astype(np.uint8), "L").save(Path(path).parent / LIDS)
+        log(f"    the lids' mask: {LIDS}, {np.mean(mask > 0.5) * 100:.2f}% of the texture")
     morphs = []
     if sl is not None and keys:
         morphs = transfer(c, side, sl, keys, float(extras["seam_height"]), log)
@@ -620,6 +1061,64 @@ def refresh_piece(path, side, group, ref=None, sliders=None, log=print):
               tangents=load_tangents(path))
 
 
+def shape_head(path, values, group, log=print):
+    """Bake face slider values into a head's rest shape, from its own keys, then refresh it: the head
+    rests as it looked at those values, and its sliders reach as far again from there. face_width moves
+    the face round the eyes but not the eyes (their bones are the group's): the eyes keep their place
+    and their lids. The skin under the jaw, where a shorter, narrower chin meets the neck, is relaxed
+    (Taubin: smoothed without shrinking), fading out before the neck's band, so the seam stays. The values are
+    added to the head's extras.shaped."""
+    c, extras = load_cooked(path), load_extras(path)
+    morphs = {n: d for n, d, _ in load_morphs(path)}
+    hb = c.rest[c.bone("Head")]
+    to_head = lambda v: (v - hb[:3, 3]) @ hb[:3, :3]
+    p = to_head(c.verts)
+    eyes = np.array([to_head(c.pos(e)) for e in hg.EYES])
+    r = np.linalg.norm(p[:, None, :2] - eyes[None, :, :2], axis=2).min(1)
+    keep_eyes = np.exp(-(r / SHAPE_EYES) ** 4) * (p[:, 2] > eyes[:, 2].mean() - 0.03)
+    d = np.zeros_like(c.verts)
+    for s, v in values.items():
+        if s not in FACE_SLIDERS:
+            raise SystemExit(f"{s}: not a face slider")
+        k = s if v > 0 else s + LESS
+        if v == 0:
+            continue
+        if k not in morphs:
+            raise SystemExit(f"{Path(path).parent.name} has no {k} key: refresh it first")
+        dk = morphs[k] * abs(v)
+        d += dk * (1 - keep_eyes)[:, None] if s == "face_width" else dk
+    d[eye_vertices(c)] = 0
+    verts = c.verts + d
+    tip = nose_key(c)[1]
+    zone = smoothstep((tip[1] - SHAPE_RELAX_TOP - p[:, 1]) / 0.015) * smoothstep((p[:, 1] - (tip[1] - SHAPE_RELAX_LOW)) / 0.015) \
+        * smoothstep((p[:, 2] + 0.03) / 0.03)
+    zone *= smoothstep((hg.to_neck(c, c.verts)[:, 1] - float(extras["seam_height"]) - hg.BAND[1]) / FADE)   # not the seam
+    zone[eye_vertices(c)] = 0
+    for _ in range(SHAPE_RELAX):
+        for lam in (0.5, -0.53):
+            avg = 2 * smooth_vectors(verts, c.faces, verts, 1) - verts
+            verts = verts + lam * (avg - verts) * zone[:, None]
+    log(f"  {Path(path).parent.name}: shaped by {values}: up to {np.linalg.norm(verts - c.verts, axis=1).max() * 1000:.1f} mm")
+    c.verts = verts
+    c.normals = smooth_normals(c.verts, c.faces)
+    shaped = dict(extras.get("shaped", {}))
+    for s, v in values.items():
+        shaped[s] = round(shaped.get(s, 0) + v, 3)
+    extras["shaped"] = shaped
+    write_glb(path, c, bones=c.subtree(c.bone("Neck")), name="head", extras=extras, tangents=load_tangents(path))
+    refresh_piece(path, 1, group, log=log)
+
+
+def cmd_shape(args):
+    group = Path(args.group)
+    values = {}
+    for a in args.values:
+        k, _, v = a.partition("=")
+        values[k] = float(v)
+    shape_head(group / args.head / "mesh.glb", values, group)
+    print(f"  done; check the seams with ./run human_group check {Path(args.head).name}")
+
+
 def cmd_refresh(args):
     group = Path(args.group)
     ref = hg.load_group_skeleton(group)
@@ -629,6 +1128,9 @@ def cmd_refresh(args):
     for folder, side in (("heads", 1), ("bodies", -1)):
         for path in sorted((group / folder).glob("*/mesh.glb")):
             if args.only and f"{folder}/{path.parent.name}" != args.only:
+                continue
+            if "seam_height" not in load_extras(path):          # no seam, no sliders: the skull (skull_head.py)
+                print(f"  {path.parent.name}: no neck seam, left as it is")
                 continue
             refresh_piece(path, side, group, ref, sliders)
     import garment                                          # what is worn moves with the body
@@ -829,12 +1331,19 @@ def main(argv=None):
     p_bake = sub.add_parser("bake", help="make the chest a man's group rests with, before its garments are imported")
     p_tg = sub.add_parser("targets", help="pack MakeHuman's targets that the body sliders use")
     p_tg.add_argument("folder")
+    p_face = sub.add_parser("face", help="draw the face sliders (nose and mouth) again, keeping the other sliders")
     p_ref = sub.add_parser("refresh", help="add new group bones and carry the sliders onto every head and body")
     p_ref.add_argument("--only", help="one piece, such as heads/carla")
-    for p in (p_seed, p_ref, p_size, p_bake):
+    p_shape = sub.add_parser("shape", help="bake face slider values into a head's rest shape (shape_head)")
+    p_shape.add_argument("head", help="such as heads/young_human")
+    p_shape.add_argument("values", nargs="+", help="slider=value, such as face_width=-1")
+    for p in (p_seed, p_ref, p_size, p_bake, p_face, p_shape):
         p.add_argument("--group", default=str(hg.GROUP))
     args = ap.parse_args(argv)
-    {"seed": cmd_seed, "refresh": cmd_refresh, "targets": cmd_targets, "size": cmd_size, "bake": cmd_bake}[args.cmd](args)
+    if getattr(args, "group", None):
+        hg.use_group(args.group)
+    {"seed": cmd_seed, "face": cmd_face, "refresh": cmd_refresh, "targets": cmd_targets, "size": cmd_size, "bake": cmd_bake,
+     "shape": cmd_shape}[args.cmd](args)
 
 
 if __name__ == "__main__":

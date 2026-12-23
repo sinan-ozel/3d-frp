@@ -1,0 +1,30 @@
+# Faces fitted to generated portraits (tools/face_photo/fit.py), each on young_human, in rows of seven;
+# the viewer numbers them in this order. ./run viewer --interior=testbed/interiors/photo_faces
+lamp0: {object: core/static/lamps/ceiling_lamp, at: [-2.0, 3.0, 1.6]}
+lamp1: {object: core/static/lamps/ceiling_lamp, at: [0.0, 3.0, 1.6]}
+lamp2: {object: core/static/lamps/ceiling_lamp, at: [2.0, 3.0, 1.6]}
+lamp3: {object: core/static/lamps/ceiling_lamp, at: [-1.0, 3.0, 0.4]}
+lamp4: {object: core/static/lamps/ceiling_lamp, at: [1.0, 3.0, 0.4]}
+lamp5: {object: core/static/lamps/ceiling_lamp, at: [-1.0, 3.0, -0.8]}
+lamp6: {object: core/static/lamps/ceiling_lamp, at: [1.0, 3.0, -0.8]}
+f01: {npc: testbed/npc/photo_faces/f01, at: [-2.1, 0.0, 0.6]}
+f02: {npc: testbed/npc/photo_faces/f02, at: [-1.4, 0.0, 0.6]}
+f03: {npc: testbed/npc/photo_faces/f03, at: [-0.7, 0.0, 0.6]}
+f04: {npc: testbed/npc/photo_faces/f04, at: [-0.0, 0.0, 0.6]}
+f05: {npc: testbed/npc/photo_faces/f05, at: [0.7, 0.0, 0.6]}
+f06: {npc: testbed/npc/photo_faces/f06, at: [1.4, 0.0, 0.6]}
+f07: {npc: testbed/npc/photo_faces/f07, at: [2.1, 0.0, 0.6]}
+f08: {npc: testbed/npc/photo_faces/f08, at: [-2.1, 0.0, -0.6]}
+f09: {npc: testbed/npc/photo_faces/f09, at: [-1.4, 0.0, -0.6]}
+f10: {npc: testbed/npc/photo_faces/f10, at: [-0.7, 0.0, -0.6]}
+f11: {npc: testbed/npc/photo_faces/f11, at: [-0.0, 0.0, -0.6]}
+f12: {npc: testbed/npc/photo_faces/f12, at: [0.7, 0.0, -0.6]}
+f13: {npc: testbed/npc/photo_faces/f13, at: [1.4, 0.0, -0.6]}
+f14: {npc: testbed/npc/photo_faces/f14, at: [2.1, 0.0, -0.6]}
+f15: {npc: testbed/npc/photo_faces/f15, at: [-2.1, 0.0, -1.8]}
+f16: {npc: testbed/npc/photo_faces/f16, at: [-1.4, 0.0, -1.8]}
+f17: {npc: testbed/npc/photo_faces/f17, at: [-0.7, 0.0, -1.8]}
+f18: {npc: testbed/npc/photo_faces/f18, at: [-0.0, 0.0, -1.8]}
+f19: {npc: testbed/npc/photo_faces/f19, at: [0.7, 0.0, -1.8]}
+f20: {npc: testbed/npc/photo_faces/f20, at: [1.4, 0.0, -1.8]}
+photo_test: {npc: testbed/npc/photo_faces/photo_test, at: [2.1, 0.0, -1.8]}

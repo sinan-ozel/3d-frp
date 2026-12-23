@@ -1,0 +1,14 @@
+# Six elf faces (e01-e06) and the refits f09, f11, fitted on young_human. ./run viewer --interior=testbed/interiors/elves
+lamp0: {object: core/static/lamps/ceiling_lamp, at: [-2.0, 3.0, 1.6]}
+lamp1: {object: core/static/lamps/ceiling_lamp, at: [0.0, 3.0, 1.6]}
+lamp2: {object: core/static/lamps/ceiling_lamp, at: [2.0, 3.0, 1.6]}
+lamp3: {object: core/static/lamps/ceiling_lamp, at: [-1.0, 3.0, 0.4]}
+lamp4: {object: core/static/lamps/ceiling_lamp, at: [1.0, 3.0, 0.4]}
+e01: {npc: testbed/npc/elves/e01, at: [-1.75, 0.0, 0.6]}
+e02: {npc: testbed/npc/elves/e02, at: [-1.05, 0.0, 0.6]}
+e03: {npc: testbed/npc/elves/e03, at: [-0.35, 0.0, 0.6]}
+e04: {npc: testbed/npc/elves/e04, at: [0.35, 0.0, 0.6]}
+e05: {npc: testbed/npc/elves/e05, at: [1.05, 0.0, 0.6]}
+e06: {npc: testbed/npc/elves/e06, at: [1.75, 0.0, 0.6]}
+f09: {npc: testbed/npc/elves/f09, at: [-0.35, 0.0, -0.6]}
+f11: {npc: testbed/npc/elves/f11, at: [0.35, 0.0, -0.6]}

@@ -369,6 +369,8 @@ def main(argv=None):
     ap.add_argument("--overwrite", action="store_true", help="replace the head and body of this name, if the group has them already")
     ap.add_argument("--credit", action="append", default=[], help="an asset that is not CC0: title, author, licence, address")
     ap.add_argument("--eyes-to-seam", type=float, help="new group: metres from the eye line down to the neck seam (default: just under the chin)")
+    ap.add_argument("--jaw-lift-side", type=float, help=f"new group: metres the seam rises from under the chin to under the ears (default {hg.JAW_LIFT_SIDE})")
+    ap.add_argument("--jaw-lift-back", type=float, help=f"new group: metres it rises to the back of the neck (default {hg.JAW_LIFT_BACK})")
     ap.add_argument("--sex", choices=("female", "male"), help="new group: whose MakeHuman targets make its body sliders "
                     "(default: from the group's name, such as female_medium_humanoid_m)")
     ap.add_argument("--animations-from", default=ANIMATIONS, help="new group: the group folder whose clips are converted")
@@ -378,6 +380,7 @@ def main(argv=None):
             raise SystemExit(f"{what} {value}: use lowercase letters, digits and underscores")
     pack = Path(args.pack)
     group = pack / "groups" / args.group
+    hg.use_group(group)
     if pack.resolve() not in [p.resolve() for p in packcheck.pack_folders(packcheck.ROOT)] and \
             pack.resolve().parent.name not in ("packs", "mods"):
         raise SystemExit(f"--pack {pack}: a pack is a folder in packs/ or mods/, such as mods/my_people")
@@ -417,7 +420,8 @@ def main(argv=None):
         ref = select(c, [*base, *short])
         used = np.unique(c.faces[np.isin(c.face_part, [*base, *short])])
         seam = args.eyes_to_seam or seam_below_eyes(c, base, jaw)
-        hg.cmd_contract(SimpleNamespace(source=args.source, group=str(group), eyes_to_seam=seam), ref, prov)
+        hg.cmd_contract(SimpleNamespace(source=args.source, group=str(group), eyes_to_seam=seam,
+                                        jaw_lift_side=args.jaw_lift_side, jaw_lift_back=args.jaw_lift_back), ref, prov)
         seed_expressions(group, ref, names, moved[used], prov)
         convert_animations(Path(args.animations_from), group)
     else:

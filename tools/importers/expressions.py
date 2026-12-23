@@ -275,6 +275,7 @@ def main(argv=None):
     p.add_argument("--force", action="store_true")
     p.add_argument("--ict", default=str(ICT))
     args = ap.parse_args(argv)
+    hg.use_group(args.group)
     {"seed": cmd_seed}[args.cmd](args)
 
 

@@ -2,10 +2,11 @@
 group: female_medium_humanoid_m
 body: young_human
 skin: young_human
-head: claudia
-face: claudia
+head: young_human
+face: young_human
 face_animation: talk_test
-sliders: { weight: 1.0 }    # 0 is her own shape, 1 the heaviest; save to see it change in the viewer
+sliders:    # 0 is her own shape, 1 the heaviest; save to see it change in the viewer
+  weight: 1.0
 initial_outfit:
   - shorts/denim_shorts
   - camisole/camisole

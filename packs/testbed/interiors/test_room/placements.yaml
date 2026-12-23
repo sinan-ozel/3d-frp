@@ -27,8 +27,12 @@ carla_head:
   npc: testbed/npc/carla_head_young_human_body
   at: [0.0, 0.0, 1.3]
 
-claudia_head:
-  npc: testbed/npc/claudia_head_young_human_body
+# claudia_head:
+#   npc: testbed/npc/claudia_head_young_human_body
+#   at: [0.9, 0.0, 1.3]
+
+jenna:
+  npc: testbed/npc/jenna
   at: [0.9, 0.0, 1.3]
 
 # Seam test, male_medium_humanoid_m: four heads on the young_man body, in a row behind the table.

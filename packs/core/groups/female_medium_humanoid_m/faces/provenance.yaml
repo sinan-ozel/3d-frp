@@ -51,3 +51,442 @@ claudia.normal.png:
     by Renderpeople (https://sketchfab.com/renderpeople) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
   fetched: '2026-12-14'
   changes: cropped from the source texture to the head's UVs, with a strip for the neck band sampled from it
+poise.png:
+  source: https://sketchfab.com/3d-models/professional-poise-0d40e045d60d49788d1605631fae359a
+  title: Professional Poise
+  author: XRProfXR
+  author_url: https://sketchfab.com/pinckneyb
+  licence: CC-BY-4.0
+  licence_url: http://creativecommons.org/licenses/by/4.0/
+  attribution: This work is based on "Professional Poise" (https://sketchfab.com/3d-models/professional-poise-0d40e045d60d49788d1605631fae359a)
+    by XRProfXR (https://sketchfab.com/pinckneyb) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  fetched: '2026-12-21'
+  changes: baked from the source's face onto the UVs of the group's head (young_human); scalp, ears and nape from that head's
+    texture, tinted to the source's skin
+hands_on_hips.png:
+  source: https://sketchfab.com/3d-models/base-figure-standing-hands-on-hips-3df33bdf65ca46c2a3277773f425cfd4
+  title: 'Base Figure: Standing, Hands on Hips'
+  author: XRProfXR
+  author_url: https://sketchfab.com/pinckneyb
+  licence: CC-BY-4.0
+  licence_url: http://creativecommons.org/licenses/by/4.0/
+  attribution: 'This work is based on "Base Figure: Standing, Hands on Hips" (https://sketchfab.com/3d-models/base-figure-standing-hands-on-hips-3df33bdf65ca46c2a3277773f425cfd4)
+    by XRProfXR (https://sketchfab.com/pinckneyb) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)'
+  fetched: '2026-12-21'
+  changes: baked from the source's face onto the UVs of the group's head (young_human); scalp, ears and nape from that head's
+    texture, tinted to the source's skin
+gothic_gown.png:
+  source: https://sketchfab.com/3d-models/gothic-lace-gown-in-motion-88f33e0875d64d1ea0f3e4f64e9449bc
+  title: Gothic Lace Gown in Motion
+  author: XRProfXR
+  author_url: https://sketchfab.com/pinckneyb
+  licence: CC-BY-4.0
+  licence_url: http://creativecommons.org/licenses/by/4.0/
+  attribution: This work is based on "Gothic Lace Gown in Motion" (https://sketchfab.com/3d-models/gothic-lace-gown-in-motion-88f33e0875d64d1ea0f3e4f64e9449bc)
+    by XRProfXR (https://sketchfab.com/pinckneyb) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  fetched: '2026-12-21'
+  changes: baked from the source's face onto the UVs of the group's head (young_human); scalp, ears and nape from that head's
+    texture, tinted to the source's skin
+green_elegance.png:
+  source: https://sketchfab.com/3d-models/green-elegance-in-bloom-cc3469a8ae314e2789d13aa06bd76097
+  title: Green Elegance in Bloom
+  author: XRProfXR
+  author_url: https://sketchfab.com/pinckneyb
+  licence: CC-BY-4.0
+  licence_url: http://creativecommons.org/licenses/by/4.0/
+  attribution: This work is based on "Green Elegance in Bloom" (https://sketchfab.com/3d-models/green-elegance-in-bloom-cc3469a8ae314e2789d13aa06bd76097)
+    by XRProfXR (https://sketchfab.com/pinckneyb) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  fetched: '2026-12-21'
+  changes: baked from the source's face onto the UVs of the group's head (young_human); scalp, ears and nape from that head's
+    texture, tinted to the source's skin
+minimalist.png:
+  source: https://sketchfab.com/3d-models/midnight-minimalist-2908a708850942f58ae2c839bb04f960
+  title: Midnight Minimalist
+  author: restore50
+  author_url: https://sketchfab.com/restore50
+  licence: CC-BY-4.0
+  licence_url: http://creativecommons.org/licenses/by/4.0/
+  attribution: This work is based on "Midnight Minimalist" (https://sketchfab.com/3d-models/midnight-minimalist-2908a708850942f58ae2c839bb04f960)
+    by restore50 (https://sketchfab.com/restore50) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  fetched: '2026-12-21'
+  changes: baked from the source's face onto the UVs of the group's head (young_human); scalp, ears and nape from that head's
+    texture, tinted to the source's skin
+painted_oc.png:
+  source: https://sketchfab.com/3d-models/hand-painted-fantasy-oc-cc8a021aca01412c8dc541a8537bfde0
+  title: Hand-Painted Fantasy OC
+  author: zer023
+  author_url: https://sketchfab.com/zer023
+  licence: CC-BY-4.0
+  licence_url: http://creativecommons.org/licenses/by/4.0/
+  attribution: This work is based on "Hand-Painted Fantasy OC" (https://sketchfab.com/3d-models/hand-painted-fantasy-oc-cc8a021aca01412c8dc541a8537bfde0)
+    by zer023 (https://sketchfab.com/zer023) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  fetched: '2026-12-21'
+  changes: baked from the source's face onto the UVs of the group's head (young_human); scalp, ears and nape from that head's
+    texture, tinted to the source's skin
+painted_oc.normal.png:
+  source: https://sketchfab.com/3d-models/hand-painted-fantasy-oc-cc8a021aca01412c8dc541a8537bfde0
+  title: Hand-Painted Fantasy OC
+  author: zer023
+  author_url: https://sketchfab.com/zer023
+  licence: CC-BY-4.0
+  licence_url: http://creativecommons.org/licenses/by/4.0/
+  attribution: This work is based on "Hand-Painted Fantasy OC" (https://sketchfab.com/3d-models/hand-painted-fantasy-oc-cc8a021aca01412c8dc541a8537bfde0)
+    by zer023 (https://sketchfab.com/zer023) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  fetched: '2026-12-21'
+  changes: cropped from the source texture to the head's UVs, with a strip for the neck band sampled from it
+executive.png:
+  source: https://sketchfab.com/3d-models/confident-executive-portrait-4abee8fbe8994190a96f7a8699286b1c
+  title: Confident Executive Portrait
+  author: XRProfXR
+  author_url: https://sketchfab.com/pinckneyb
+  licence: CC-BY-4.0
+  licence_url: http://creativecommons.org/licenses/by/4.0/
+  attribution: This work is based on "Confident Executive Portrait" (https://sketchfab.com/3d-models/confident-executive-portrait-4abee8fbe8994190a96f7a8699286b1c)
+    by XRProfXR (https://sketchfab.com/pinckneyb) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  fetched: '2026-12-21'
+  changes: baked from the source's face onto the UVs of the group's head (young_human); scalp, ears and nape from that head's
+    texture, tinted to the source's skin
+photo_test.png:
+  source: created/test-face.x4.png
+  title: face from a portrait, photo_test
+  author: 'generated: see the portrait''s own record'
+  licence: that of the portrait
+  made: '2026-12-23'
+  changes: the portrait warped onto the UVs of young_human's face by its 478 MediaPipe landmarks and the head's (tools/face_photo/fit.py);
+    the rest of young_human's texture tinted to the portrait's skin
+f01.png:
+  source: created/faces/f01.x4.png
+  title: face from a portrait, f01
+  author: 'generated: see the portrait''s own record'
+  licence: that of the portrait
+  made: '2026-12-23'
+  changes: the portrait warped onto the UVs of young_human's face by its 478 MediaPipe landmarks and the head's (tools/face_photo/fit.py);
+    the rest of young_human's texture tinted to the portrait's skin
+f02.png:
+  source: created/faces/f02.x4.png
+  title: face from a portrait, f02
+  author: 'generated: see the portrait''s own record'
+  licence: that of the portrait
+  made: '2026-12-23'
+  changes: the portrait warped onto the UVs of young_human's face by its 478 MediaPipe landmarks and the head's (tools/face_photo/fit.py);
+    the rest of young_human's texture tinted to the portrait's skin
+f03.png:
+  source: created/faces/f03.x4.png
+  title: face from a portrait, f03
+  author: 'generated: see the portrait''s own record'
+  licence: that of the portrait
+  made: '2026-12-23'
+  changes: the portrait warped onto the UVs of young_human's face by its 478 MediaPipe landmarks and the head's (tools/face_photo/fit.py);
+    the rest of young_human's texture tinted to the portrait's skin
+f04.png:
+  source: created/faces/f04.x4.png
+  title: face from a portrait, f04
+  author: 'generated: see the portrait''s own record'
+  licence: that of the portrait
+  made: '2026-12-23'
+  changes: the portrait warped onto the UVs of young_human's face by its 478 MediaPipe landmarks and the head's (tools/face_photo/fit.py);
+    the rest of young_human's texture tinted to the portrait's skin
+f05.png:
+  source: created/faces/f05.x4.png
+  title: face from a portrait, f05
+  author: 'generated: see the portrait''s own record'
+  licence: that of the portrait
+  made: '2026-12-23'
+  changes: the portrait warped onto the UVs of young_human's face by its 478 MediaPipe landmarks and the head's (tools/face_photo/fit.py);
+    the rest of young_human's texture tinted to the portrait's skin
+f06.png:
+  source: created/faces/f06.x4.png
+  title: face from a portrait, f06
+  author: 'generated: see the portrait''s own record'
+  licence: that of the portrait
+  made: '2026-12-23'
+  changes: the portrait warped onto the UVs of young_human's face by its 478 MediaPipe landmarks and the head's (tools/face_photo/fit.py);
+    the rest of young_human's texture tinted to the portrait's skin
+f07.png:
+  source: created/faces/f07.x4.png
+  title: face from a portrait, f07
+  author: 'generated: see the portrait''s own record'
+  licence: that of the portrait
+  made: '2026-12-23'
+  changes: the portrait warped onto the UVs of young_human's face by its 478 MediaPipe landmarks and the head's (tools/face_photo/fit.py);
+    the rest of young_human's texture tinted to the portrait's skin
+f08.png:
+  source: created/faces/f08.x4.png
+  title: face from a portrait, f08
+  author: 'generated: see the portrait''s own record'
+  licence: that of the portrait
+  made: '2026-12-23'
+  changes: the portrait warped onto the UVs of young_human's face by its 478 MediaPipe landmarks and the head's (tools/face_photo/fit.py);
+    the rest of young_human's texture tinted to the portrait's skin
+f09.png:
+  source: created/faces/f09.x4.png
+  title: face from a portrait, f09
+  author: 'generated: see the portrait''s own record'
+  licence: that of the portrait
+  made: '2026-12-23'
+  changes: the portrait warped onto the UVs of young_human's face by its 478 MediaPipe landmarks and the head's (tools/face_photo/fit.py);
+    the rest of young_human's texture tinted to the portrait's skin
+f10.png:
+  source: created/faces/f10.x4.png
+  title: face from a portrait, f10
+  author: 'generated: see the portrait''s own record'
+  licence: that of the portrait
+  made: '2026-12-23'
+  changes: the portrait warped onto the UVs of young_human's face by its 478 MediaPipe landmarks and the head's (tools/face_photo/fit.py);
+    the rest of young_human's texture tinted to the portrait's skin
+f11.png:
+  source: created/faces/f11.x4.png
+  title: face from a portrait, f11
+  author: 'generated: see the portrait''s own record'
+  licence: that of the portrait
+  made: '2026-12-23'
+  changes: the portrait warped onto the UVs of young_human's face by its 478 MediaPipe landmarks and the head's (tools/face_photo/fit.py);
+    the rest of young_human's texture tinted to the portrait's skin
+f12.png:
+  source: created/faces/f12.x4.png
+  title: face from a portrait, f12
+  author: 'generated: see the portrait''s own record'
+  licence: that of the portrait
+  made: '2026-12-23'
+  changes: the portrait warped onto the UVs of young_human's face by its 478 MediaPipe landmarks and the head's (tools/face_photo/fit.py);
+    the rest of young_human's texture tinted to the portrait's skin
+f13.png:
+  source: created/faces/f13.x4.png
+  title: face from a portrait, f13
+  author: 'generated: see the portrait''s own record'
+  licence: that of the portrait
+  made: '2026-12-23'
+  changes: the portrait warped onto the UVs of young_human's face by its 478 MediaPipe landmarks and the head's (tools/face_photo/fit.py);
+    the rest of young_human's texture tinted to the portrait's skin
+f14.png:
+  source: created/faces/f14.x4.png
+  title: face from a portrait, f14
+  author: 'generated: see the portrait''s own record'
+  licence: that of the portrait
+  made: '2026-12-23'
+  changes: the portrait warped onto the UVs of young_human's face by its 478 MediaPipe landmarks and the head's (tools/face_photo/fit.py);
+    the rest of young_human's texture tinted to the portrait's skin
+f15.png:
+  source: created/faces/f15.x4.png
+  title: face from a portrait, f15
+  author: 'generated: see the portrait''s own record'
+  licence: that of the portrait
+  made: '2026-12-23'
+  changes: the portrait warped onto the UVs of young_human's face by its 478 MediaPipe landmarks and the head's (tools/face_photo/fit.py);
+    the rest of young_human's texture tinted to the portrait's skin
+f16.png:
+  source: created/faces/f16.x4.png
+  title: face from a portrait, f16
+  author: 'generated: see the portrait''s own record'
+  licence: that of the portrait
+  made: '2026-12-23'
+  changes: the portrait warped onto the UVs of young_human's face by its 478 MediaPipe landmarks and the head's (tools/face_photo/fit.py);
+    the rest of young_human's texture tinted to the portrait's skin
+f17.png:
+  source: created/faces/f17.x4.png
+  title: face from a portrait, f17
+  author: 'generated: see the portrait''s own record'
+  licence: that of the portrait
+  made: '2026-12-23'
+  changes: the portrait warped onto the UVs of young_human's face by its 478 MediaPipe landmarks and the head's (tools/face_photo/fit.py);
+    the rest of young_human's texture tinted to the portrait's skin
+f18.png:
+  source: created/faces/f18.x4.png
+  title: face from a portrait, f18
+  author: 'generated: see the portrait''s own record'
+  licence: that of the portrait
+  made: '2026-12-23'
+  changes: the portrait warped onto the UVs of young_human's face by its 478 MediaPipe landmarks and the head's (tools/face_photo/fit.py);
+    the rest of young_human's texture tinted to the portrait's skin
+f19.png:
+  source: created/faces/f19.x4.png
+  title: face from a portrait, f19
+  author: 'generated: see the portrait''s own record'
+  licence: that of the portrait
+  made: '2026-12-23'
+  changes: the portrait warped onto the UVs of young_human's face by its 478 MediaPipe landmarks and the head's (tools/face_photo/fit.py);
+    the rest of young_human's texture tinted to the portrait's skin
+f20.png:
+  source: created/faces/f20.x4.png
+  title: face from a portrait, f20
+  author: 'generated: see the portrait''s own record'
+  licence: that of the portrait
+  made: '2026-12-23'
+  changes: the portrait warped onto the UVs of young_human's face by its 478 MediaPipe landmarks and the head's (tools/face_photo/fit.py);
+    the rest of young_human's texture tinted to the portrait's skin
+f21.png:
+  source: created/faces/f21.x4.png
+  title: face from a portrait, f21
+  author: 'generated: see the portrait''s own record'
+  licence: that of the portrait
+  made: '2026-12-23'
+  changes: the portrait warped onto the UVs of young_human's face by its 478 MediaPipe landmarks and the head's (tools/face_photo/fit.py);
+    the rest of young_human's texture tinted to the portrait's skin
+f22.png:
+  source: created/faces/f22.x4.png
+  title: face from a portrait, f22
+  author: 'generated: see the portrait''s own record'
+  licence: that of the portrait
+  made: '2026-12-23'
+  changes: the portrait warped onto the UVs of young_human's face by its 478 MediaPipe landmarks and the head's (tools/face_photo/fit.py);
+    the rest of young_human's texture tinted to the portrait's skin
+f23.png:
+  source: created/faces/f23.x4.png
+  title: face from a portrait, f23
+  author: 'generated: see the portrait''s own record'
+  licence: that of the portrait
+  made: '2026-12-23'
+  changes: the portrait warped onto the UVs of young_human's face by its 478 MediaPipe landmarks and the head's (tools/face_photo/fit.py);
+    the rest of young_human's texture tinted to the portrait's skin
+f24.png:
+  source: created/faces/f24.x4.png
+  title: face from a portrait, f24
+  author: 'generated: see the portrait''s own record'
+  licence: that of the portrait
+  made: '2026-12-23'
+  changes: the portrait warped onto the UVs of young_human's face by its 478 MediaPipe landmarks and the head's (tools/face_photo/fit.py);
+    the rest of young_human's texture tinted to the portrait's skin
+f25.png:
+  source: created/faces/f25.x4.png
+  title: face from a portrait, f25
+  author: 'generated: see the portrait''s own record'
+  licence: that of the portrait
+  made: '2026-12-23'
+  changes: the portrait warped onto the UVs of young_human's face by its 478 MediaPipe landmarks and the head's (tools/face_photo/fit.py);
+    the rest of young_human's texture tinted to the portrait's skin
+f26.png:
+  source: created/faces/f26.x4.png
+  title: face from a portrait, f26
+  author: 'generated: see the portrait''s own record'
+  licence: that of the portrait
+  made: '2026-12-23'
+  changes: the portrait warped onto the UVs of young_human's face by its 478 MediaPipe landmarks and the head's (tools/face_photo/fit.py);
+    the rest of young_human's texture tinted to the portrait's skin
+f27.png:
+  source: created/faces/f27.x4.png
+  title: face from a portrait, f27
+  author: 'generated: see the portrait''s own record'
+  licence: that of the portrait
+  made: '2026-12-23'
+  changes: the portrait warped onto the UVs of young_human's face by its 478 MediaPipe landmarks and the head's (tools/face_photo/fit.py);
+    the rest of young_human's texture tinted to the portrait's skin
+f28.png:
+  source: created/faces/f28.x4.png
+  title: face from a portrait, f28
+  author: 'generated: see the portrait''s own record'
+  licence: that of the portrait
+  made: '2026-12-23'
+  changes: the portrait warped onto the UVs of young_human's face by its 478 MediaPipe landmarks and the head's (tools/face_photo/fit.py);
+    the rest of young_human's texture tinted to the portrait's skin
+f29.png:
+  source: created/faces/f29.x4.png
+  title: face from a portrait, f29
+  author: 'generated: see the portrait''s own record'
+  licence: that of the portrait
+  made: '2026-12-23'
+  changes: the portrait warped onto the UVs of young_human's face by its 478 MediaPipe landmarks and the head's (tools/face_photo/fit.py);
+    the rest of young_human's texture tinted to the portrait's skin
+f30.png:
+  source: created/faces/f30.x4.png
+  title: face from a portrait, f30
+  author: 'generated: see the portrait''s own record'
+  licence: that of the portrait
+  made: '2026-12-23'
+  changes: the portrait warped onto the UVs of young_human's face by its 478 MediaPipe landmarks and the head's (tools/face_photo/fit.py);
+    the rest of young_human's texture tinted to the portrait's skin
+f31.png:
+  source: created/faces/f31.x4.png
+  title: face from a portrait, f31
+  author: 'generated: see the portrait''s own record'
+  licence: that of the portrait
+  made: '2026-12-23'
+  changes: the portrait warped onto the UVs of young_human's face by its 478 MediaPipe landmarks and the head's (tools/face_photo/fit.py);
+    the rest of young_human's texture tinted to the portrait's skin
+f32.png:
+  source: created/faces/f32.x4.png
+  title: face from a portrait, f32
+  author: 'generated: see the portrait''s own record'
+  licence: that of the portrait
+  made: '2026-12-23'
+  changes: the portrait warped onto the UVs of young_human's face by its 478 MediaPipe landmarks and the head's (tools/face_photo/fit.py);
+    the rest of young_human's texture tinted to the portrait's skin
+f33.png:
+  source: created/faces/f33.x4.png
+  title: face from a portrait, f33
+  author: 'generated: see the portrait''s own record'
+  licence: that of the portrait
+  made: '2026-12-23'
+  changes: the portrait warped onto the UVs of young_human's face by its 478 MediaPipe landmarks and the head's (tools/face_photo/fit.py);
+    the rest of young_human's texture tinted to the portrait's skin
+f34.png:
+  source: created/faces/f34.x4.png
+  title: face from a portrait, f34
+  author: 'generated: see the portrait''s own record'
+  licence: that of the portrait
+  made: '2026-12-23'
+  changes: the portrait warped onto the UVs of young_human's face by its 478 MediaPipe landmarks and the head's (tools/face_photo/fit.py);
+    the rest of young_human's texture tinted to the portrait's skin
+f35.png:
+  source: created/faces/f35.x4.png
+  title: face from a portrait, f35
+  author: 'generated: see the portrait''s own record'
+  licence: that of the portrait
+  made: '2026-12-23'
+  changes: the portrait warped onto the UVs of young_human's face by its 478 MediaPipe landmarks and the head's (tools/face_photo/fit.py);
+    the rest of young_human's texture tinted to the portrait's skin
+f36.png:
+  source: created/faces/f36.x4.png
+  title: face from a portrait, f36
+  author: 'generated: see the portrait''s own record'
+  licence: that of the portrait
+  made: '2026-12-23'
+  changes: the portrait warped onto the UVs of young_human's face by its 478 MediaPipe landmarks and the head's (tools/face_photo/fit.py);
+    the rest of young_human's texture tinted to the portrait's skin
+e01.png:
+  source: created/faces/e01.x4.png
+  title: face from a portrait, e01
+  author: 'generated: see the portrait''s own record'
+  licence: that of the portrait
+  made: '2026-12-23'
+  changes: the portrait warped onto the UVs of young_human's face by its 478 MediaPipe landmarks and the head's (tools/face_photo/fit.py);
+    the rest of young_human's texture tinted to the portrait's skin
+e02.png:
+  source: created/faces/e02.x4.png
+  title: face from a portrait, e02
+  author: 'generated: see the portrait''s own record'
+  licence: that of the portrait
+  made: '2026-12-23'
+  changes: the portrait warped onto the UVs of young_human's face by its 478 MediaPipe landmarks and the head's (tools/face_photo/fit.py);
+    the rest of young_human's texture tinted to the portrait's skin
+e03.png:
+  source: created/faces/e03.x4.png
+  title: face from a portrait, e03
+  author: 'generated: see the portrait''s own record'
+  licence: that of the portrait
+  made: '2026-12-23'
+  changes: the portrait warped onto the UVs of young_human's face by its 478 MediaPipe landmarks and the head's (tools/face_photo/fit.py);
+    the rest of young_human's texture tinted to the portrait's skin
+e04.png:
+  source: created/faces/e04.x4.png
+  title: face from a portrait, e04
+  author: 'generated: see the portrait''s own record'
+  licence: that of the portrait
+  made: '2026-12-23'
+  changes: the portrait warped onto the UVs of young_human's face by its 478 MediaPipe landmarks and the head's (tools/face_photo/fit.py);
+    the rest of young_human's texture tinted to the portrait's skin
+e05.png:
+  source: created/faces/e05.x4.png
+  title: face from a portrait, e05
+  author: 'generated: see the portrait''s own record'
+  licence: that of the portrait
+  made: '2026-12-23'
+  changes: the portrait warped onto the UVs of young_human's face by its 478 MediaPipe landmarks and the head's (tools/face_photo/fit.py);
+    the rest of young_human's texture tinted to the portrait's skin
+e06.png:
+  source: created/faces/e06.x4.png
+  title: face from a portrait, e06
+  author: 'generated: see the portrait''s own record'
+  licence: that of the portrait
+  made: '2026-12-23'
+  changes: the portrait warped onto the UVs of young_human's face by its 478 MediaPipe landmarks and the head's (tools/face_photo/fit.py);
+    the rest of young_human's texture tinted to the portrait's skin

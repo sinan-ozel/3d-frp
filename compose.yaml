@@ -51,6 +51,12 @@ services:
     entrypoint: [python, /repo/tools/importers/packcheck.py]
     network_mode: none
 
+  npc_average:
+    <<: *tool
+    build: tools/importers
+    entrypoint: [python, /repo/tools/importers/npc_average.py]
+    network_mode: none
+
   charactercreator:
     <<: *tool
     build: tools/importers
@@ -131,6 +137,13 @@ services:
     entrypoint: [python, /repo/tools/importers/dehair.py]
     network_mode: none
 
+  # A skin for a group body from a whole scanned person (tools/importers/scan_skin.py).
+  scan_skin:
+    <<: *tool
+    build: tools/importers
+    entrypoint: [python, /repo/tools/importers/scan_skin.py]
+    network_mode: none
+
   animations:
     <<: *tool
     build: tools/importers
@@ -160,6 +173,22 @@ services:
     <<: *tool
     build: tools/importers
     entrypoint: [python, /repo/tools/importers/expressions.py]
+    network_mode: none
+
+  # A face from a photo (docs/agents/face_from_photo.md): MediaPipe Face Landmarker, then the fit to a
+  # group's head. tools/face_photo.
+  face_landmarks:
+    <<: *tool
+    build: tools/face_photo
+    image: 3d-frp-face_photo
+    entrypoint: [python, /repo/tools/face_photo/landmarks.py]
+    network_mode: none
+
+  face_fit:
+    <<: *tool
+    build: tools/face_photo
+    image: 3d-frp-face_photo
+    entrypoint: [python, /repo/tools/face_photo/fit.py]
     network_mode: none
 
   # Lip-sync: speech to an ARKit face clip (Rhubarb Lip Sync, espeak-ng). tools/lipsync.

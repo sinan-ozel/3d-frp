@@ -1,0 +1,42 @@
+# the face fitted to a generated portrait (tools/face_photo): ./run viewer --interior=testbed/interiors/photo_faces
+group: female_medium_humanoid_m
+body: young_human
+skin: young_human
+head: young_human
+face: photo_test
+hair: low_bun
+hair_colour: black
+animation: idle_loop
+face_animation: talk_eyes
+sliders:
+  nose_width: -0.16
+  nose_length: 0.28
+  mouth_width_left: 0.12
+  mouth_width_right: 0.01
+  mouth_corner_left: 0.46
+  mouth_corner_right: 0.56
+  upper_lip_left: -0.01
+  upper_lip_right: -0.02
+  lower_lip: -0.38
+  eye_width_left: 0.02
+  eye_width_right: -0.02
+  eye_height_left: 0.12
+  eye_height_right: 0.28
+  eye_distance_left: 0.34
+  eye_distance_right: 0.31
+  eye_tilt_left: -0.06
+  eye_tilt_right: -0.08
+  upper_lid_tilt_left: 0.02
+  upper_lid_tilt_right: -0.13
+  lower_lid_tilt_left: -0.0
+  lower_lid_tilt_right: -0.01
+  lower_lid_curve_left: -0.11
+  lower_lid_curve_right: -0.13
+  chin_length: -0.92
+  chin_width: -0.42
+  jaw_width_left: -0.88
+  jaw_width_right: -0.6
+initial_outfit:
+  - t_shirt/basic_t_shirt
+  - shorts/denim_shorts
+  - sneakers/red_sneakers

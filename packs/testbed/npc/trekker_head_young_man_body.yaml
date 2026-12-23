@@ -4,5 +4,7 @@ body: young_man
 skin: young_man
 head: trekker
 face: trekker
-sliders: { weight: 1.0, nose_width: 1.0 }
+sliders:
+  weight: 1.0
+  nose_width: 1.0
 face_animation: talk_test
