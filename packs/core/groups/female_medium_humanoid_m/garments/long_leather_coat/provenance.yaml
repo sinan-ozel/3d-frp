@@ -1,0 +1,9 @@
+title: Coat_Material.001_0
+source: https://sketchfab.com/3d-models/long-leather-coat-764454f39058428aa156b12020df27d1
+file: long_leather_coat.glb
+author: sui
+licence: CC-BY-4.0
+fetched: '2026-12-23'
+changes: a garment alone, scaled to the shoulders of bodies/young_human, its sleeves bent onto the arms and stood 4 cm off
+  the skin, 2.5 on the arms (tools/importers/loose.py); put on the group's skeleton, with the sliders of bodies/young_human;
+  textures at most 2048 pixels wide, and no sharper than needed

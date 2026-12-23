@@ -73,7 +73,7 @@ public sealed record Garment(string Id, string Folder, IReadOnlyList<string> Slo
         Parse<List<string>>(Path.Combine(groups.Folder(group), "slots.yaml")) ?? DefaultSlots;
 
     private static readonly List<string> DefaultSlots =
-        ["feet", "legs", "thighs", "waist", "torso", "left_arm", "right_arm", "left_forearm", "right_forearm"];
+        ["feet", "legs", "thighs", "waist", "torso", "left_arm", "right_arm", "left_forearm", "right_forearm", "coat"];
 
     internal static T? Parse<T>(string file) where T : class =>
         File.Exists(file) ? Yaml.Deserialize<T>(File.ReadAllText(file)) : null;

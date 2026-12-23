@@ -24,6 +24,9 @@ the legs (tools/importers/drape.py): for long and full skirts. The skin below th
 --sleeves gives wide sleeves (bell sleeves) chains of their own under the forearms, which swing and are
 pushed aside by the hips and thighs (tools/importers/sleeve.py).
 
+Or it is a .glb of a garment alone, with no body (a coat): --loose scales it to the body's shoulders, bends
+its sleeves onto the arms and stands it off the skin, room for clothes under it (tools/importers/loose.py).
+
 --part picks the mesh to take by (part of) its name in Blender, if the person wears more than one
 thing; give it several times to make one garment of several meshes.
 
@@ -539,6 +542,8 @@ def main(argv=None):
     ap.add_argument("--shorten", type=float, metavar="METRES", help="cut this much off the bottom, such as 0.1 for a top that reaches over the hips")
     ap.add_argument("--author", help="who made the garment (not needed for a download of ./run makehuman)")
     ap.add_argument("--licence", help=f"its licence: {', '.join(LICENCES)}")
+    ap.add_argument("--loose", action="store_true", help="the .glb is a garment alone, with no body: a coat")
+    ap.add_argument("--facing", type=float, default=0.0, help="with --person or --loose: degrees the model is turned from facing +Z")
     ap.add_argument("--hang", nargs="?", const="free", choices=["free", "knee"],
                     help="the cloth below the hips hangs on chains of bones that swing, as a long skirt; "
                          "knee: joints only at the hips and knees, stiff panels, for a narrow skirt")
@@ -584,6 +589,13 @@ def main(argv=None):
         body = pick_body(there, args.body, group)
         c, hides = load_download(downloads, group, there[body])
         origin = "a MakeHuman garment, hung on the body's base mesh by tools/importers/mhclo.py"
+    elif args.loose:
+        import loose
+        hides = None
+        body = pick_body(there, args.body, group)
+        c = loose.put_on(args.source[0], there[body], args.facing)
+        origin = (f"a garment alone, scaled to the shoulders of bodies/{body}, its sleeves bent onto the arms and "
+                  f"stood {loose.LOOSE * 100:g} cm off the skin, {loose.LOOSE_SLEEVE * 100:g} on the arms (tools/importers/loose.py)")
     else:
         hides = None
         c, skin = load_worn(args.source[0], group, args.part)

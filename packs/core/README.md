@@ -302,6 +302,7 @@ c elven_chain_dress torso,$L elven_chain_dress "Elven Chain Dress" 1810 --hang
 c fantasy_gown torso,$L black_fantasy_gown "Black Fantasy Gown" 1917 --hang
 c pencil_skirt $L grey_pencil_skirt "Grey Pencil Skirt" 2581 --hang=knee --bulge=0.015
 c asymmetrical_skirt $L black_asymmetrical_skirt "Black Asymmetrical Skirt" 1252 --hang=knee --bulge=0.015
+./run garment downloaded/clothes/long_leather_coat.glb --loose --pack packs/core --group female_medium_humanoid_m --name long_leather_coat --slots coat --look black_long_leather_coat --label "Black Long Leather Coat" --hang --author sui --licence CC-BY-4.0 --url https://sketchfab.com/3d-models/long-leather-coat-764454f39058428aa156b12020df27d1 --overwrite   # from Sketchfab, not MakeHuman
 K=packs/core/groups/female_medium_humanoid_m
 ./run paint_skin $K/skins/darker_complexion.png $M/community/3006_sports_bra/*.mhclo $M/pants01/clothes/cortu_jeans_shorts/*.mhclo --body $K/bodies/young_human
 ./run paint_skin $K/skins/young_human.png $M/community/3006_sports_bra/*.mhclo $M/pants01/clothes/cortu_jeans_shorts/*.mhclo --body $K/bodies/young_human --smooth-chest
@@ -350,4 +351,5 @@ changes made.
 - This work is based on "Casual Portrait In Black T-Shirt" (https://sketchfab.com/3d-models/casual-portrait-in-black-t-shirt-d5ca4924d52f43a4b013a9a8a32bcca4) by restore50 (https://sketchfab.com/restore50) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
 - This work is based on "Casual Portrait In A White T-Shirt" (https://sketchfab.com/3d-models/casual-portrait-in-a-white-t-shirt-1892c624b9c84cca83e306e60d44b3c6) by restore50 (https://sketchfab.com/restore50) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
 - This work is based on "Leather Pants With Zippers" (https://sketchfab.com/3d-models/leather-pants-with-zippers-00fe265ebb7d4a808f493862cf8cf363) by DaaGHrii (https://sketchfab.com/DaaGHrii) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/): its picture, laid on each group's skin as the overlay `zip_leggings`
+- This work is based on "Long Leather Coat" (https://sketchfab.com/3d-models/long-leather-coat-764454f39058428aa156b12020df27d1) by sui (https://sketchfab.com/jjosh.wwashington) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/): put on female_medium_humanoid_m as the garment `long_leather_coat`
 - This work is based on "RUSTHOWL // The Bonebound Renegade" (https://sketchfab.com/3d-models/rusthowl-the-bonebound-renegade-933907e14aae417bab6a01ae3e14d54f) by Atahan3D (https://sketchfab.com/Atahan3D) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/): its skull, jaw and neck, as the head `skull` of every group

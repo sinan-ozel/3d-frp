@@ -16,7 +16,7 @@ The problem garments solve is **clipping**: skin poking through cloth, because t
 
 ## Slots
 
-A slot is a place on the body. There are nine:
+A slot is a place on the body. There are ten:
 
 | Slot | What it covers |
 | --- | --- |
@@ -27,6 +27,7 @@ A slot is a place on the body. There are nine:
 | `torso` | the chest and belly, without the arms |
 | `left_arm`, `right_arm` | the upper arms, from shoulder to elbow |
 | `left_forearm`, `right_forearm` | the forearms, from elbow to wrist |
+| `coat` | over everything else: a long coat (below) |
 
 Left and right are the character's own. They are separate on purpose, so that a single sleeve or bracer can be worn on one arm.
 
@@ -36,11 +37,13 @@ A garment occupies one or more. Pants take `legs`, `thighs` and `waist`; shorts 
 
 **There are no layers, on purpose.** Tall boots and pants cannot be combined from two garments. Whoever wants that look makes one garment, "tall boots with pants", that occupies all four slots. The same goes for a jacket over a shirt. That is why the word is garment: it is everything worn in its slots, made to fit together.
 
+**The one layer: `coat`.** A coat takes the slot `coat` alone, so it goes over whatever is worn in the others. It is fitted loose, 4 cm off the skin (2.5 on the arms), to leave room for a top, and its skirt hangs on chains (below, Hanging cloth), which the legs push but other clothes do not: what is under it must be tight, such as leggings, a tank top or slim trousers. A skirt on chains, a thick sweater or armour will come through it. An open front has no chain, and the engine joins the cloth only between chains that are next to each other (engine/adapter/DrapeCloth.cs), so the two edges part as the legs push them.
+
 Slots do not say which skin is hidden. That is worked out from the garment's shape, so a top that shows the belly and one that covers it both take `torso`.
 
 ### Who defines the slots
 
-Slot names are reserved words, and each group has one list of them. The nine above are the default. A group with another body lists its own in `<group>/slots.yaml`, which replaces the default:
+Slot names are reserved words, and each group has one list of them. The ten above are the default. A group with another body lists its own in `<group>/slots.yaml`, which replaces the default:
 
 ```yaml
 # a group of snake people
@@ -254,6 +257,25 @@ For clothes you made or changed yourself.
 ```
 
 - If the person wears several things, pick one with `--part` and a piece of its name in Blender. Given several times, it makes one garment of several meshes, such as boots with pants.
+
+### A garment alone
+
+A garment downloaded with no body in it, such as a coat from Sketchfab, standing as worn (arms down and out):
+
+```bash
+./run garment downloaded/clothes/long_leather_coat.glb --loose --pack packs/core --group female_medium_humanoid_m \
+    --name long_leather_coat --slots coat --look black_long_leather_coat --label "Black Long Leather Coat" --hang \
+    --author sui --licence CC-BY-4.0 --url https://sketchfab.com/3d-models/long-leather-coat-764454f39058428aa156b12020df27d1
+```
+
+How it is put on (tools/importers/loose.py):
+
+- It is scaled so the tops of its shoulders are at the body's, and centred on the body's chest.
+- Its sleeves are found below the armpits, out beyond the trunk, and each is bent onto the arm: a point keeps its distance along the sleeve's middle line (from the shoulder joint, at the body's height) and its offset from it, and the line is laid from the body's shoulder joint through the elbow to the wrist. The shoulder eases from the coat's shape into the arm's over 6 cm.
+- Every point is kept 4 cm off the skin (2.5 on the arms) as clothes under it lie: stretched over the hollows and hanging from the bust, as garment.py fits them.
+- A sleeve is weighted as the skin of its arm, the rest as the skin of the trunk and legs.
+
+`--facing` turns a model that does not face +Z. It suits coats and long jackets; a garment that has to lie on the skin is better from MakeHuman.
 
 ### Either way
 

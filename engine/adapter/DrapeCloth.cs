@@ -50,6 +50,7 @@ public partial class DrapeCloth : SkeletonModifier3D
                                                // the hips
     private const float BendThigh = 0.5f;          // of a bend taken out each pass, along the thighs; none at the hips,
                                                // and less from the knees to none at the hem: strong, not rigid
+    private const int Around = 16;             // chains round the body, as tools/importers/drape.py makes them
     private const float Jump = 0.5f;           // metres in one frame: the NPC was put elsewhere, not moved
 
     /// <summary>A leg's capsule in the world: from A to B, of radius R.</summary>
@@ -68,6 +69,8 @@ public partial class DrapeCloth : SkeletonModifier3D
     }
 
     private readonly List<Point[]> _chains = [];           // round the body, each from the top down
+    private readonly List<bool> _joined = [];              // per chain: whether the cloth goes on to the next one; not
+                                                           // across a gap where a chain is missing (a coat open at the front)
     private readonly List<(int Bone, int Child, float Radius, bool Thigh)> _limbs = [];
     private readonly List<float[]> _clear = [];          // per leg capsule, per part of the cloth (Parts): its distance at rest
     private Vector3 _centre;                                // the hips, in the world, this frame
@@ -77,13 +80,15 @@ public partial class DrapeCloth : SkeletonModifier3D
     /// <summary>Hangs the chains among BONES on the skeleton. Null if there are none.</summary>
     public static DrapeCloth? Attach(Skeleton3D skeleton, IEnumerable<string> bones, string name, float flare = 0f, float hold = 1f)
     {
-        var chains = bones.Where(b => b.StartsWith(Prefix))
+        var numbered = bones.Where(b => b.StartsWith(Prefix))
             .GroupBy(b => b[..b.LastIndexOf('_')])
             .Where(g => int.TryParse(g.Key[Prefix.Length..], out _))
             .OrderBy(g => int.Parse(g.Key[Prefix.Length..]))
-            .Select(g => g.OrderBy(b => b, System.StringComparer.Ordinal).Select(skeleton.FindBone).ToArray())
-            .Where(c => c.Length >= 2 && c.All(b => b >= 0))
+            .Select(g => (N: int.Parse(g.Key[Prefix.Length..]),
+                          Bones: g.OrderBy(b => b, System.StringComparer.Ordinal).Select(skeleton.FindBone).ToArray()))
+            .Where(c => c.Bones.Length >= 2 && c.Bones.All(b => b >= 0))
             .ToList();
+        var chains = numbered.Select(c => c.Bones).ToList();
         if (chains.Count == 0)
             return null;
         var cloth = new DrapeCloth { Name = name };
@@ -115,6 +120,9 @@ public partial class DrapeCloth : SkeletonModifier3D
             }).ToArray();
             cloth._chains.Add(points);
         }
+        // the chains are numbered round the body, 0 to Around - 1; a missing number is a gap in the cloth
+        for (int i = 0; i < numbered.Count; i++)
+            cloth._joined.Add((numbered[i].N + 1) % Around == numbered[(i + 1) % numbered.Count].N % Around);
         foreach (var side in new[] { "Left", "Right" })
         {
             cloth.Limb(skeleton, side + "UpperLeg", side + "LowerLeg", Thigh);
@@ -239,7 +247,7 @@ public partial class DrapeCloth : SkeletonModifier3D
                 for (int r = 0; r + 1 < chain.Length; r++)
                     Keep(chain[r], chain[r + 1], chain[r].Target.DistanceTo(chain[r + 1].Target), exact: true);
                 var next = _chains[(i + 1) % _chains.Count];
-                for (int r = 1; r < chain.Length && r < next.Length; r++)
+                for (int r = 1; _joined[i] && r < chain.Length && r < next.Length; r++)
                     Keep(chain[r], next[r], chain[r].Target.DistanceTo(next[r].Target) * Stretch, exact: false);
             }
             foreach (var chain in _chains)
@@ -293,7 +301,7 @@ public partial class DrapeCloth : SkeletonModifier3D
             {
                 @do(k++, [chain[r]]);
                 @do(k++, [chain[r - 1], chain[r]]);
-                if (r < next.Length)
+                if (_joined[i] && r < next.Length)
                 {
                     @do(k++, [chain[r], next[r]]);
                     @do(k++, [chain[r - 1], chain[r], next[r - 1], next[r]]);

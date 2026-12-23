@@ -31,7 +31,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 DEFINES = ("reference", "skeleton")
 NOT_PARTS = {"provenance.yaml", "README.md"}
-SLOTS = ("feet", "legs", "thighs", "waist", "torso", "left_arm", "right_arm", "left_forearm", "right_forearm")
+SLOTS = ("feet", "legs", "thighs", "waist", "torso", "left_arm", "right_arm", "left_forearm", "right_forearm", "coat")
 GARMENT_FILES = ("garment", "provenance")          # the .yaml files of a garment that are not looks
 OVERLAY_FILES = ("overlay", "provenance")          # and of an overlay
 HAIR_FILES = ("hair", "provenance", "neutral")     # and of a hair
