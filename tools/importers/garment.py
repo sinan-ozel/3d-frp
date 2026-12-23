@@ -3,7 +3,7 @@
   ./run garment SOURCE --pack packs/core --group female_medium_humanoid_m --name jeans
                 --slots legs,thighs,waist --look blue_jeans --label "Blue Jeans"
                 --author "Who made it" --licence CC0-1.0 [--body young_human] [--url https://...]
-                [--part jeans_mesh] [--shorten 0.1] [--hang] [--overwrite]
+                [--part jeans_mesh] [--shorten 0.1] [--hang [knee]] [--bulge 0.015] [--overwrite]
 
 SOURCE is the .mhclo file of a garment downloaded from MakeHuman's community, with its other files next
 to it; no Blender is needed (tools/importers/mhclo.py). Several .mhclo files make one garment, such as a
@@ -19,6 +19,8 @@ person whose body the group already has, wearing the garment. Written:
 
 --hang hangs the cloth below the hips on chains of bones of its own, which swing and are pushed aside by
 the legs (tools/importers/drape.py): for long and full skirts. The skin below the hips is then never hidden.
+--hang knee puts the chains' joints only at the hips and the knees, so a narrow skirt moves in stiff panels;
+--bulge 0.015 stands the cloth below the hips that far further out, room for the thighs.
 
 --part picks the mesh to take by (part of) its name in Blender, if the person wears more than one
 thing; give it several times to make one garment of several meshes.
@@ -534,7 +536,11 @@ def main(argv=None):
     ap.add_argument("--shorten", type=float, metavar="METRES", help="cut this much off the bottom, such as 0.1 for a top that reaches over the hips")
     ap.add_argument("--author", help="who made the garment (not needed for a download of ./run makehuman)")
     ap.add_argument("--licence", help=f"its licence: {', '.join(LICENCES)}")
-    ap.add_argument("--hang", action="store_true", help="the cloth below the hips hangs on chains of bones that swing, as a long skirt")
+    ap.add_argument("--hang", nargs="?", const="free", choices=["free", "knee"],
+                    help="the cloth below the hips hangs on chains of bones that swing, as a long skirt; "
+                         "knee: joints only at the hips and knees, stiff panels, for a narrow skirt")
+    ap.add_argument("--bulge", type=float, default=0.0, metavar="M",
+                    help="with --hang: metres the cloth below the hips stands further out from the legs")
     ap.add_argument("--overwrite", action="store_true", help="replace the mesh, slots and this look of a garment that exists")
     args = ap.parse_args(argv)
     credit(args, ap)
@@ -598,7 +604,7 @@ def main(argv=None):
     morphs, fitted = fit(c, body, there[body], given=hides, multiplier=multipliers(out))
     if args.hang:
         b = load_cooked(there[body])
-        c, made, top = hanging.add_chains(c)
+        c, made, top = hanging.add_chains(c, knee=args.hang == "knee", by=args.bulge)
         if not made:
             raise SystemExit(f"--hang: the cloth hangs less than {hanging.LONG:g} m below the hips; leave it out")
         fitted = hanging.free_below(fitted, b.verts, b.faces, top)

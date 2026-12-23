@@ -10,9 +10,13 @@ engine moves them as one cloth, and the legs push it (engine/adapter/DrapeCloth.
 garment is carried by the legs: their weights go to Hips, so a raised thigh does not open the cloth
 at the waist.
 
+A narrow skirt (a pencil skirt) hangs with --hang knee: its chains have joints only at the hips and the
+knees, so the cloth over each thigh is one stiff panel that a thigh swings out whole. With --bulge the
+cloth below the hips first stands that much further out from the legs.
+
 Used by tools/importers/garment.py with --hang; on its own, to add chains to a garment imported before:
 
-  python drape.py <group>/garments/<name>/mesh.glb ...
+  python drape.py [--knee] [--bulge 0.015] <group>/garments/<name>/mesh.glb ...
 """
 
 import sys
@@ -35,6 +39,8 @@ EASE = 0.04              # metres over which the cloth eases from the body's wei
 JOIN = 0.3              # of a bone, either side of a joint, over which a vertex goes from one bone to the next
 LETTERS = "abcdefg"     # bone names end in letters: numbers at the end of a name are taken off on loading
 PREFIX = "Drape_"
+KNEE_BELOW = 0.05        # metres: with knee joints, cloth that ends less than this below the knee has none there
+BULGE_OVER = 0.12        # metres below the hips over which a bulge grows to its full width
 
 
 def top_of(c):
@@ -50,8 +56,31 @@ def angles(verts, centre):
     return np.degrees(np.arctan2(d[:, 0], d[:, 1])) % 360       # 0 is the front, 90 the left
 
 
-def chains(c, top):
-    """[(n, [points from the top down])] on the cloth below TOP; [] if it is too short."""
+def knee_of(c):
+    """Height of the knees in the rest pose."""
+    legs = [c.pos(n) for n in ("LeftLowerLeg", "RightLowerLeg")]
+    if any(p is None for p in legs):
+        raise SystemExit("the skeleton has no LeftLowerLeg and RightLowerLeg for joints at the knees")
+    return float(np.mean([p[1] for p in legs]))
+
+
+def bulge(c, top, by):
+    """Moves the cloth below TOP BY metres further out from the middle of the hanging cloth, growing over
+    BULGE_OVER from the hips down: room for a thigh to swing before it reaches the cloth."""
+    hang = c.verts[:, 1] < top
+    if not hang.any() or by <= 0:
+        return
+    centre = c.verts[hang][:, [0, 2]].mean(0)
+    out = c.verts[:, [0, 2]] - centre
+    out /= np.linalg.norm(out, axis=1, keepdims=True).clip(1e-6)
+    grow = np.clip((top - c.verts[:, 1]) / BULGE_OVER, 0, 1)
+    grow = grow * grow * (3 - 2 * grow)
+    c.verts[:, [0, 2]] += out * (by * grow)[:, None]
+
+
+def chains(c, top, knee=None):
+    """[(n, [points from the top down])] on the cloth below TOP; [] if it is too short. With KNEE (a
+    height), the joints are at the top, at KNEE if the cloth goes on far enough below it, and at the hem."""
     hang = c.verts[:, 1] < top
     if hang.sum() == 0 or top - c.verts[hang, 1].min() < LONG:
         return []
@@ -67,14 +96,20 @@ def chains(c, top):
         length = top - v[:, 1].min()
         if length < LONG:
             continue
-        count = int(np.clip(round(length / BONE), 2, MOST))
-        levels = top - length * np.arange(count + 1) / count
+        if knee is None:
+            count = int(np.clip(round(length / BONE), 2, MOST))
+            levels = top - length * np.arange(count + 1) / count
+        else:
+            hem = top - length
+            levels = np.array([top, knee, hem] if hem < knee - KNEE_BELOW else [top, hem])
+            count = len(levels) - 1
         direction = np.array([np.sin(np.radians(n * step)), np.cos(np.radians(n * step))])
         points = []
         for y in levels:
-            ring = hang & (np.abs(c.verts[:, 1] - y) < length / count / 2 + 0.01)
+            half = length / count / 2 + 0.01 if knee is None else 0.03
+            ring = hang & (np.abs(c.verts[:, 1] - y) < half)
             mid = c.verts[ring][:, [0, 2]].mean(0) if ring.any() else centre
-            near = v[np.abs(v[:, 1] - y) < length / count / 2 + 0.01]
+            near = v[np.abs(v[:, 1] - y) < half]
             r = np.median((near[:, [0, 2]] - mid) @ direction) if len(near) else 0.0
             xz = mid + max(r, 0.0) * direction
             points.append([xz[0], y, xz[1]])
@@ -93,11 +128,13 @@ def legs_of(names, parents):
     return sorted(legs)
 
 
-def add_chains(c):
-    """C with the chains' bones added under Hips and its hanging cloth weighted to them.
+def add_chains(c, knee=False, by=0.0):
+    """C with the chains' bones added under Hips and its hanging cloth weighted to them; KNEE: joints only
+    at the hips and the knees; BY: metres of bulge (bulge()).
     Returns (C, [(n, bone names from the top down, the last carrying nothing)], top)."""
     top = top_of(c)
-    found = chains(c, top)
+    bulge(c, top, by)
+    found = chains(c, top, knee_of(c) if knee else None)
     if not found:
         return c, [], top
     hips = c.bone("Hips")
@@ -131,8 +168,7 @@ def add_chains(c):
             on = (k == n) & hang
             if not on.any():
                 continue
-            seg = (top - points[-1][1]) / len(bones)
-            s = (top - c.verts[on, 1]) / seg                       # along the chain, in bones
+            s = np.interp(-c.verts[on, 1], -points[:, 1], np.arange(len(points)))   # along the chain, in bones
             at = np.clip(s, 0, len(bones) - 1e-6)
             rows = np.flatnonzero(on)
             # on its own bone, blended with the next only near the joint between them: a long blend of two that
@@ -176,12 +212,17 @@ MATERIAL = {"name": "garment", "doubleSided": True, "pbrMetallicRoughness": {
 
 
 def main():
-    for path in map(Path, sys.argv[1:]):
+    args = sys.argv[1:]
+    knee = "--knee" in args
+    by = float(args[args.index("--bulge") + 1]) if "--bulge" in args else 0.0
+    skip = {i for i, a in enumerate(args) if a in ("--knee", "--bulge")} | \
+        ({args.index("--bulge") + 1} if "--bulge" in args else set())
+    for path in [Path(a) for i, a in enumerate(args) if i not in skip]:
         c = load_cooked(path)
         if any(n.startswith(PREFIX) for n in c.names):
             print(f"{path}: has its chains already")
             continue
-        c, made, top = add_chains(c)
+        c, made, top = add_chains(c, knee, by)
         if made:
             extras = {**load_extras(path), "hangs_below": round(top, 4)}
             write_glb(path, c, name="garment", material=MATERIAL, extras=extras,

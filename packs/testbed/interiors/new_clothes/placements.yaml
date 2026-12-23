@@ -1,0 +1,17 @@
+# Garments new on 2026-12-22: business skirts and medieval dresses (front), men's armour and robes (back).
+# Three lamps along the front wall light the front row from the front. ./run viewer --interior=testbed/interiors/new_clothes
+lamp0: {object: core/static/lamps/ceiling_lamp, at: [-1.2, 3.0, 1.0]}
+lamp1: {object: core/static/lamps/ceiling_lamp, at: [1.2, 3.0, 1.0]}
+lamp2: {object: core/static/lamps/ceiling_lamp, at: [-2.0, 3.0, 1.9]}
+lamp3: {object: core/static/lamps/ceiling_lamp, at: [0.0, 3.0, 1.9]}
+lamp4: {object: core/static/lamps/ceiling_lamp, at: [2.0, 3.0, 1.9]}
+pencil: {npc: testbed/npc/new_clothes/pencil, at: [-2.0, 0.0, 1.0]}
+asymmetrical: {npc: testbed/npc/new_clothes/asymmetrical, at: [-1.2, 0.0, 1.0]}
+polka: {npc: testbed/npc/new_clothes/polka, at: [-0.4, 0.0, 1.0]}
+medieval: {npc: testbed/npc/new_clothes/medieval, at: [0.4, 0.0, 1.0]}
+chain_dress: {npc: testbed/npc/new_clothes/chain_dress, at: [1.2, 0.0, 1.0]}
+gown: {npc: testbed/npc/new_clothes/gown, at: [2.0, 0.0, 1.0]}
+leather: {npc: testbed/npc/new_clothes/leather, at: [-1.2, 0.0, -0.4]}
+chainmail: {npc: testbed/npc/new_clothes/chainmail, at: [-0.4, 0.0, -0.4]}
+wizard: {npc: testbed/npc/new_clothes/wizard, at: [0.4, 0.0, -0.4]}
+monk: {npc: testbed/npc/new_clothes/monk, at: [1.2, 0.0, -0.4]}
