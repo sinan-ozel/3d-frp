@@ -108,7 +108,7 @@ slots: [torso]
 swing: true       # default: false
 ```
 
-With `swing: true` the cloth follows the soft bones with the weights it already has. Without it, the garment holds still every soft bone it lies on, skin and all, as otherwise the skin would swing through the cloth. So under trousers the buttocks do not swing, and with a top that swings above them, the breasts do. If two garments lie on the same bone, both must swing. Only `crop_top` does today. It needs no new fitting: change the line and the viewer reloads.
+With `swing: true` the cloth follows the soft bones with the weights it already has. Without it, the garment holds still every soft bone it lies on, skin and all, as otherwise the skin would swing through the cloth. So under trousers the buttocks do not swing, and with a top that swings above them, the breasts do. If two garments lie on the same bone, both must swing. `crop_top`, `halter_top`, `camisole` and `corset_top` do today. It needs no new fitting: change the line and the viewer reloads.
 
 ### Not for running
 
@@ -258,6 +258,29 @@ For clothes you made or changed yourself.
 
 - If the person wears several things, pick one with `--part` and a piece of its name in Blender. Given several times, it makes one garment of several meshes, such as boots with pants.
 
+### From an unrigged person
+
+A person from Sketchfab whose clothes are meshes of their own (not a scan with the clothes fused to the skin) has a body under them. `--person` names the meshes of that skin (a regular expression), `--part` the clothes, as above:
+
+```bash
+./run garment downloaded/clothes/female_vampire_vivian.glb --pack packs/core --group female_medium_humanoid_m \
+    --name corset_top --slots torso,left_arm,right_arm,left_forearm,right_forearm --look black_corset_top \
+    --person Vivian_Vivian --part dress --shorten 0.155 \
+    --author "Pseudonym (aromatic_gas)" --licence CC-BY-4.0 --url https://sketchfab.com/3d-models/female-vampire-vivian-886f9c79f62a42d480a7ad1c677c549e
+```
+
+How the cloth moves across (tools/importers/takeoff.py):
+
+- Both bodies, theirs and the group's, are measured alike, slice by slice from the floor: how far the skin is from the middle, all the way round. The arms are left out: they are followed up from the fingertips until they meet the trunk at the armpits. Where the hands rest on the hips, the arms are where the trunk splits going up.
+- Heights are matched at the feet, the waist (the shallowest front to back), the bust (the deepest) and the neck. Depth is used, not width, since arms hanging against the sides do not change it.
+- Each point of the cloth keeps its height, its direction from the middle and its distance outside the skin, so it lies as far outside the group's body as it lay outside theirs.
+- A sleeve (cloth nearest their arm's skin) keeps its share of the way from the shoulder joint to the fingertip, its direction round the arm and its distance outside it, and is laid on our arm, through the elbow and wrist. Their shoulder joint is on the middle line of their arm, as far out as ours for the chests' widths. The cloth goes over from the trunk's move to the arm's over 6 cm from the joint.
+- It is then kept 3 mm out of the skin and weighted as the skin nearest it (a sleeve as its arm's only), and fitted as any garment.
+
+Arms straight and out from the body (A pose) work best; a bent arm is taken as straight.
+
+`--shorten` cuts the trunk's cloth only: a sleeve that hangs below the hem stays whole. `corset_top` (above) is the top of a dress, cut where its skirt begins.
+
 ### A garment alone
 
 A garment downloaded with no body in it, such as a coat from Sketchfab, standing as worn (arms down and out):
@@ -279,7 +302,7 @@ How it is put on (tools/importers/loose.py):
 
 ### Either way
 
-- A loose top can hang over trousers. A close-fitting one that reaches over the hips clips with whatever is worn at the `waist`: `--shorten 0.1` cuts 10 cm off its bottom.
+- A loose top can hang over trousers. A close-fitting one that reaches over the hips clips with whatever is worn at the `waist`: `--shorten 0.1` cuts 10 cm off its bottom (not off the sleeves).
 - The pack can be your own mod, adding to a group another pack defines.
 - A garment that exists is replaced only with `--overwrite`. Its other looks are kept.
 

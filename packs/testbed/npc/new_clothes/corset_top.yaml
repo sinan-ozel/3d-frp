@@ -1,0 +1,12 @@
+group: female_medium_humanoid_m
+body: young_human
+skin: young_human
+head: young_human
+face: young_human
+hair: long_wavy
+hair_colour: auburn
+animation: walk_loop
+initial_outfit:
+  - zip_leggings/black_leather_zip_leggings
+  - corset_top/black_corset_top
+  - ballet_flats/black_ballet_flats

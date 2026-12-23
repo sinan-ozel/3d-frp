@@ -24,6 +24,10 @@ the legs (tools/importers/drape.py): for long and full skirts. The skin below th
 --sleeves gives wide sleeves (bell sleeves) chains of their own under the forearms, which swing and are
 pushed aside by the hips and thighs (tools/importers/sleeve.py).
 
+Or it is a .glb of a person from Sketchfab (unrigged) whose clothes are meshes of their own: --person
+names their skin's meshes (a pattern), --part the clothes; they are moved from that body onto the group's
+(tools/importers/takeoff.py), sleeves too.
+
 Or it is a .glb of a garment alone, with no body (a coat): --loose scales it to the body's shoulders, bends
 its sleeves onto the arms and stands it off the skin, room for clothes under it (tools/importers/loose.py).
 
@@ -459,12 +463,15 @@ def pick_body(there, wanted, group):
 
 
 def shorten(c, by):
-    """The garment without its lowest BY metres: cut level, in the rest pose."""
-    low, top = c.verts[:, 1].min(), c.verts[:, 1].max()
+    """The garment without its lowest BY metres: cut level, in the rest pose. Sleeves stay whole: cloth on the
+    arms' bones (most of its weight) is not cut, though a sleeve hangs lower than the hem."""
+    arms = ~hanging.hanging(c, np.inf)
+    low, top = c.verts[~arms, 1].min() if (~arms).any() else c.verts[:, 1].min(), c.verts[:, 1].max()
     if not 0 < by < top - low:
         raise SystemExit(f"--shorten {by}: the garment is {top - low:.2f} m high; give metres, such as 0.1")
     c, _, above = hg.cut(c, c.verts.copy(), low + by)
-    return submesh(c, above)[0]
+    on_arms = (~hanging.hanging(c, np.inf))[c.faces].all(1)
+    return submesh(c, above | on_arms)[0]
 
 
 def find_body(skin, there, group):
@@ -542,6 +549,7 @@ def main(argv=None):
     ap.add_argument("--shorten", type=float, metavar="METRES", help="cut this much off the bottom, such as 0.1 for a top that reaches over the hips")
     ap.add_argument("--author", help="who made the garment (not needed for a download of ./run makehuman)")
     ap.add_argument("--licence", help=f"its licence: {', '.join(LICENCES)}")
+    ap.add_argument("--person", metavar="SKIN", help="the .glb is an unrigged person: SKIN names the meshes of their skin (a regular expression)")
     ap.add_argument("--loose", action="store_true", help="the .glb is a garment alone, with no body: a coat")
     ap.add_argument("--facing", type=float, default=0.0, help="with --person or --loose: degrees the model is turned from facing +Z")
     ap.add_argument("--hang", nargs="?", const="free", choices=["free", "knee"],
@@ -596,6 +604,13 @@ def main(argv=None):
         c = loose.put_on(args.source[0], there[body], args.facing)
         origin = (f"a garment alone, scaled to the shoulders of bodies/{body}, its sleeves bent onto the arms and "
                   f"stood {loose.LOOSE * 100:g} cm off the skin, {loose.LOOSE_SLEEVE * 100:g} on the arms (tools/importers/loose.py)")
+    elif args.person:
+        import takeoff
+        hides = None
+        body = pick_body(there, args.body, group)
+        c = takeoff.take(args.source[0], there[body], args.part, args.person, args.facing)
+        origin = (f"taken off an unrigged person and moved onto bodies/{body}, keeping its distance from the skin "
+                  f"round the body at each height, and its sleeves along the arms (tools/importers/takeoff.py)")
     else:
         hides = None
         c, skin = load_worn(args.source[0], group, args.part)

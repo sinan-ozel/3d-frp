@@ -5,6 +5,7 @@ lamp1: {object: core/static/lamps/ceiling_lamp, at: [1.2, 3.0, 1.0]}
 lamp2: {object: core/static/lamps/ceiling_lamp, at: [-2.0, 3.0, 1.9]}
 lamp3: {object: core/static/lamps/ceiling_lamp, at: [0.0, 3.0, 1.9]}
 lamp4: {object: core/static/lamps/ceiling_lamp, at: [2.0, 3.0, 1.9]}
+lamp5: {object: core/static/lamps/ceiling_lamp, at: [-2.0, 3.0, 0.4]}
 pencil: {npc: testbed/npc/new_clothes/pencil, at: [-2.0, 0.0, 1.0]}
 asymmetrical: {npc: testbed/npc/new_clothes/asymmetrical, at: [-1.2, 0.0, 1.0]}
 polka: {npc: testbed/npc/new_clothes/polka, at: [-0.4, 0.0, 1.0]}
@@ -17,3 +18,4 @@ wizard: {npc: testbed/npc/new_clothes/wizard, at: [0.4, 0.0, -0.4]}
 monk: {npc: testbed/npc/new_clothes/monk, at: [1.2, 0.0, -0.4]}
 zip_leggings: {npc: testbed/npc/new_clothes/zip_leggings, at: [2.0, 0.0, -0.4]}
 leather_coat: {npc: testbed/npc/new_clothes/leather_coat, at: [-2.0, 0.0, -0.4]}
+corset_top: {npc: testbed/npc/new_clothes/corset_top, at: [-2.0, 0.0, -1.4]}
