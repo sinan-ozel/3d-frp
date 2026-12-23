@@ -39,6 +39,12 @@ public sealed class NpcSpec
     /// jeans/blue_jeans, and overlays, such as leggings/black_leggings or in a colour of the palette,
     /// leggings (navy) or tights (tan, 40%) (docs/formats/garments.md). Two in one slot are an error.</summary>
     public List<string>? InitialOutfit { get; set; }
+    /// <summary>How deep the shading over the lids is, 0 (none, the default) to 1: the upper lid up into
+    /// its fold, and a little under the lower lid, as the head's lids.png marks them (docs/formats/sliders.md,
+    /// The lids). Not make-up: the shadow a fold and a deep-set eye make, which the face's texture may lack.</summary>
+    public float? LidShade { get; set; }
+    /// <summary>The lids' shading's hue in degrees: 0 red, 20 a warm brown (the default), 280 violet.</summary>
+    public float? LidHue { get; set; }
 }
 
 /// <summary>
@@ -125,6 +131,8 @@ public static class Npc
             var head = loader.LoadGlb(Path.Combine(p.Head, "mesh.glb"));
             if (p.Face is not null)
                 loader.ApplyTextureSet(head, p.Face);
+            if (spec.LidShade is > 0f)
+                ShadeLids(loader, head, p.Head, spec, id);
             var headSkeleton = SkeletonOf(head, p.Head);
             foreach (var m in AssetLoader.Walk(head).OfType<MeshInstance3D>())
                 if (m.HasMeta("extras") && m.GetMeta("extras").AsGodotDictionary() is var x && x.ContainsKey("eye_scale"))
@@ -139,6 +147,7 @@ public static class Npc
                     GD.Print($"  {id}: {done}");
             }
             physics.Collect(head);
+            bones.Collect(head);
             AttachHead(skeleton, headSkeleton, p.Head);
             head.QueueFree();
         }
@@ -155,6 +164,7 @@ public static class Npc
         ApplySliders(root, spec, id);
         Animate(loader, root, skeleton, spec, p.Group, id);
         AnimateFace(loader, root, skeleton, spec, id);
+        NpcEyes.Attach(skeleton, root);
         return root;
     }
 
@@ -189,6 +199,39 @@ public static class Npc
     }
 
     private const float OverlayRoughness = 0.85f;            // cloth: duller than skin
+
+    /// <summary>Shades the lids: a pass over the head that multiplies its colour, by its lids.png, towards
+    /// a dark colour of the NPC's hue (LidShade, LidHue). Multiplied, the skin's own detail stays.</summary>
+    private static void ShadeLids(AssetLoader loader, Node3D head, string headFolder, NpcSpec spec, string id)
+    {
+        if (loader.Texture(Path.Combine(headFolder, Lids)) is not { } mask)
+        {
+            GD.PushWarning($"{id}: the head has no {Lids} to shade the lids by: ./run sliders refresh makes it");
+            return;
+        }
+        var pass = new ShaderMaterial { Shader = LidShader ??= new Shader { Code = LidCode } };
+        pass.SetShaderParameter("mask", mask);
+        var hue = Color.FromHsv(Mathf.PosMod(spec.LidHue ?? LidHueDefault, 360f) / 360f, LidSaturation, LidValue);
+        pass.SetShaderParameter("tint", new Vector3(hue.R, hue.G, hue.B));
+        pass.SetShaderParameter("shade", Mathf.Clamp(spec.LidShade ?? 0f, 0f, 1f));
+        foreach (var mesh in AssetLoader.Walk(head).OfType<MeshInstance3D>())
+            mesh.MaterialOverlay = pass;
+    }
+
+    private const string Lids = "lids.png";
+    private const float LidHueDefault = 20f;
+    private const float LidSaturation = 0.45f, LidValue = 0.45f;   // the colour the skin is taken to at lid_shade 1
+    private static Shader? LidShader;
+    private const string LidCode = """
+        shader_type spatial;
+        render_mode blend_mul, unshaded, depth_draw_never, cull_back;
+        uniform sampler2D mask : hint_default_black, filter_linear_mipmap;
+        uniform vec3 tint;
+        uniform float shade;
+        void fragment() {
+            ALBEDO = mix(vec3(1.0), tint, texture(mask, UV).r * shade);
+        }
+        """;
 
     /// <summary>Puts the garments on the body's skeleton and takes off the skin they cover. Returns the
     /// soft bones that garments without `swing` lie on: those stay still, or the skin would swing

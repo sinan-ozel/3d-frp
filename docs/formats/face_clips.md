@@ -44,10 +44,23 @@ The engine loops the facial clip on a second AnimationPlayer, so it runs alongsi
 
 The weights move from one mix to the next with a 50 ms time constant, smoothed forwards and backwards so a shape lands in the middle of its sound. They are sampled at 60 frames a second. The table is `SHAPES` in `tools/lipsync/lipsync.py`.
 
+### Eyes
+
+Unless `--no-eyes` is given, `lipsync` adds blinks and glances, so that a talking face does not stare:
+
+- **Blinks** come every 2 to 5 seconds. A blink closes in 70 ms and opens in 120 ms (`eyeBlinkLeft`/`Right`).
+- **Glances** come every 0.6 to 1.8 seconds. The eyes jump in 40 ms to a new place, 9° to 21° to one side and up to 8° up or 10° down. Often they jump back to the listener. These are `eyeLookIn`/`Out`/`Up`/`Down` per eye. For the left eye, `Out` is to the subject's left.
+- **The end:** the clip ends with the eyes open and looking ahead, so that it loops.
+
+They are random, but each clip always gets the same ones.
+
+The gaze shapes move only the skin round the eyes. The engine turns the eyeballs (`NpcEyes`, after the animation). It reads each eye's gaze weights from the head and turns its LeftEye or RightEye bone. A weight of 1 is 30° to the side, 20° up or 25° down.
+
 Other sources (a phone's face capture, a video through MediaPipe, NVIDIA Audio2Face) can write the same `.glb`. A tool for each is still to be written.
 
 ## In use
 
 | Clip | What it is |
 | --- | --- |
+| `talk_eyes` | A test line spoken by espeak-ng, with blinks and glances. Every NPC of `testbed/interiors/overnight` plays it. |
 | `talk_test` | A test line spoken by espeak-ng. It is played by `young_human`, `carla_head_young_human_body`, `claudia_head_young_human_body` and `trekker_head_young_man_body` in the test room, over the phone clip. |

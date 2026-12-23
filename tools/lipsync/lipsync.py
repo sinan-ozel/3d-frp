@@ -7,7 +7,7 @@ Rhubarb Lip Sync (MIT) finds the mouth shape at each moment of the recording: ni
 and X (rest), from Preston Blair's set. Each becomes a mix of ARKit shapes (SHAPES below), the
 mixes are blended over BLEND seconds, and the result is written as a face clip:
 
-  NAME.glb   one animation of the ARKit shape weights, sampled at FPS, on a placeholder mesh that
+  NAME.glb   one animation of the ARKit shape weights (with blinks and glances, unless --no-eyes), sampled at FPS, on a placeholder mesh that
              carries the ARKit shape names (engines import shape weight tracks only with a mesh)
   NAME.wav   the recording, played with the clip
   NAME.provenance.yaml
@@ -47,6 +47,10 @@ SHAPES = {
     "H": {"jawOpen": 0.3, "mouthStretchLeft": 0.1, "mouthStretchRight": 0.1},  # L: tongue up, mouth open
 }
 NAMES = sorted({k for mix in SHAPES.values() for k in mix})
+GAZE = [f"eyeLook{d}{s}" for d in ("In", "Out", "Up", "Down") for s in ("Left", "Right")]
+EYES = ["eyeBlinkLeft", "eyeBlinkRight"] + GAZE
+BLINK = (2.0, 5.0)      # seconds between blinks
+LOOK = (0.6, 1.8)       # seconds the eyes rest on one place
 
 
 def rhubarb(wav, text=None):
@@ -82,7 +86,41 @@ def curves(cues):
     return t, out
 
 
-def write_clip(path, name, times, weights):
+def eyes(t, seed=0):
+    """Blinks and glances while talking: (len(t), len(EYES)) weights. A blink closes in 70 ms and
+    opens in 120; the eyes jump to a new place now and then (in 40 ms), often back to the listener,
+    and the clip ends with them open and looking ahead, so that it loops."""
+    rng = np.random.default_rng(seed)
+    out = np.zeros((len(t), len(EYES)))
+    when = 0.6
+    while when < t[-1] - 0.4:
+        close = np.clip((t - when) / 0.07, 0, 1) * (t < when + 0.1)
+        opening = np.clip(1 - (t - when - 0.1) / 0.12, 0, 1) * (t >= when + 0.1)
+        lid = np.maximum(close, opening)
+        out[:, 0] = out[:, 1] = np.maximum(out[:, 0], lid * lid * (3 - 2 * lid))
+        when += rng.uniform(*BLINK)
+    left, up = np.zeros(len(t)), np.zeros(len(t))
+    when, here = rng.uniform(*LOOK), (0.0, 0.0)
+    while when < t[-1] - 0.5:
+        there = (0.0, 0.0) if rng.random() < 0.2 or here != (0.0, 0.0) and rng.random() < 0.5 else \
+            (rng.choice([-1, 1]) * rng.uniform(0.3, 0.7), rng.uniform(-0.4, 0.3))
+        k = np.clip((t - when) / 0.04, 0, 1)
+        left = np.where(t >= when, here[0] + k * (there[0] - here[0]), left)
+        up = np.where(t >= when, here[1] + k * (there[1] - here[1]), up)
+        here, when = there, when + rng.uniform(*LOOK)
+    k = np.clip((t - (t[-1] - 0.3)) / 0.04, 0, 1)                 # ahead again at the end
+    left, up = left * (1 - k), up * (1 - k)
+    col = {n: 2 + i for i, n in enumerate(GAZE)}
+    for side, toward in (("Left", 1), ("Right", -1)):              # "out" is to the subject's left for the left eye
+        look = toward * left
+        out[:, col["eyeLookOut" + side]] = np.maximum(look, 0)
+        out[:, col["eyeLookIn" + side]] = np.maximum(-look, 0)
+        out[:, col["eyeLookUp" + side]] = np.maximum(up, 0)
+        out[:, col["eyeLookDown" + side]] = np.maximum(-up, 0)
+    return out
+
+
+def write_clip(path, name, times, weights, names=NAMES):
     """A glTF binary: one triangle with the shapes as (empty) morph targets, and one animation of
     their weights."""
     bin_ = bytearray()
@@ -114,8 +152,8 @@ def write_clip(path, name, times, weights):
         "scene": 0, "scenes": [{"nodes": [0]}],
         "nodes": [{"name": "Face", "mesh": 0}],
         "meshes": [{"name": "Face", "primitives": [{"attributes": {"POSITION": pos},
-                                                     "targets": [{"POSITION": zero}] * len(NAMES)}],
-                    "weights": [0.0] * len(NAMES), "extras": {"targetNames": NAMES}}],
+                                                     "targets": [{"POSITION": zero}] * len(names)}],
+                    "weights": [0.0] * len(names), "extras": {"targetNames": names}}],
         "animations": [{"name": name, "samplers": [{"input": inp, "output": out, "interpolation": "LINEAR"}],
                         "channels": [{"sampler": 0, "target": {"node": 0, "path": "weights"}}]}],
         "buffers": [{"byteLength": len(bin_)}], "bufferViews": views, "accessors": accessors,
@@ -136,6 +174,7 @@ def main(argv=None):
     ap.add_argument("--text", help="what the recording says (optional, improves the result)")
     ap.add_argument("--say", help="no recording: speak this text with espeak-ng")
     ap.add_argument("--voice", default="en-us", help="espeak-ng voice for --say (default en-us)")
+    ap.add_argument("--no-eyes", action="store_true", help="leave the eyes still: no blinks or glances")
     ap.add_argument("--out", required=True, help="clip path without extension, e.g. packs/core/animations/face/hello")
     args = ap.parse_args(argv)
     if bool(args.audio) == bool(args.say):
@@ -154,12 +193,16 @@ def main(argv=None):
         licence = "that of the recording"
     cues = rhubarb(wav, text)
     times, weights = curves(cues)
-    write_clip(out.with_suffix(".glb"), out.name, times, weights)
+    names = NAMES
+    if not args.no_eyes:
+        weights, names = np.hstack([weights, eyes(times)]), NAMES + EYES
+    write_clip(out.with_suffix(".glb"), out.name, times, weights, names)
     used = sorted({c[2] for c in cues})
     prov = (f"title: {out.name}\nsource: {source}\ntext: {json.dumps(text)}\n"
             f"made: '{date.today().isoformat()}'\nlicence: {licence}\n"
             f"changes: mouth shapes found by Rhubarb Lip Sync {'(with the text)' if text else ''}, "
-            f"turned into ARKit shape weights by tools/lipsync/lipsync.py\n")
+            f"turned into ARKit shape weights by tools/lipsync/lipsync.py"
+            f"{'' if args.no_eyes else '; blinks and glances added at random'}\n")
     out.with_suffix(".provenance.yaml").write_text(prov)
     print(f"Wrote {out}.glb ({times[-1]:.2f} s, {len(cues)} mouth cues, shapes {''.join(used)}) and {wav.name}")
 

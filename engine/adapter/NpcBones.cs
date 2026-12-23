@@ -17,6 +17,8 @@ namespace NpcWorld.Adapter;
 /// body's extras say how far each moves per key (`bone_moves`). The bone and its bind poses move
 /// together, so the skin stays where the shape key put it and only the pivot follows. The upper
 /// arms move the same way when a key broadens the shoulders, and everything below them goes along.
+/// The eye bones follow the head's keys that move the eyes (eye_distance), and the eyeballs on them go
+/// along: no shape key moves an eyeball, so its skin is carried (<see cref="Carried"/>), not kept.
 /// </summary>
 public partial class NpcBones : Node
 {
@@ -24,6 +26,10 @@ public partial class NpcBones : Node
     /// With the head's size unchanged, 10.35% of the body's height: a man of 173 cm goes from 155 to
     /// 191 cm, a woman of 159 from 143 to 176.</summary>
     public const float HeightRange = 0.1158f;
+
+    /// <summary>Bones whose skin goes with them when a slider moves them: the eyeballs, which no shape key
+    /// moves (eye_distance moves the lids round them, and the eye bones by as much).</summary>
+    private static readonly HashSet<string> Carried = ["LeftEye", "RightEye"];
 
     private Skeleton3D _skeleton = null!;
     private NpcPhysics? _physics;
@@ -143,7 +149,7 @@ public partial class NpcBones : Node
         foreach (var (skin, k, bone, pose) in _binds)
         {
             int b = _skeleton.FindBone(bone);
-            var local = _globalRest[b].Basis.Inverse() * Moved(b);
+            var local = Carried.Contains(bone) ? Vector3.Zero : _globalRest[b].Basis.Inverse() * Moved(b);
             skin.SetBindPose(k, new Transform3D(Basis.FromScale(ScaleOf(b)), Vector3.Zero) * new Transform3D(Basis.Identity, -local) * pose);
         }
         // the legs lift the feet by s, but the feet, and the soles under them, grow by √s
