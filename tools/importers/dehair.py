@@ -691,6 +691,7 @@ def main(argv=None):
     ap.add_argument("--reference", help="the group's head to shape (default: the head of the group's only body)")
     args = ap.parse_args(argv)
     group = Path(args.group)
+    hg.use_group(group)
     reference = args.reference or next(p.name for p in sorted((group / "bodies").iterdir())
                                        if (group / "heads" / p.name).exists())
     for name in args.names:

@@ -1,0 +1,8 @@
+group: male_medium_humanoid_m
+body: young_man
+skin: shirtless
+head: young_man
+face: young_man
+animation: idle_loop
+face_animation: talk_eyes
+initial_outfit: []

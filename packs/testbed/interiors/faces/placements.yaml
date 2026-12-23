@@ -1,0 +1,14 @@
+# Heads recovered from downloaded/for-face onto the neck contract, each on its group's own body, in rows of
+# six; the viewer numbers them in this order. ./run viewer --interior=testbed/interiors/faces
+lamp0: {object: core/static/lamps/ceiling_lamp, at: [-2.0, 3.0, 1.0]}
+lamp1: {object: core/static/lamps/ceiling_lamp, at: [0.0, 3.0, 1.0]}
+lamp2: {object: core/static/lamps/ceiling_lamp, at: [2.0, 3.0, 1.0]}
+executive: {npc: testbed/npc/faces/executive, at: [-2.0, 0.0, 1.0]}
+gothic_gown: {npc: testbed/npc/faces/gothic_gown, at: [-1.2, 0.0, 1.0]}
+green_elegance: {npc: testbed/npc/faces/green_elegance, at: [-0.4, 0.0, 1.0]}
+hands_on_hips: {npc: testbed/npc/faces/hands_on_hips, at: [0.4, 0.0, 1.0]}
+minimalist: {npc: testbed/npc/faces/minimalist, at: [1.2, 0.0, 1.0]}
+painted_oc: {npc: testbed/npc/faces/painted_oc, at: [2.0, 0.0, 1.0]}
+poise: {npc: testbed/npc/faces/poise, at: [-2.0, 0.0, -0.2]}
+seated_executive: {npc: testbed/npc/faces/seated_executive, at: [-1.2, 0.0, -0.2]}
+firefighter: {npc: testbed/npc/faces/firefighter, at: [0.4, 0.0, -0.2]}

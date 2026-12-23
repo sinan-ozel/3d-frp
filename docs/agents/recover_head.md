@@ -125,6 +125,18 @@ The viewer prints `neck ring colour, face …, skin …` per NPC. A head on its 
 - `packs/core/README.md`: a row in the sources table, the rebuild command, and the credit line from `license.txt`.
 - `docs/asset_sources.md`: mark the model as in `core/groups/female_medium_humanoid_m` or `core/groups/male_medium_humanoid_m`.
 
+### Without the hair: `./run dehair`
+
+`human_group head` keeps whatever is fused to the head, hair included, and a head is the head alone (docs/formats/hair.md). `./run dehair NAME --group G` makes a hairless head from a head recovered that way. `./run dehair NAME --group G --source PERSON.glb` does the same straight from a whole downloaded person, without `human_group head`: it needs no neck to be found.
+
+- The group's reference head (young_human, young_man) is laid on the scan's face by the eyes, the nose and the mouth, seen from the front, with the head turned and tilted until the face looks most frontal.
+- Hair is what stands out from the reference's skull or lies outside its face, and what is coloured unlike the cheeks and joined to it.
+- The reference is wrapped onto what is left of the scan's face, and the scan's colours are baked onto the reference's UVs. The scalp, ears and nape keep the reference's texture, tinted to the scan's skin.
+- The eyelids are not drawn onto the scan. Within 1.6 cm of an eyeball's centre (fading out over another 8 mm), they keep the reference's shape and only move with the face. Within 1.3 cm, they keep the reference's colour, tinted. A scan's eyes are painted on a closed surface: lids drawn onto it close over the eyeballs, which then bulge out through them.
+- So every head keeps the reference's band, eyes, teeth, blinking and expressions.
+
+Debug pictures are written to `build/dehair/<name>_marks.png` (the landmarks on both) and `<name>_kept.png` (what of the scan's face was kept). Look at both: a passing check does not mean the face was found.
+
 ## When it fails
 
 | Symptom | Cause | What to do |

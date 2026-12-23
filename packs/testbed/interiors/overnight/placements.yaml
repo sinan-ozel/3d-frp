@@ -1,0 +1,43 @@
+# Everything that came out of downloaded/for-face, and the skirts, to check by eye. ./run viewer --interior=testbed/interiors/overnight
+# Keys 1-9, 0 and Shift+1-9 look at each NPC's face, in this order:
+#   1-2 painted_oc's head, hair (painted_long), top (painted_bandeau) and skirt (painted_loincloth), idle and walking
+#   3-5 skins from scans (hands_on_hips, belted_shorts, shirtless)
+#   6-13 each new head on its group's own body, without hair
+#   14-15 the face from a generated portrait (tools/face_photo), with hair and without
+#   then, with no key: the long skirt, the knee-length one and the four short ones, walking (second row) and dancing (front row)
+lamp_-1.6_2.0: {object: core/static/lamps/ceiling_lamp, at: [-1.6, 3.0, 2.0]}
+lamp_-1.6_0.0: {object: core/static/lamps/ceiling_lamp, at: [-1.6, 3.0, 0.0]}
+lamp_-1.6_-1.0: {object: core/static/lamps/ceiling_lamp, at: [-1.6, 3.0, -1.0]}
+lamp_0.0_2.0: {object: core/static/lamps/ceiling_lamp, at: [0.0, 3.0, 2.0]}
+lamp_0.0_0.0: {object: core/static/lamps/ceiling_lamp, at: [0.0, 3.0, 0.0]}
+lamp_0.0_-1.0: {object: core/static/lamps/ceiling_lamp, at: [0.0, 3.0, -1.0]}
+lamp_1.6_2.0: {object: core/static/lamps/ceiling_lamp, at: [1.6, 3.0, 2.0]}
+lamp_1.6_0.0: {object: core/static/lamps/ceiling_lamp, at: [1.6, 3.0, 0.0]}
+lamp_1.6_-1.0: {object: core/static/lamps/ceiling_lamp, at: [1.6, 3.0, -1.0]}
+painted_idle: {npc: testbed/npc/overnight/painted_idle, at: [-1.95, 0.0, 0.00]}
+painted_walk: {npc: testbed/npc/overnight/painted_walk, at: [-1.30, 0.0, 0.00]}
+hands_on_hips: {npc: testbed/npc/overnight/hands_on_hips, at: [-0.65, 0.0, 0.00]}
+belted_shorts: {npc: testbed/npc/overnight/belted_shorts, at: [0.00, 0.0, 0.00]}
+shirtless: {npc: testbed/npc/overnight/shirtless, at: [0.65, 0.0, 0.00]}
+head_executive: {npc: testbed/npc/faces/executive, at: [1.95, 0.0, 0.00]}
+head_gothic_gown: {npc: testbed/npc/faces/gothic_gown, at: [-1.95, 0.0, -0.85]}
+head_green_elegance: {npc: testbed/npc/faces/green_elegance, at: [-1.30, 0.0, -0.85]}
+head_hands_on_hips: {npc: testbed/npc/faces/hands_on_hips, at: [-0.65, 0.0, -0.85]}
+head_minimalist: {npc: testbed/npc/faces/minimalist, at: [0.00, 0.0, -0.85]}
+head_painted_oc: {npc: testbed/npc/faces/painted_oc, at: [0.65, 0.0, -0.85]}
+head_poise: {npc: testbed/npc/faces/poise, at: [1.30, 0.0, -0.85]}
+head_firefighter: {npc: testbed/npc/faces/firefighter, at: [-1.30, 0.0, -1.70]}
+photo_hair: {npc: testbed/npc/overnight/photo_hair, at: [0.65, 0.0, -1.70]}
+photo_bald: {npc: testbed/npc/overnight/photo_bald, at: [1.30, 0.0, -1.70]}
+skirt_full: {npc: testbed/npc/skirts/full_walk, at: [-1.95, 0.0, 0.85]}
+skirt_lace: {npc: testbed/npc/skirts/lace_walk, at: [-1.30, 0.0, 0.85]}
+skirt_jeans: {npc: testbed/npc/skirts/jeans_walk, at: [-0.65, 0.0, 0.85]}
+skirt_pleated: {npc: testbed/npc/skirts/pleated_walk, at: [0.00, 0.0, 0.85]}
+skirt_tartan: {npc: testbed/npc/skirts/tartan_walk, at: [0.65, 0.0, 0.85]}
+skirt_tiered_mini: {npc: testbed/npc/skirts/tiered_mini_walk, at: [1.30, 0.0, 0.85]}
+dance_full: {npc: testbed/npc/skirts/full_dance, at: [-1.95, 0.0, 1.70]}
+dance_lace: {npc: testbed/npc/skirts/lace_dance, at: [-1.30, 0.0, 1.70]}
+dance_jeans: {npc: testbed/npc/skirts/jeans_dance, at: [-0.65, 0.0, 1.70]}
+dance_pleated: {npc: testbed/npc/skirts/pleated_dance, at: [0.00, 0.0, 1.70]}
+dance_tartan: {npc: testbed/npc/skirts/tartan_dance, at: [0.65, 0.0, 1.70]}
+dance_tiered_mini: {npc: testbed/npc/skirts/tiered_mini_dance, at: [1.30, 0.0, 1.70]}

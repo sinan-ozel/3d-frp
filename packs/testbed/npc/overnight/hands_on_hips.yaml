@@ -1,0 +1,10 @@
+group: female_medium_humanoid_m
+body: young_human
+skin: hands_on_hips
+head: hands_on_hips
+face: hands_on_hips
+hair: blunt_bob
+hair_colour: dark_brown
+animation: idle_loop
+face_animation: talk_eyes
+initial_outfit: []

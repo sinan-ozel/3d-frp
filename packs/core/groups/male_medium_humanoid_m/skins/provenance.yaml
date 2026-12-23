@@ -24,3 +24,16 @@ darker_complexion.png:
     outline of: Boxer_Breifs_-_CausalUnderwear'
   credits:
   - Boxer Briefs (outline of the painted underwear) by WojackOWL, CC-BY-4.0, http://files.makehumancommunity.org/sites/default/files/clothes/8124/15787310/Boxer_Breifs_-_CausalUnderwear.mhmat
+shirtless.png:
+  source: https://sketchfab.com/3d-models/shirtless-male-model-in-black-shorts-eeeb2261610f463c9aad5578020b15d8
+  title: Shirtless Male Model In Black Shorts
+  author: restore50
+  author_url: https://sketchfab.com/restore50
+  licence: CC-BY-4.0
+  licence_url: http://creativecommons.org/licenses/by/4.0/
+  attribution: This work is based on "Shirtless Male Model In Black Shorts" (https://sketchfab.com/3d-models/shirtless-male-model-in-black-shorts-eeeb2261610f463c9aad5578020b15d8)
+    by restore50 (https://sketchfab.com/restore50) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  fetched: '2026-12-21'
+  changes: the trunk and legs of the scanned person, clothes and all, painted onto
+    the UVs of bodies/young_man by tools/importers/scan_skin.py; the rest is skins/young_man.png,
+    tinted to the scan's bare skin

@@ -1,0 +1,11 @@
+group: female_medium_humanoid_m
+body: young_human
+skin: young_human
+head: executive
+face: executive
+animation: idle_loop
+face_animation: talk_eyes
+initial_outfit:
+  - shorts/denim_shorts
+  - t_shirt/basic_t_shirt
+  - sneakers/red_sneakers

@@ -1,0 +1,12 @@
+group: female_medium_humanoid_m
+body: young_human
+skin: young_human
+head: painted_oc
+face: painted_oc
+hair: painted_long
+hair_colour: platinum
+animation: idle_loop
+face_animation: talk_eyes
+initial_outfit:
+  - painted_bandeau/painted_bandeau
+  - painted_loincloth/painted_loincloth

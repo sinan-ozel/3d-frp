@@ -63,6 +63,21 @@ A size's band runs from half-way to the next smaller size's reference body to ha
 
 The men's sizes are uneven. S and M have almost the same chest, which leaves the S chest band 6 mm wide, and L jumps to 111.6 cm. Fix this when the male body is reworked, either by spacing the reference bodies evenly or by replacing the derived bands with a fixed size table.
 
+## A skin from a scanned person
+
+A scanned person's body is too far from the reference to pass: in its own shape, clothes and pose it is centimetres off. What can come across is how they look: `./run scan_skin` paints the scan onto the group's body as a new skin (`skins/<name>.png`), and the body keeps its mesh, skeleton, weights and sliders, so it passes by construction.
+
+```bash
+./run scan_skin downloaded/for-face-work/shirtless/model.glb --group packs/core/groups/male_medium_humanoid_m --name shirtless
+```
+
+- The trunk and legs take the scan's colours, found as tools/importers/takeoff.py finds the cloth (same height and direction round the body).
+- The arms, hands, neck and the neck band's strip keep the body's own skin, tinted to the scan's bare skin.
+- Hands resting on the clothes, and long hair lying on the back, are painted over with the cloth round them, or with the cloth of the front.
+- Only tight clothes look right: a tank top, shorts, briefs. A jacket or a dress does not, and neither do sleeves, which would need the arms.
+
+Wear it with `skin: <name>` in an NPC file.
+
 ## What passing gives a body
 
 A body that passes:
