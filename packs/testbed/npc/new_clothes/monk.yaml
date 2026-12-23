@@ -1,0 +1,11 @@
+group: male_medium_humanoid_m
+body: young_man
+skin: young_man
+head: young_man
+face: young_man
+hair: short
+hair_colour: dark_brown
+animation: walk_loop
+initial_outfit:
+  - monk_robe/brown_monk_robe
+  - cloth_shoes/black_cloth_shoes

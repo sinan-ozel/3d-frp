@@ -58,6 +58,25 @@ Then import the garments, and make `_s` and `_l` again.
 
 His garments are nineteen of the woman's, hung on his own base mesh: `boho_tunic`, `hooded_jacket`, `knitted_sweater`, `loose_t_shirt`, `shirt`, `sweater`, `t_shirt`, `viking_tunic`, `cargo_pants`, `jeans`, `leather_pants`, `trousers`, `wool_pants`, `loose_shorts`, `shorts`, `cloth_shoes`, `medieval_boots`, `sneakers` and `viking_boots`. Sources, authors and licences are those of the woman's library, below. To import them, run the woman's `g` lines for these names with `--group male_medium_humanoid_m` in place of hers.
 
+Four more are his alone, from the MakeHuman community (C=downloaded/makehuman/community, A=torso,left_arm,right_arm,left_forearm,right_forearm):
+
+| name | look | author | licence | community |
+|------|------|--------|---------|-----------|
+| `leather_armor` | `brown_leather_armor` | MaciekG | CC-BY-4.0 | 1464 |
+| `chainmail` | `chainmail` | javherre | CC0-1.0 | 2015 |
+| `wizard_robe` | `wizard_robe` | MaciekG | CC-BY-4.0 | 1482 |
+| `monk_robe` | `brown_monk_robe` | Donitz | CC0-1.0 | 3238 |
+
+```bash
+g(){ n=$1 s=$2 k=$3 l=$4; shift 4; ./run garment "$@" --pack packs/core --group male_medium_humanoid_m --name $n --slots $s --look $k --label "$l" --body young_man --overwrite; }
+g leather_armor torso brown_leather_armor "Brown Leather Armour" $C/1464_*/*.mhclo
+g chainmail $A,waist,thighs,legs,feet chainmail "Chainmail" $C/2015_*/*.mhclo
+g wizard_robe $A,waist,thighs,legs wizard_robe "Wizard Robe" $C/1482_*/*.mhclo --hang
+g monk_robe $A,waist,thighs,legs brown_monk_robe "Brown Monk's Robe" $C/3238_*/*.mhclo --hang
+```
+
+The robes say `running: false` in their garment.yaml.
+
 ## female_medium_humanoid_m
 
 Made with MPFB from MakeHuman's base mesh (docs/mpfb.md), with its own neck contract, skeleton, face
