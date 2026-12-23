@@ -3,7 +3,7 @@
   ./run garment SOURCE --pack packs/core --group female_medium_humanoid_m --name jeans
                 --slots legs,thighs,waist --look blue_jeans --label "Blue Jeans"
                 --author "Who made it" --licence CC0-1.0 [--body young_human] [--url https://...]
-                [--part jeans_mesh] [--shorten 0.1] [--hang [knee]] [--bulge 0.015] [--overwrite]
+                [--part jeans_mesh] [--shorten 0.1] [--hang [knee|outer]] [--bulge 0.015] [--overwrite]
 
 SOURCE is the .mhclo file of a garment downloaded from MakeHuman's community, with its other files next
 to it; no Blender is needed (tools/importers/mhclo.py). Several .mhclo files make one garment, such as a
@@ -20,6 +20,7 @@ person whose body the group already has, wearing the garment. Written:
 --hang hangs the cloth below the hips on chains of bones of its own, which swing and are pushed aside by
 the legs (tools/importers/drape.py): for long and full skirts. The skin below the hips is then never hidden.
 --hang knee puts the chains' joints only at the hips and the knees, so a narrow skirt moves in stiff panels;
+--hang outer runs the chains down the outline of a skirt in layers (tiers), so its layers swing as one skirt.
 --bulge 0.015 stands the cloth below the hips that far further out, room for the thighs.
 --sleeves gives wide sleeves (bell sleeves) chains of their own under the forearms, which swing and are
 pushed aside by the hips and thighs (tools/importers/sleeve.py).
@@ -552,9 +553,10 @@ def main(argv=None):
     ap.add_argument("--person", metavar="SKIN", help="the .glb is an unrigged person: SKIN names the meshes of their skin (a regular expression)")
     ap.add_argument("--loose", action="store_true", help="the .glb is a garment alone, with no body: a coat")
     ap.add_argument("--facing", type=float, default=0.0, help="with --person or --loose: degrees the model is turned from facing +Z")
-    ap.add_argument("--hang", nargs="?", const="free", choices=["free", "knee"],
+    ap.add_argument("--hang", nargs="?", const="free", choices=["free", "knee", "outer"],
                     help="the cloth below the hips hangs on chains of bones that swing, as a long skirt; "
-                         "knee: joints only at the hips and knees, stiff panels, for a narrow skirt")
+                         "knee: joints only at the hips and knees, stiff panels, for a narrow skirt; "
+                         "outer: chains down the outline of a skirt in layers")
     ap.add_argument("--bulge", type=float, default=0.0, metavar="M",
                     help="with --hang: metres the cloth below the hips stands further out from the legs")
     ap.add_argument("--sleeves", action="store_true",
@@ -641,7 +643,7 @@ def main(argv=None):
         print(f"  sleeves on {len(made)} chains")
     if args.hang:
         b = load_cooked(there[body])
-        c, made, top = hanging.add_chains(c, knee=args.hang == "knee", by=args.bulge)
+        c, made, top = hanging.add_chains(c, knee=args.hang == "knee", by=args.bulge, outer=args.hang == "outer")
         if not made:
             raise SystemExit(f"--hang: the cloth hangs less than {hanging.LONG:g} m below the hips; leave it out")
         fitted = hanging.free_below(fitted, b.verts, b.faces, top)

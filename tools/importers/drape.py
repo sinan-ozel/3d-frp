@@ -14,9 +14,13 @@ A narrow skirt (a pencil skirt) hangs with --hang knee: its chains have joints o
 knees, so the cloth over each thigh is one stiff panel that a thigh swings out whole. With --bulge the
 cloth below the hips first stands that much further out from the legs.
 
+A skirt in layers (tiers, frills) hangs with --hang outer: its chains run down its outline, the outside
+of the layers, widening as they go down, rather than through the middle of the cloth; the layers are
+carried as one skirt, not each by a chain that runs inside it.
+
 Used by tools/importers/garment.py with --hang; on its own, to add chains to a garment imported before:
 
-  python drape.py [--knee] [--bulge 0.015] <group>/garments/<name>/mesh.glb ...
+  python drape.py [--knee | --outer] [--bulge 0.015] <group>/garments/<name>/mesh.glb ...
 """
 
 import sys
@@ -40,6 +44,7 @@ JOIN = 0.3              # of a bone, either side of a joint, over which a vertex
 LETTERS = "abcdefg"     # bone names end in letters: numbers at the end of a name are taken off on loading
 PREFIX = "Drape_"
 KNEE_BELOW = 0.05        # metres: with knee joints, cloth that ends less than this below the knee has none there
+OUTLINE = 0.9           # with --hang outer: the share of the cloth at a height inside the chain
 BULGE_OVER = 0.12        # metres below the hips over which a bulge grows to its full width
 
 
@@ -86,9 +91,10 @@ def bulge(c, top, by):
     c.verts[:, [0, 2]] += out * (by * grow)[:, None]
 
 
-def chains(c, top, knee=None):
+def chains(c, top, knee=None, outer=False):
     """[(n, [points from the top down])] on the cloth below TOP; [] if it is too short. With KNEE (a
-    height), the joints are at the top, at KNEE if the cloth goes on far enough below it, and at the hem."""
+    height), the joints are at the top, at KNEE if the cloth goes on far enough below it, and at the hem.
+    OUTER: on the outline of the cloth (OUTLINE of it further out), never narrowing down the chain."""
     hang = hanging(c, top)
     if hang.sum() == 0 or top - c.verts[hang, 1].min() < LONG:
         return []
@@ -118,10 +124,13 @@ def chains(c, top, knee=None):
             ring = hang & (np.abs(c.verts[:, 1] - y) < half)
             mid = c.verts[ring][:, [0, 2]].mean(0) if ring.any() else centre
             near = v[np.abs(v[:, 1] - y) < half]
-            r = np.median((near[:, [0, 2]] - mid) @ direction) if len(near) else 0.0
-            xz = mid + max(r, 0.0) * direction
-            points.append([xz[0], y, xz[1]])
-        out.append((n, np.array(points)))
+            along = (near[:, [0, 2]] - mid) @ direction
+            r = (np.quantile(along, OUTLINE) if outer else np.median(along)) if len(near) else 0.0
+            points.append([mid[0], y, mid[1], max(r, 0.0), direction[0], direction[1]])
+        p = np.array(points)
+        if outer:
+            p[:, 3] = np.maximum.accumulate(p[:, 3])     # a skirt's outline widens down; a tier's top is inside the one above
+        out.append((n, np.column_stack([p[:, 0] + p[:, 3] * p[:, 4], p[:, 1], p[:, 2] + p[:, 3] * p[:, 5]])))
     return out
 
 
@@ -136,13 +145,13 @@ def legs_of(names, parents):
     return sorted(legs)
 
 
-def add_chains(c, knee=False, by=0.0):
+def add_chains(c, knee=False, by=0.0, outer=False):
     """C with the chains' bones added under Hips and its hanging cloth weighted to them; KNEE: joints only
-    at the hips and the knees; BY: metres of bulge (bulge()).
+    at the hips and the knees; OUTER: chains on the outline of a skirt in layers; BY: metres of bulge (bulge()).
     Returns (C, [(n, bone names from the top down, the last carrying nothing)], top)."""
     top = top_of(c)
     bulge(c, top, by)
-    found = chains(c, top, knee_of(c) if knee else None)
+    found = chains(c, top, knee_of(c) if knee else None, outer)
     if not found:
         return c, [], top
     hips = c.bone("Hips")
@@ -221,16 +230,16 @@ MATERIAL = {"name": "garment", "doubleSided": True, "pbrMetallicRoughness": {
 
 def main():
     args = sys.argv[1:]
-    knee = "--knee" in args
+    knee, outer = "--knee" in args, "--outer" in args
     by = float(args[args.index("--bulge") + 1]) if "--bulge" in args else 0.0
-    skip = {i for i, a in enumerate(args) if a in ("--knee", "--bulge")} | \
+    skip = {i for i, a in enumerate(args) if a in ("--knee", "--outer", "--bulge")} | \
         ({args.index("--bulge") + 1} if "--bulge" in args else set())
     for path in [Path(a) for i, a in enumerate(args) if i not in skip]:
         c = load_cooked(path)
         if any(n.startswith(PREFIX) for n in c.names):
             print(f"{path}: has its chains already")
             continue
-        c, made, top = add_chains(c, knee, by)
+        c, made, top = add_chains(c, knee, by, outer)
         if made:
             extras = {**load_extras(path), "hangs_below": round(top, 4)}
             write_glb(path, c, name="garment", material=MATERIAL, extras=extras,
