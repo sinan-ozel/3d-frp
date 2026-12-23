@@ -293,6 +293,16 @@ The body files never change. `./run sliders refresh` and importing the body agai
 
 What is wrong: where a thigh meets the hips, a stride still comes through the front of the cloth a little: the top row is held on the hips, and the cell below it can only move so far. A thigh raised high (jogging) comes through more. A skirt this long is not for running, so the plan is that an NPC cannot run in it, rather than making the cloth keep up. The nearest way out of a leg was tried, and opened the skirt over the leg: it took cloth just inside the leg's line round to its inner side. A way that depended on which side the cloth was on before flipped, and shook the cloth even standing still. Skirts in layers (tiered_skirt) come apart where the layers stand out from the chains.
 
+### Wide sleeves
+
+A bell sleeve, fitted as a garment, is held stiff on the forearm, and the part that hangs below it reaches past the hips: with the arms at the sides it goes into them. With `--hang` it was worse: that cloth, below the hips, went onto the skirt's chains. `--sleeves` gives each wide sleeve chains of its own (tools/importers/sleeve.py):
+
+- The cloth on an arm's bones (most of its weight) is the sleeve's, and the skirt's chains leave it alone.
+- Its wide part, more than 6 cm from the forearm's middle line, is split by its angle round the forearm into eight parts; each with enough cloth gets a chain under the forearm, `Sleeve_<L|R><n>_a`, ..., from where the cloth leaves the arm out to its hem. The cloth eases from the arm's weights into the chains over 3 cm, so what lies on the arm stays on it.
+- The engine swings them as it does hair, and they lie on capsules on the hips, the thighs and the trunk (engine/adapter/SleeveSwing.cs). J (or `--stiff`) stops them.
+
+`medieval_dress` has them: two chains a sleeve, for the part that hangs below the forearm; the rest of the bell is too few vertices to get a chain.
+
 ## Limits
 
 - **One body.** A garment is fitted to one body of the group. Another body wears it as it is, with its covered skin worked out when the NPC is loaded (above), but skin that lies outside the cloth still shows through it. By design every body in a group has its clothing size (docs/design.md, Groups), so one fit is meant to serve them all; another size is another group. A body that passes the body contract (docs/formats/body_contract.md) stays inside every garment of its group.

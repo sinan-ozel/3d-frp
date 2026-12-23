@@ -297,7 +297,7 @@ c monk_strap_shoes feet black_monk_strap_shoes "Monk Strap Shoes" 621
 c running_shoes feet black_running_shoes "Running Shoes" 570
 c tennis_shoes feet white_tennis_shoes "Tennis Shoes" 748
 c polka_dot_skirt $L polka_dot_skirt "Polka Dot Skirt" 780 --hang
-c medieval_dress $T,$L medieval_dress "Medieval Dress" 1379 --hang
+c medieval_dress $T,$L medieval_dress "Medieval Dress" 1379 --hang --sleeves
 c elven_chain_dress torso,$L elven_chain_dress "Elven Chain Dress" 1810 --hang
 c fantasy_gown torso,$L black_fantasy_gown "Black Fantasy Gown" 1917 --hang
 c pencil_skirt $L grey_pencil_skirt "Grey Pencil Skirt" 2581 --hang=knee --bulge=0.015

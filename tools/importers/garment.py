@@ -21,6 +21,8 @@ person whose body the group already has, wearing the garment. Written:
 the legs (tools/importers/drape.py): for long and full skirts. The skin below the hips is then never hidden.
 --hang knee puts the chains' joints only at the hips and the knees, so a narrow skirt moves in stiff panels;
 --bulge 0.015 stands the cloth below the hips that far further out, room for the thighs.
+--sleeves gives wide sleeves (bell sleeves) chains of their own under the forearms, which swing and are
+pushed aside by the hips and thighs (tools/importers/sleeve.py).
 
 --part picks the mesh to take by (part of) its name in Blender, if the person wears more than one
 thing; give it several times to make one garment of several meshes.
@@ -52,6 +54,7 @@ from PIL import Image, ImageFile
 from scipy.spatial import cKDTree
 
 import drape as hanging
+import sleeve as sleeves
 import human_group as hg
 import mhclo
 import mpfb
@@ -541,6 +544,8 @@ def main(argv=None):
                          "knee: joints only at the hips and knees, stiff panels, for a narrow skirt")
     ap.add_argument("--bulge", type=float, default=0.0, metavar="M",
                     help="with --hang: metres the cloth below the hips stands further out from the legs")
+    ap.add_argument("--sleeves", action="store_true",
+                    help="wide sleeves hang on chains of bones under the forearms that swing, as bell sleeves")
     ap.add_argument("--overwrite", action="store_true", help="replace the mesh, slots and this look of a garment that exists")
     args = ap.parse_args(argv)
     credit(args, ap)
@@ -602,6 +607,11 @@ def main(argv=None):
     hg.reassign(c, sorted(keep), c.bone("Neck"))              # a garment hangs on the body's bones, not the head's
     print(f"{args.name}: {title}, {len(c.faces)} triangles, on bodies/{body}")
     morphs, fitted = fit(c, body, there[body], given=hides, multiplier=multipliers(out))
+    if args.sleeves:
+        c, made = sleeves.add_sleeves(c)
+        if not made:
+            raise SystemExit(f"--sleeves: no sleeve stands more than {sleeves.TIGHT:g} m off the forearm; leave it out")
+        print(f"  sleeves on {len(made)} chains")
     if args.hang:
         b = load_cooked(there[body])
         c, made, top = hanging.add_chains(c, knee=args.hang == "knee", by=args.bulge)

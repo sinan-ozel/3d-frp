@@ -51,6 +51,14 @@ def top_of(c):
     return float(np.mean([p[1] for p in legs])) - BELOW
 
 
+def hanging(c, top):
+    """The cloth that hangs below TOP: not a sleeve's, though a wide sleeve reaches below the hips. A
+    vertex with most of its weight on an arm's bones is a sleeve's (sleeve.py swings wide ones)."""
+    arms = [i for n in ("LeftUpperArm", "RightUpperArm") if c.bone(n) is not None for i in c.subtree(c.bone(n))]
+    on_arms = np.isin(c.joints, arms) * c.weights
+    return (c.verts[:, 1] < top) & (on_arms.sum(1) < 0.5)
+
+
 def angles(verts, centre):
     d = verts[:, [0, 2]] - centre
     return np.degrees(np.arctan2(d[:, 0], d[:, 1])) % 360       # 0 is the front, 90 the left
@@ -67,7 +75,7 @@ def knee_of(c):
 def bulge(c, top, by):
     """Moves the cloth below TOP BY metres further out from the middle of the hanging cloth, growing over
     BULGE_OVER from the hips down: room for a thigh to swing before it reaches the cloth."""
-    hang = c.verts[:, 1] < top
+    hang = hanging(c, top)
     if not hang.any() or by <= 0:
         return
     centre = c.verts[hang][:, [0, 2]].mean(0)
@@ -81,7 +89,7 @@ def bulge(c, top, by):
 def chains(c, top, knee=None):
     """[(n, [points from the top down])] on the cloth below TOP; [] if it is too short. With KNEE (a
     height), the joints are at the top, at KNEE if the cloth goes on far enough below it, and at the hem."""
-    hang = c.verts[:, 1] < top
+    hang = hanging(c, top)
     if hang.sum() == 0 or top - c.verts[hang, 1].min() < LONG:
         return []
     centre = c.verts[hang][:, [0, 2]].mean(0)
@@ -155,7 +163,7 @@ def add_chains(c, knee=False, by=0.0):
     legs = legs_of(names, parents)
     dense[:, hips] += dense[:, legs].sum(1)          # the legs do not carry the cloth: they push it, in the engine
     dense[:, legs] = 0
-    hang = c.verts[:, 1] < top
+    hang = hanging(c, top)
     centre = c.verts[hang][:, [0, 2]].mean(0)
     step = 360 / CHAINS
     at_angle = angles(c.verts, centre) / step
