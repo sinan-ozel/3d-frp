@@ -1,0 +1,11 @@
+title: Vivian_dress_Vivian_dress_0
+source: https://sketchfab.com/3d-models/female-vampire-vivian-886f9c79f62a42d480a7ad1c677c549e
+file: female_vampire_vivian.glb
+author: Pseudonym (aromatic_gas)
+licence: CC-BY-4.0
+fetched: '2026-12-23'
+changes: taken off an unrigged person and moved onto bodies/young_human, keeping its distance from the skin round
+  the body at each height, and its sleeves along the arms (tools/importers/takeoff.py); put on the group's skeleton,
+  with the sliders of bodies/young_human; textures at most 2048 pixels wide, and no sharper than needed; 0.155 m
+  cut off the bottom; then, for the clothing size l, moved by 1.5 of its weight key (MakeHuman's weight +0.75; ./run
+  sliders size l from female_medium_humanoid_m)

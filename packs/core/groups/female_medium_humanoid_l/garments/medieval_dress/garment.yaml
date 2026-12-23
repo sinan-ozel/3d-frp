@@ -1,0 +1,2 @@
+slots: [torso, left_arm, right_arm, left_forearm, right_forearm, waist, thighs, legs]
+running: false    # too long or narrow to run in: whoever wears it walks

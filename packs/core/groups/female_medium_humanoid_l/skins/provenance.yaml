@@ -20,3 +20,29 @@ darker_complexion.png:
   changes: 'cropped from the source texture to the body''s UVs, with a strip for the
     neck band sampled from it; painted on by tools/importers/paint_skin.py, in the
     outline of: Light_Sports_Bra, cortu_jeans_shorts'
+hands_on_hips.png:
+  source: https://sketchfab.com/3d-models/base-figure-standing-hands-on-hips-3df33bdf65ca46c2a3277773f425cfd4
+  title: 'Base Figure: Standing, Hands on Hips'
+  author: XRProfXR
+  author_url: https://sketchfab.com/pinckneyb
+  licence: CC-BY-4.0
+  licence_url: http://creativecommons.org/licenses/by/4.0/
+  attribution: 'This work is based on "Base Figure: Standing, Hands on Hips" (https://sketchfab.com/3d-models/base-figure-standing-hands-on-hips-3df33bdf65ca46c2a3277773f425cfd4)
+    by XRProfXR (https://sketchfab.com/pinckneyb) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)'
+  fetched: '2026-12-21'
+  changes: the trunk and legs of the scanned person, clothes and all, painted onto
+    the UVs of bodies/young_human by tools/importers/scan_skin.py; the rest is skins/young_human.png,
+    tinted to the scan's bare skin
+belted_shorts.png:
+  source: https://sketchfab.com/3d-models/casual-denim-belted-shorts-look-e4536bf23ad043d08caf0dcd8311ef29
+  title: Casual Denim Belted Shorts Look
+  author: restore50
+  author_url: https://sketchfab.com/restore50
+  licence: CC-BY-4.0
+  licence_url: http://creativecommons.org/licenses/by/4.0/
+  attribution: This work is based on "Casual Denim Belted Shorts Look" (https://sketchfab.com/3d-models/casual-denim-belted-shorts-look-e4536bf23ad043d08caf0dcd8311ef29)
+    by restore50 (https://sketchfab.com/restore50) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+  fetched: '2026-12-21'
+  changes: the trunk and legs of the scanned person, clothes and all, painted onto
+    the UVs of bodies/young_human by tools/importers/scan_skin.py; the rest is skins/young_human.png,
+    tinted to the scan's bare skin

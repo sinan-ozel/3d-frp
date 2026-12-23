@@ -1,0 +1,10 @@
+title: top1_low_body_MAT_0
+source: https://sketchfab.com/3d-models/hand-painted-fantasy-oc-cc8a021aca01412c8dc541a8537bfde0
+file: model.glb
+author: zer023
+licence: CC-BY-4.0
+fetched: '2026-12-21'
+changes: taken off an unrigged person and moved onto bodies/young_human, keeping its distance from the skin round
+  the body at each height (tools/importers/takeoff.py); put on the group's skeleton, with the sliders of bodies/young_human;
+  textures at most 2048 pixels wide, and no sharper than needed; then, for the clothing size l, moved by 1.5 of
+  its weight key (MakeHuman's weight +0.75; ./run sliders size l from female_medium_humanoid_m)
