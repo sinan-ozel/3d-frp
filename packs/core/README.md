@@ -30,6 +30,17 @@ The bodies have plain underwear painted on their skin, and wear garments (docs/f
 Rebuilding a contract changes the group's neck: every head and body must be fitted again.
 Adding a head or body step by step: docs/agents/recover_head.md.
 
+**The skull.** Every group has `heads/skull`, with `faces/skull.png`: a bare skull, its jaw and the
+neck's vertebrae, cut from a whole skeleton figure and scaled to the group's own head. Under it is
+that head's neck up to just above the seam, closed by a dark cap the vertebrae come out of. It has
+no sliders, no eyes and no expressions: its jaw does not move.
+`testbed/interiors/skulls` shows it on a woman and a man. Rebuilt with:
+
+```bash
+./run skull_head downloaded/for-face/rusthowl__the_bonebound_renegade.glb --name skull --title "RUSTHOWL // The Bonebound Renegade" \
+    --author Atahan3D --licence CC-BY-4.0 --url https://sketchfab.com/3d-models/rusthowl-the-bonebound-renegade-933907e14aae417bab6a01ae3e14d54f
+```
+
 ## male_medium_humanoid_m
 
 One body, `young_man`, with the skins `young_man` and `darker_complexion` and a head for each, made with MPFB.
@@ -339,3 +350,4 @@ changes made.
 - This work is based on "Casual Portrait In Black T-Shirt" (https://sketchfab.com/3d-models/casual-portrait-in-black-t-shirt-d5ca4924d52f43a4b013a9a8a32bcca4) by restore50 (https://sketchfab.com/restore50) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
 - This work is based on "Casual Portrait In A White T-Shirt" (https://sketchfab.com/3d-models/casual-portrait-in-a-white-t-shirt-1892c624b9c84cca83e306e60d44b3c6) by restore50 (https://sketchfab.com/restore50) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
 - This work is based on "Leather Pants With Zippers" (https://sketchfab.com/3d-models/leather-pants-with-zippers-00fe265ebb7d4a808f493862cf8cf363) by DaaGHrii (https://sketchfab.com/DaaGHrii) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/): its picture, laid on each group's skin as the overlay `zip_leggings`
+- This work is based on "RUSTHOWL // The Bonebound Renegade" (https://sketchfab.com/3d-models/rusthowl-the-bonebound-renegade-933907e14aae417bab6a01ae3e14d54f) by Atahan3D (https://sketchfab.com/Atahan3D) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/): its skull, jaw and neck, as the head `skull` of every group

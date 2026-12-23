@@ -1,0 +1,8 @@
+title: RUSTHOWL // The Bonebound Renegade
+source: https://sketchfab.com/3d-models/rusthowl-the-bonebound-renegade-933907e14aae417bab6a01ae3e14d54f
+author: Atahan3D
+licence: CC-BY-4.0
+fetched: '2026-12-23'
+changes: the skull, jaw and neck's vertebrae cut from the whole figure (tools/importers/skull_head.py); scaled to the height
+  of heads/young_human and put where its eyes are; under it, heads/young_human's own neck up to the seam, closed by a cap;
+  texture cropped to the skull

@@ -69,6 +69,13 @@ services:
     entrypoint: [python, /repo/tools/importers/garment.py]
     network_mode: none
 
+  # A bare skull as a head for every group (tools/importers/skull_head.py)
+  skull_head:
+    <<: *tool
+    build: tools/importers
+    entrypoint: [python, /repo/tools/importers/skull_head.py]
+    network_mode: none
+
   overlay:
     <<: *tool
     build: tools/importers

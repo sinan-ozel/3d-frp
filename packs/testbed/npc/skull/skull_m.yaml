@@ -1,0 +1,8 @@
+group: male_medium_humanoid_m
+body: young_man
+skin: young_man
+head: skull
+face: skull
+animation: idle_loop
+initial_outfit:
+  - zip_leggings/black_leather_zip_leggings
