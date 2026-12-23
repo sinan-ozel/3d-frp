@@ -53,7 +53,7 @@ Bones the source lacks get no track and stay at their rest relative to their par
 ### Converting
 
 ```bash
-./run animations SOURCE.glb --bonemap quaternius --group packs/core/groups/male_medium_humanoid_m [--clips Idle_Loop,Walk_Loop]
+./run animations SOURCE.glb --bonemap quaternius --group packs/core/groups/male_medium_humanoid_m [--clips Idle_Loop,Walk_Loop] [--neutral UAL1_Standard.glb]
 ```
 
 The source is a glTF with a skin and animations. The bone map (`tools/importers/bonemaps/`) renames its bones to the standard names. It must give at least the bones a group skeleton needs: torso, neck, head, arms, hands, legs and feet. A licence file `license.txt` must sit next to the source or up to two folders above it. Only CC0 is taken for now. The record goes into `animations/provenance.yaml` under `<source>.provenance.yaml`.
@@ -62,7 +62,10 @@ The tool:
 
 1. Turns the source 180 degrees if it faces -Z (toes behind the ankles).
 2. Gives the source's bones canonical frames from its rest pose, as the group's are given theirs. Y points to the main child, Z to the front.
-3. For every frame, sets each group bone's world orientation to the source bone's in that frame. It copies directions, not raw rotations: an arm points where the source's arm points. So a T-pose source plays correctly on an A-pose group, and the source's bone roll does not matter.
+3. For every frame, turns each group bone in one of three ways:
+   - **Limbs** (arms, hands, fingers, legs, feet) take the source bone's world orientation in that frame. The tool copies directions, not raw rotations: an arm points where the source's arm points. So a T-pose source plays correctly on an A-pose group, and the source's bone roll does not matter.
+   - **The torso** (Hips, Spine, Chest, UpperChest, Neck, Head) turns from the group's rest as the source bone turns from the source's rest. The two skeletons put their torso joints in different places, so these bones point different ways at rest. Copying directions would force the group's pelvis and spine into the source's shape: on Quaternius's clips, the hips turned 45 degrees and the spine bent back to make up, and a skirt hanging from the hips tilted with them.
+   - **The collarbones** (LeftShoulder, RightShoulder) turn from the group's rest as the source's turn from where they are in the source's standing idle (`Idle_Loop`, averaged). The group's rest has the arms down and the shoulders relaxed. The source's rest is a T-pose, whose collarbones come forward as the arms come down, so counting from it hunches the shoulders, and copying directions pulls them back. A source without `Idle_Loop` needs `--neutral` with a glTF that has it on the same skeleton (UAL2 takes UAL1's). Another group's clips count from their own rest.
 4. Moves Hips by the source's hip motion, scaled by the ratio of hip heights. The result is placed relative to the group's own hip height.
 5. Writes local rotations, relative to each bone's parent in the group's skeleton.
 

@@ -1,17 +1,29 @@
 """Convert body animations onto a group's skeleton (docs/formats/group_skeleton.md, Animations).
 
-  ./run animations SOURCE.glb --bonemap quaternius --group packs/core/groups/male_medium_humanoid_m [--clips Idle_Loop,Walk_Loop]
+  ./run animations SOURCE.glb --bonemap quaternius --group packs/core/groups/male_medium_humanoid_m [--clips Idle_Loop,Walk_Loop] [--neutral GLB]
 
 Writes one GLB per clip to <group>/animations/<clip in lowercase>.glb: the group's skeleton, a
 placeholder triangle (so engines import a skeleton) and the clip, sampled at FPS.
 
-Retargeting copies directions, not raw rotations. Both skeletons get canonical bone frames from
-their rest poses (Y towards the main child, Z to the front; human_group.canonicalize), and each
-group bone takes, frame by frame, the world orientation of the source bone of the same standard
-name in that frame. So a T-pose source plays correctly on an A-pose group: an arm points where
-the source's arm points. Bones the source lacks (twist bones, jaw, eyes, eyelids) keep their rest
-relative to their parent, and get no track, so a head's own jaw and eyes are left alone. The
-hips move as the source's do, scaled by the ratio of hip heights.
+Retargeting copies directions for the limbs and turns for the torso. Both skeletons get canonical
+bone frames from their rest poses (Y towards the main child, Z to the front;
+human_group.canonicalize). Then, frame by frame:
+
+- a limb bone (arms, hands, fingers, legs, feet) takes the world orientation of the source bone of
+  the same standard name. So a T-pose source plays correctly on an A-pose group: an arm points
+  where the source's arm points.
+- a torso bone (TORSO: hips, spine, neck, head) turns from the group's rest as the source bone
+  turns from the source's rest. The two skeletons' torso bones point different ways at rest
+  (where each puts its joints), and copying the direction would force the group's pelvis and
+  spine into the source's shape: a hips bone turned 45 degrees, the spine bent back to make up.
+- a collarbone (SHOULDERS) turns from the group's rest as the source's turns from where it is in
+  the source's standing idle (NEUTRAL). The group's rest has the arms down and the collarbones
+  relaxed; the source's rest is a T-pose, whose collarbones come forward as the arms come down,
+  so counting from it would hunch the group's shoulders in every clip with the arms down.
+
+Bones the source lacks (twist bones, jaw, eyes, eyelids) keep their rest relative to their
+parent, and get no track, so a head's own jaw and eyes are left alone. The hips move as the
+source's do, scaled by the ratio of hip heights.
 """
 
 import argparse
@@ -26,6 +38,9 @@ import human_group as hg
 
 FPS = 30
 SKIP = {"A_TPose"}
+TORSO = {"Hips", "Spine", "Chest", "UpperChest", "Neck", "Head"}   # turn from the source's rest
+SHOULDERS = {"LeftShoulder", "RightShoulder"}                     # turn from the source's standing idle
+NEUTRAL = "Idle_Loop"                                             # the source's standing idle
 
 
 def sample(g, sampler, times):
@@ -99,12 +114,35 @@ def facing_turn(g, joints, names):
     return turn
 
 
-def retarget(g, anim, joints, src, src_raw, ref, times, turn):
-    """Group-skeleton local transforms (frames, bones, 4, 4) for one clip."""
+def canonical_clip(g, anim, joints, src, src_raw, times, turn):
+    """The source's world matrices through a clip, unscaled, and their canonical orientations."""
     world = clip_globals(g, anim, joints, times, turn)
     world[:, :, :3, :3] /= np.linalg.norm(world[:, :, :3, :3], axis=2)[:, :, None, :]
     offset = np.linalg.inv(src_raw[:, :3, :3]) @ src.rest[:, :3, :3]   # raw bone frame -> canonical
-    canon = world[:, :, :3, :3] @ offset[None]
+    return world, world[:, :, :3, :3] @ offset[None]
+
+
+def neutral_pose(path, bonemap, names):
+    """The canonical orientation (bones, 3, 3) of each bone of a source's skeleton, averaged over its
+    standing idle (NEUTRAL) in the glTF at path: the source's skeleton is checked to be the same."""
+    g = Gltf(path)
+    joints = g.json["skins"][0]["joints"]
+    if standard_names([g.nodes[j]["name"] for j in joints], load_bonemap(bonemap)) != names:
+        raise SystemExit(f"{path}: its skeleton is not the source's")
+    anim = next((a for a in g.json.get("animations", []) if a.get("name") == NEUTRAL), None)
+    if anim is None:
+        raise SystemExit(f"{path} has no clip {NEUTRAL}: give --neutral a glTF with the source's standing idle")
+    turn = facing_turn(g, joints, names)
+    src, src_raw = rest_skeleton(g, joints, names, turn)
+    end = max(float(g.accessor(s["input"]).max()) for s in anim["samplers"])
+    _, canon = canonical_clip(g, anim, joints, src, src_raw, np.linspace(0, end, 31), turn)
+    u, _, vt = np.linalg.svd(canon.mean(0))
+    return u @ vt
+
+
+def retarget(g, anim, joints, src, src_raw, ref, times, turn, neutral):
+    """Group-skeleton local transforms (frames, bones, 4, 4) for one clip. neutral: neutral_pose."""
+    world, canon = canonical_clip(g, anim, joints, src, src_raw, times, turn)
     s_of = {n: k for k, n in enumerate(src.names)}
     hs, ht = src.pos("Hips"), ref.pos("Hips")
     ratio = ht[1] / hs[1]
@@ -116,10 +154,16 @@ def retarget(g, anim, joints, src, src_raw, ref, times, turn):
         rest_local = ref.rest[b] if p < 0 else np.linalg.inv(ref.rest[p]) @ ref.rest[b]
         base = np.repeat(rest_local[None], n, 0) if p < 0 else g_t[:, p] @ rest_local
         if name in s_of and name != "Root":
+            s = s_of[name]
             m = base.copy()
-            m[:, :3, :3] = canon[:, s_of[name]]
+            if name in TORSO:
+                m[:, :3, :3] = canon[:, s] @ np.linalg.inv(src.rest[s, :3, :3]) @ ref.rest[b, :3, :3]
+            elif name in SHOULDERS:
+                m[:, :3, :3] = canon[:, s] @ neutral[s].T @ ref.rest[b, :3, :3]
+            else:
+                m[:, :3, :3] = canon[:, s]
             if name == "Hips":
-                m[:, :3, 3] = ht + (world[:, s_of[name], :3, 3] - hs) * ratio
+                m[:, :3, 3] = ht + (world[:, s, :3, 3] - hs) * ratio
             g_t[:, b] = m
         else:
             g_t[:, b] = base
@@ -148,10 +192,13 @@ def provenance(source):
     raise SystemExit(f"no license.txt next to {source} or above it")
 
 
-def convert(source, bonemap, group, clips=None, animated_only=False):
+def convert(source, bonemap, group, clips=None, animated_only=False, neutral=None):
     """Every clip of a glTF (or those named in clips) onto group's skeleton, one file per clip.
     animated_only: give tracks only to bones the clip moves, not to every bone the source has (for
-    another group's clips, whose skeleton has bones the clip leaves alone). Returns [(clip, seconds)]."""
+    another group's clips, whose skeleton has bones the clip leaves alone). neutral: a glTF with the
+    source's standing idle (NEUTRAL), for the collarbones; by default the source itself if it has one,
+    else the source's rest (another group's clips: a group's rest already has the arms down).
+    Returns [(clip, seconds)]."""
     group = Path(group)
     ref = hg.load_group_skeleton(group)
     g = Gltf(source)
@@ -164,6 +211,9 @@ def convert(source, bonemap, group, clips=None, animated_only=False):
     src, src_raw = rest_skeleton(g, joints, names, turn)
     out_dir = group / "animations"
     out_dir.mkdir(parents=True, exist_ok=True)
+    if neutral is None and any(a.get("name") == NEUTRAL for a in g.json.get("animations", [])):
+        neutral = source
+    neutral_rot = neutral_pose(neutral, bonemap, names) if neutral else src.rest[:, :3, :3]
     tiny = Character(ref.names, ref.parents, ref.rest, ref.rest[[0, 0, 0], :3, 3] + np.eye(3) * 0.001,
                      np.tile([0.0, 0.0, 1.0], (3, 1)), np.zeros((3, 2)), np.array([[0, 1, 2]]), np.zeros(1, int),
                      np.zeros((3, 4), int), np.tile([1.0, 0, 0, 0], (3, 1)))
@@ -178,7 +228,7 @@ def convert(source, bonemap, group, clips=None, animated_only=False):
             continue
         end = max(float(g.accessor(s["input"]).max()) for s in anim["samplers"])
         times = np.linspace(0, end, max(2, int(round(end * FPS)) + 1))
-        local = retarget(g, anim, joints, src, src_raw, ref, times, turn)
+        local = retarget(g, anim, joints, src, src_raw, ref, times, turn, neutral_rot)
         tracks = {}
         driven = set(src.names) - {"Root"}
         if animated_only:
@@ -203,11 +253,13 @@ def main(argv=None):
     ap.add_argument("--bonemap", required=True)
     ap.add_argument("--group", default=str(hg.GROUP))
     ap.add_argument("--clips", help="comma-separated clip names (default: all)")
+    ap.add_argument("--neutral", help=f"a glTF with the source's standing idle ({NEUTRAL}), if the source has none")
     args = ap.parse_args(argv)
     prov = provenance(args.source)
-    done = convert(args.source, args.bonemap, args.group, set(args.clips.split(",")) if args.clips else None)
+    done = convert(args.source, args.bonemap, args.group, set(args.clips.split(",")) if args.clips else None,
+                   neutral=args.neutral)
     out_dir = Path(args.group) / "animations"
-    hg.write_provenance(out_dir, prov, f"retargeted onto the group's skeleton (directions copied per bone, "
+    hg.write_provenance(out_dir, prov, f"retargeted onto the group's skeleton (limb directions copied, torso and collarbone turns copied, "
                         f"hips scaled by hip height) from {Path(args.source).name}",
                         filename=f"{Path(args.source).stem}.provenance.yaml")
     print(f"  wrote {len(done)} clips to {out_dir}: " + ", ".join(f"{f} ({t:.1f}s)" for f, t in done))
