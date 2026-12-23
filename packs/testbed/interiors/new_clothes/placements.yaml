@@ -15,3 +15,4 @@ leather: {npc: testbed/npc/new_clothes/leather, at: [-1.2, 0.0, -0.4]}
 chainmail: {npc: testbed/npc/new_clothes/chainmail, at: [-0.4, 0.0, -0.4]}
 wizard: {npc: testbed/npc/new_clothes/wizard, at: [0.4, 0.0, -0.4]}
 monk: {npc: testbed/npc/new_clothes/monk, at: [1.2, 0.0, -0.4]}
+zip_leggings: {npc: testbed/npc/new_clothes/zip_leggings, at: [2.0, 0.0, -0.4]}

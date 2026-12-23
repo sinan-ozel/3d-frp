@@ -215,7 +215,7 @@ public static class Npc
             var added = AddOwnBones(own, skeleton, $"garment {garment.Id}");
             MoveMeshes(worn, own, skeleton);
             worn.Free();
-            DrapeCloth.Attach(skeleton, added, "DrapeCloth_" + garment.Id.Split('/')[0], garment.Flare);
+            DrapeCloth.Attach(skeleton, added, "DrapeCloth_" + garment.Id.Split('/')[0], garment.Flare, garment.Hold);
         }
         skeleton.Position += Vector3.Up * covered.Sole;          // stand on the soles, not in the floor
         if (!covered.Apply(body))

@@ -1,2 +1,3 @@
 slots: [waist, thighs, legs]
 running: false    # too long or narrow to run in: whoever wears it walks
+hold: 4         # times the pull back to where the cloth hangs: a stiff narrow skirt does not slide sideways

@@ -75,7 +75,7 @@ public partial class DrapeCloth : SkeletonModifier3D
     private bool _started;
 
     /// <summary>Hangs the chains among BONES on the skeleton. Null if there are none.</summary>
-    public static DrapeCloth? Attach(Skeleton3D skeleton, IEnumerable<string> bones, string name, float flare = 0f)
+    public static DrapeCloth? Attach(Skeleton3D skeleton, IEnumerable<string> bones, string name, float flare = 0f, float hold = 1f)
     {
         var chains = bones.Where(b => b.StartsWith(Prefix))
             .GroupBy(b => b[..b.LastIndexOf('_')])
@@ -108,7 +108,7 @@ public partial class DrapeCloth : SkeletonModifier3D
                 {
                     Bone = b, Top = r == 0, Rest = rest,
                     Light = r == 0 ? 0f : 1f / Mathf.Lerp(Heavy, 1f, f),
-                    PullRate = Pull * Mathf.Lerp(PullTop, PullHem, f),
+                    PullRate = Pull * hold * Mathf.Lerp(PullTop, PullHem, f),
                     Bend = r == 0 || r == c.Length - 1 ? 0f
                         : BendThigh * Mathf.Clamp((rest.Y - hem) / Mathf.Max(knee - hem, 1e-3f), 0f, 1f),
                 };
