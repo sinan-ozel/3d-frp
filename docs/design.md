@@ -365,7 +365,7 @@ All light comes from glTF lights inside `.glb` files: the interior's `mesh.glb` 
 
 **Room lighting**
 
-- Interiors only. Fixed lights, such as a window's daylight, are glTF lights in the interior's `mesh.glb`. Lamps bring their own lights in their `mesh.glb`. All of them count toward a platform-wide light budget.
+- Interiors only. Fixed lights, such as a window's daylight, are glTF lights in the interior's `mesh.glb`. Lamps bring their own lights in their `mesh.glb`. All of them count toward a platform-wide light budget. A mesh whose extras say `cast_shadow: false` casts none: a lamp's own parts round its light (the candles and wheel of a chandelier), whose shadows would streak the walls.
 - Every light is real-time and casts shadows unless its glTF extras turn shadows off. Moving a lamp, opening a door or carrying a lantern changes the lighting at once.
 - Bounce light comes from the engine's real-time global illumination (in Godot, SDFGI), so a character standing in a dark corner is darker than one under a lamp. GI is a renderer setting, not a light source.
 - Viewer walls are hidden from the camera but still take part in lighting and shadows. In Godot this is the shadows-only cast mode on those walls' meshes.

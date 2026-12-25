@@ -105,6 +105,8 @@ public sealed class AssetLoader
         {
             if (node is MeshInstance3D mi && mi.Name.ToString().EndsWith("-colonly"))
                 colliders.Add(mi);
+            else if (node is MeshInstance3D shadowless && shadowless.HasMeta("extras") && !ReadExtra(shadowless, "cast_shadow", true))
+                shadowless.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;   // a lamp's own parts round its light
             else if (node is Light3D light)
             {
                 light.ShadowEnabled = ReadExtra(light, "shadows", true);

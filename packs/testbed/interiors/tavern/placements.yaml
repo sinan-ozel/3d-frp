@@ -1,0 +1,55 @@
+# A tavern to demo and test in (tools/testbed_assets/tavern.py): the bar along the north wall, a fireplace
+# on the west wall, two long tables and two round ones, candle wheels over each. ./run viewer --interior=testbed/interiors/tavern
+# Format: docs/formats/placements.md. facing 0 faces +z (south, towards the viewer), 90 faces +x (east).
+
+# lights: candle wheels, and the fire
+candles_bar: {object: core/static/lamps/chandelier, at: [2.0, 3.2, -1.6]}
+candles_west: {object: core/static/lamps/chandelier, at: [-1.6, 3.2, -1.6]}
+candles_south: {object: core/static/lamps/chandelier, at: [-1.6, 3.2, 1.6]}
+candles_east: {object: core/static/lamps/chandelier, at: [2.6, 3.2, 1.2]}
+fireplace: {object: core/static/fireplaces/stone_fireplace, at: [-4.68, 0.0, -0.8], facing: 90}
+
+# the bar
+counter: {object: core/static/counters/bar_counter, at: [2.0, 0.0, -2.6]}
+shelf: {object: core/static/shelves/wall_shelf, at: [2.0, 0.0, -3.83]}
+barrel_1: {object: core/static/containers/barrel, at: [0.1, 0.0, -3.5]}
+barrel_2: {object: core/static/containers/barrel, at: [3.95, 0.0, -3.5]}
+barrel_3: {object: core/static/containers/barrel, at: [4.55, 0.0, -1.3]}
+barrel_4: {object: core/static/containers/barrel, at: [4.55, 0.0, -0.6]}
+bar_stool_1: {object: core/static/seats/bar_stool, at: [1.8, 0.0, -1.85]}
+bar_stool_2: {object: core/static/seats/bar_stool, at: [2.4, 0.0, -1.85]}
+bar_stool_3: {object: core/static/seats/bar_stool, at: [3.8, 0.0, -1.85]}
+mug_bar_1: {object: core/static/tableware/mug, at: [1.3, 1.05, -2.4]}
+mug_bar_2: {object: core/static/tableware/mug, at: [2.8, 1.05, -2.45], facing: 140}
+
+# long tables, with a bench each side
+table_south: {object: core/static/tables/tavern_table, at: [-1.6, 0.0, 1.6]}
+bench_south_1: {object: core/static/seats/bench, at: [-1.6, 0.0, 0.95]}
+bench_south_2: {object: core/static/seats/bench, at: [-1.6, 0.0, 2.25]}
+table_west: {object: core/static/tables/tavern_table, at: [-1.6, 0.0, -1.6]}
+bench_west_1: {object: core/static/seats/bench, at: [-1.6, 0.0, -0.95]}
+bench_west_2: {object: core/static/seats/bench, at: [-1.6, 0.0, -2.25]}
+mug_table_1: {object: core/static/tableware/mug, at: [-2.1, 0.76, 1.45]}
+mug_table_2: {object: core/static/tableware/mug, at: [-1.0, 0.76, 1.75], facing: 200}
+mug_table_3: {object: core/static/tableware/mug, at: [-1.6, 0.76, -1.5], facing: 80}
+
+# round tables, with stools
+round_east: {object: core/static/tables/round_table, at: [2.6, 0.0, 1.4]}
+stool_east_1: {object: core/static/seats/stool, at: [1.95, 0.0, 1.4]}
+stool_east_2: {object: core/static/seats/stool, at: [3.25, 0.0, 1.4]}
+stool_east_3: {object: core/static/seats/stool, at: [2.6, 0.0, 2.05]}
+mug_round: {object: core/static/tableware/mug, at: [2.45, 0.76, 1.3]}
+round_north: {object: core/static/tables/round_table, at: [3.4, 0.0, -0.2]}
+stool_north_1: {object: core/static/seats/stool, at: [2.8, 0.0, -0.2]}
+stool_north_2: {object: core/static/seats/stool, at: [3.4, 0.0, 0.45]}
+
+# people
+innkeeper: {npc: testbed/npc/tavern/innkeeper, at: [2.0, 0.0, -3.25]}
+rider: {npc: testbed/npc/tavern/rider, at: [1.05, 0.0, -1.5], facing: 140}
+viking: {npc: testbed/npc/tavern/viking, at: [3.15, 0.0, -1.45], facing: 220}
+traveller: {npc: testbed/npc/tavern/traveller, at: [-3.6, 0.0, 0.3], facing: 110}
+dancer: {npc: testbed/npc/tavern/dancer, at: [0.5, 0.0, 0.1]}
+barmaid: {npc: testbed/npc/tavern/barmaid, at: [-0.4, 0.0, 1.7], facing: 270}
+guest: {npc: testbed/npc/tavern/guest, at: [-2.2, 0.0, 0.95]}
+farmer: {npc: testbed/npc/tavern/farmer, at: [-1.1, 0.0, 2.25], facing: 180}
+drinker: {npc: testbed/npc/tavern/drinker, at: [1.95, 0.0, 1.4], facing: 90}
