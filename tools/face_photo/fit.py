@@ -15,7 +15,8 @@ group's head, from a portrait's landmarks (step 3, landmarks.py).
 4. Texture: every texel of the head's skin that is seen from the front is taken to the drawing, and from
    there to the portrait, triangle by triangle between the points (the points of both, joined the same way).
    The portrait's colour is laid on the face, fading out towards the face's outline and where the skin
-   turns away or faces down; the rest of the head keeps its own texture, tinted to the portrait's skin.
+   turns away or faces down; the rest of the head keeps its own texture, tinted to the portrait's skin,
+   and the skin is grown out round its islands (padded), so mip-mapping does not bleed other colours into its seams.
    The portrait's plain skin joined to its outline (edge_fill: a flood fill from points round it, by
    colour, as a magic wand selects) is the light's falloff down the face's sides: it is brightened to the
    lit skin's colour (deshade), its detail kept, so the portrait's edge is the colour of the head's tinted skin.
@@ -49,12 +50,13 @@ sys.path.insert(0, str(Path(__file__).parent))
 import landmarks as lm                                     # noqa: E402
 from character import components, load_cooked, load_extras, load_morphs, weld   # noqa: E402
 from dehair import rasterize                               # noqa: E402
-from meshio import sample                                  # noqa: E402
+from meshio import dilate, sample                          # noqa: E402
 from uv_transfer import rasterize as rasterize_square      # noqa: E402
 
 import trimesh                                             # noqa: E402
 
 GROUP = Path("packs/core/groups/female_medium_humanoid_m")
+PAD = 16                            # texels the skin is grown out round its islands (padded)
 HALF, MID, N = 0.13, 0.03, 1024     # the front drawing: half its width and its centre's height above the Head bone (m), pixels
 SIDED = lambda *ks: tuple(f"{k}_{s}" for k in ks for s in ("left", "right"))
 SLIDERS = ("nose_width", "nose_length",                     # as tools/importers/sliders.py FACE_SLIDERS
@@ -408,7 +410,25 @@ def texture(photo, photo_px, head_px, loc, faces, uv, skin_faces, ref, tri_seen,
     out[ys[inside], xs[inside], :3] = fade[:, None] * col + (1 - fade[:, None]) * out[ys[inside], xs[inside], :3]
     mask = np.zeros((h, w))
     mask[ys[inside], xs[inside]] = fade
+    out[..., :3] = padded(out[..., :3], ys, xs, uv, faces)
     return out, mask, tint
+
+
+def padded(rgb, ys, xs, uv, faces):
+    """RGB with the skin's texels (ys, xs) grown PAD texels out over those no triangle of the head uses:
+    the head's own colour round its islands, lighter or darker than the portrait's skin, would otherwise
+    bleed into the skin's seams as the texture is mip-mapped, and show as thin lines (on the neck)."""
+    h, w = rgb.shape[:2]
+    used = np.zeros((h, w), bool)
+    uy, ux, _, _ = rasterize(uv, faces, w, h)
+    used[uy, ux] = True
+    skin = np.zeros((h, w), bool)
+    skin[ys, xs] = True
+    grown, reached = dilate(rgb.astype(np.float32), skin, PAD)
+    put = reached & ~used
+    out = rgb.copy()
+    out[put] = grown[put]
+    return out
 
 
 def marked(rgb, px):
@@ -539,13 +559,35 @@ def fit(landmarks_dir, name, group, head, log=print):
     return values
 
 
+def pad_face(name, group, head, log=print):
+    """Pad a face texture written before fit() padded them (padded): <group>/faces/<name>.png, in place."""
+    path = group / "heads" / head / "mesh.glb"
+    c = load_cooked(path)
+    welded, wpos = weld(c.verts)
+    comp = components(len(wpos), welded[c.faces])
+    skin_faces = np.nonzero(comp[welded[c.faces[:, 0]]] == np.bincount(comp).argmax())[0]
+    face_path = group / "faces" / f"{name}.png"
+    image = np.asarray(Image.open(face_path).convert("RGBA"), np.float32) / 255
+    h, w = image.shape[:2]
+    ys, xs, _, _ = rasterize(c.uv, c.faces[skin_faces], w, h)
+    before = image[..., :3].copy()
+    image[..., :3] = padded(image[..., :3], ys, xs, c.uv, c.faces)
+    Image.fromarray((image * 255).round().astype(np.uint8), "RGBA").save(face_path)
+    log(f"{face_path}: padded, {int((np.abs(image[..., :3] - before).max(-1) > 1 / 255).sum())} texels changed")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("landmarks", help="the folder landmarks.py wrote")
+    ap.add_argument("landmarks", nargs="?", help="the folder landmarks.py wrote")
     ap.add_argument("--name", required=True, help="the face texture's name: <group>/faces/<name>.png")
     ap.add_argument("--group", default=str(GROUP))
     ap.add_argument("--head", default="young_human", help="the group's head to fit (default young_human)")
+    ap.add_argument("--pad", action="store_true", help="only pad <group>/faces/<name>.png, written before fits padded them")
     args = ap.parse_args(argv)
+    if args.pad:
+        return pad_face(args.name, Path(args.group), args.head)
+    if not args.landmarks:
+        ap.error("give the landmarks' folder")
     fit(Path(args.landmarks), args.name, Path(args.group), args.head)
 
 

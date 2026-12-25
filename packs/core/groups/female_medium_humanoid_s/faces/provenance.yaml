@@ -7,28 +7,6 @@ young_human.png:
   licence_url: https://creativecommons.org/publicdomain/zero/1.0/
   fetched: '2026-12-14'
   changes: cropped from the source texture to the head's UVs, with a strip for the neck band sampled from it
-carla.png:
-  source: https://sketchfab.com/3d-models/carla-rigged-001-rigged-3d-business-women-acf520f450d14dd799f98a6fede3edf5
-  title: Carla Rigged 001 - Rigged 3D Business Women
-  author: Renderpeople
-  author_url: https://sketchfab.com/renderpeople
-  licence: CC-BY-4.0
-  licence_url: http://creativecommons.org/licenses/by/4.0/
-  attribution: This work is based on "Carla Rigged 001 - Rigged 3D Business Women" (https://sketchfab.com/3d-models/carla-rigged-001-rigged-3d-business-women-acf520f450d14dd799f98a6fede3edf5)
-    by Renderpeople (https://sketchfab.com/renderpeople) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
-  fetched: '2026-12-14'
-  changes: cropped from the source texture to the head's UVs, with a strip for the neck band sampled from it
-carla.normal.png:
-  source: https://sketchfab.com/3d-models/carla-rigged-001-rigged-3d-business-women-acf520f450d14dd799f98a6fede3edf5
-  title: Carla Rigged 001 - Rigged 3D Business Women
-  author: Renderpeople
-  author_url: https://sketchfab.com/renderpeople
-  licence: CC-BY-4.0
-  licence_url: http://creativecommons.org/licenses/by/4.0/
-  attribution: This work is based on "Carla Rigged 001 - Rigged 3D Business Women" (https://sketchfab.com/3d-models/carla-rigged-001-rigged-3d-business-women-acf520f450d14dd799f98a6fede3edf5)
-    by Renderpeople (https://sketchfab.com/renderpeople) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
-  fetched: '2026-12-14'
-  changes: cropped from the source texture to the head's UVs, with a strip for the neck band sampled from it
 claudia.png:
   source: https://sketchfab.com/3d-models/claudia-rigged-002-3d-rigged-business-women-c659bd0accab47c6bbe390cf822a2b92
   title: Claudia Rigged 002 - 3D Rigged Business Women
@@ -51,101 +29,6 @@ claudia.normal.png:
     by Renderpeople (https://sketchfab.com/renderpeople) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
   fetched: '2026-12-14'
   changes: cropped from the source texture to the head's UVs, with a strip for the neck band sampled from it
-poise.png:
-  source: https://sketchfab.com/3d-models/professional-poise-0d40e045d60d49788d1605631fae359a
-  title: Professional Poise
-  author: XRProfXR
-  author_url: https://sketchfab.com/pinckneyb
-  licence: CC-BY-4.0
-  licence_url: http://creativecommons.org/licenses/by/4.0/
-  attribution: This work is based on "Professional Poise" (https://sketchfab.com/3d-models/professional-poise-0d40e045d60d49788d1605631fae359a)
-    by XRProfXR (https://sketchfab.com/pinckneyb) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
-  fetched: '2026-12-21'
-  changes: baked from the source's face onto the UVs of the group's head (young_human); scalp, ears and nape from that head's
-    texture, tinted to the source's skin
-hands_on_hips.png:
-  source: https://sketchfab.com/3d-models/base-figure-standing-hands-on-hips-3df33bdf65ca46c2a3277773f425cfd4
-  title: 'Base Figure: Standing, Hands on Hips'
-  author: XRProfXR
-  author_url: https://sketchfab.com/pinckneyb
-  licence: CC-BY-4.0
-  licence_url: http://creativecommons.org/licenses/by/4.0/
-  attribution: 'This work is based on "Base Figure: Standing, Hands on Hips" (https://sketchfab.com/3d-models/base-figure-standing-hands-on-hips-3df33bdf65ca46c2a3277773f425cfd4)
-    by XRProfXR (https://sketchfab.com/pinckneyb) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)'
-  fetched: '2026-12-21'
-  changes: baked from the source's face onto the UVs of the group's head (young_human); scalp, ears and nape from that head's
-    texture, tinted to the source's skin
-gothic_gown.png:
-  source: https://sketchfab.com/3d-models/gothic-lace-gown-in-motion-88f33e0875d64d1ea0f3e4f64e9449bc
-  title: Gothic Lace Gown in Motion
-  author: XRProfXR
-  author_url: https://sketchfab.com/pinckneyb
-  licence: CC-BY-4.0
-  licence_url: http://creativecommons.org/licenses/by/4.0/
-  attribution: This work is based on "Gothic Lace Gown in Motion" (https://sketchfab.com/3d-models/gothic-lace-gown-in-motion-88f33e0875d64d1ea0f3e4f64e9449bc)
-    by XRProfXR (https://sketchfab.com/pinckneyb) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
-  fetched: '2026-12-21'
-  changes: baked from the source's face onto the UVs of the group's head (young_human); scalp, ears and nape from that head's
-    texture, tinted to the source's skin
-green_elegance.png:
-  source: https://sketchfab.com/3d-models/green-elegance-in-bloom-cc3469a8ae314e2789d13aa06bd76097
-  title: Green Elegance in Bloom
-  author: XRProfXR
-  author_url: https://sketchfab.com/pinckneyb
-  licence: CC-BY-4.0
-  licence_url: http://creativecommons.org/licenses/by/4.0/
-  attribution: This work is based on "Green Elegance in Bloom" (https://sketchfab.com/3d-models/green-elegance-in-bloom-cc3469a8ae314e2789d13aa06bd76097)
-    by XRProfXR (https://sketchfab.com/pinckneyb) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
-  fetched: '2026-12-21'
-  changes: baked from the source's face onto the UVs of the group's head (young_human); scalp, ears and nape from that head's
-    texture, tinted to the source's skin
-minimalist.png:
-  source: https://sketchfab.com/3d-models/midnight-minimalist-2908a708850942f58ae2c839bb04f960
-  title: Midnight Minimalist
-  author: restore50
-  author_url: https://sketchfab.com/restore50
-  licence: CC-BY-4.0
-  licence_url: http://creativecommons.org/licenses/by/4.0/
-  attribution: This work is based on "Midnight Minimalist" (https://sketchfab.com/3d-models/midnight-minimalist-2908a708850942f58ae2c839bb04f960)
-    by restore50 (https://sketchfab.com/restore50) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
-  fetched: '2026-12-21'
-  changes: baked from the source's face onto the UVs of the group's head (young_human); scalp, ears and nape from that head's
-    texture, tinted to the source's skin
-painted_oc.png:
-  source: https://sketchfab.com/3d-models/hand-painted-fantasy-oc-cc8a021aca01412c8dc541a8537bfde0
-  title: Hand-Painted Fantasy OC
-  author: zer023
-  author_url: https://sketchfab.com/zer023
-  licence: CC-BY-4.0
-  licence_url: http://creativecommons.org/licenses/by/4.0/
-  attribution: This work is based on "Hand-Painted Fantasy OC" (https://sketchfab.com/3d-models/hand-painted-fantasy-oc-cc8a021aca01412c8dc541a8537bfde0)
-    by zer023 (https://sketchfab.com/zer023) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
-  fetched: '2026-12-21'
-  changes: baked from the source's face onto the UVs of the group's head (young_human); scalp, ears and nape from that head's
-    texture, tinted to the source's skin
-painted_oc.normal.png:
-  source: https://sketchfab.com/3d-models/hand-painted-fantasy-oc-cc8a021aca01412c8dc541a8537bfde0
-  title: Hand-Painted Fantasy OC
-  author: zer023
-  author_url: https://sketchfab.com/zer023
-  licence: CC-BY-4.0
-  licence_url: http://creativecommons.org/licenses/by/4.0/
-  attribution: This work is based on "Hand-Painted Fantasy OC" (https://sketchfab.com/3d-models/hand-painted-fantasy-oc-cc8a021aca01412c8dc541a8537bfde0)
-    by zer023 (https://sketchfab.com/zer023) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
-  fetched: '2026-12-21'
-  changes: cropped from the source texture to the head's UVs, with a strip for the neck band sampled from it
-executive.png:
-  source: https://sketchfab.com/3d-models/confident-executive-portrait-4abee8fbe8994190a96f7a8699286b1c
-  title: Confident Executive Portrait
-  author: XRProfXR
-  author_url: https://sketchfab.com/pinckneyb
-  licence: CC-BY-4.0
-  licence_url: http://creativecommons.org/licenses/by/4.0/
-  attribution: This work is based on "Confident Executive Portrait" (https://sketchfab.com/3d-models/confident-executive-portrait-4abee8fbe8994190a96f7a8699286b1c)
-    by XRProfXR (https://sketchfab.com/pinckneyb) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
-  fetched: '2026-12-21'
-  changes: baked from the source's face onto the UVs of the group's head (young_human); scalp, ears and nape from that head's
-    texture, tinted to the source's skin
 photo_test.png:
   source: created/test-face.x4.png
   title: face from a portrait, photo_test
