@@ -18,6 +18,17 @@ public sealed class SoftBone
     public float Limit { get; set; }
 }
 
+/// <summary>A garment's change to a soft bone's swing (garment.yaml `soft:`): what it gives replaces the group's.</summary>
+public sealed class SoftChange
+{
+    public float? Frequency { get; set; }
+    public float? Damping { get; set; }
+    public float? Limit { get; set; }
+
+    public SoftBone On(SoftBone s) =>
+        new() { Frequency = Frequency ?? s.Frequency, Damping = Damping ?? s.Damping, Limit = Limit ?? s.Limit };
+}
+
 /// <summary>
 /// Makes the soft bones (breasts, buttocks) swing as the body moves (docs/formats/sliders.md, Swing).
 ///
@@ -49,7 +60,9 @@ public partial class NpcSoft : SkeletonModifier3D
     /// <summary>Reads the group's soft_bones.yaml and hangs the springs on the skeleton. Null when the
     /// group has no such file, or clothes hold every bone in it: then nothing swings.</summary>
     /// <param name="held">The bones that stay still: <see cref="BonesUnder"/> garments that do not swing.</param>
-    public static NpcSoft? Attach(Skeleton3D skeleton, string group, IReadOnlySet<string> held)
+    /// <param name="changes">How worn garments change a bone's swing (a push-up holds the breasts firmer).</param>
+    public static NpcSoft? Attach(Skeleton3D skeleton, string group, IReadOnlySet<string> held,
+                                  IReadOnlyDictionary<string, SoftChange>? changes = null)
     {
         var file = Path.Combine(group, "skeleton", "soft_bones.yaml");
         if (!File.Exists(file))
@@ -72,7 +85,7 @@ public partial class NpcSoft : SkeletonModifier3D
             if (spring is null || spring.Frequency <= 0f || spring.Damping < 0f || spring.Limit <= 0f)
                 throw new InvalidDataException($"{file}: {name} needs a frequency and a limit above 0, and a damping of 0 or more");
             if (!held.Contains(name))
-                soft._bones.Add(new State { Bone = bone, Spring = spring });
+                soft._bones.Add(new State { Bone = bone, Spring = changes?.GetValueOrDefault(name)?.On(spring) ?? spring });
         }
         if (soft._bones.Count == 0)
         {

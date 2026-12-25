@@ -23,6 +23,8 @@ The body sliders of `female_medium_humanoid_m` and `male_medium_humanoid_m` are 
 | `belly` | the stomach | half of `stomach-pregnant-incr`, and all of `-decr` |
 | `hips` | hips and buttocks | `measure-hips-circ`, with half of `buttocks-volume` |
 | `thighs` | the thighs | `measure-thigh-circ` |
+| `breast_lift` | the breasts higher on the chest at 1, lower at -1, their size kept. Only in women's groups. Mostly for garments that shape the body (garments.md) | `breast-trans-up`, `-down` |
+| `breast_closeness` | the breasts closer together at 1, further apart at -1. Only in women's groups | `breast-dist-decr`, `-incr` |
 | `height` | the whole body, 10% taller or shorter | no shape key: the bones (below, Bones) |
 | `nose_width` | the nostrils, 6.5 mm wider on each side at 1, 3 mm narrower at -1 | drawn by the tool (`face_keys`) |
 | `nose_length` | the nose's tip and nostrils 15 mm lower at 1, higher at -1; the lip stays | drawn by the tool |

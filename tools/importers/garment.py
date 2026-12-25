@@ -257,8 +257,10 @@ def renormal(c, verts):
     return n / np.linalg.norm(n, axis=1, keepdims=True).clip(1e-9)
 
 
-def covered_skin(body, body_keys, garment, garment_keys, given=None):
-    """GIVEN: skin that is covered whatever the cloth's shape says (a mask of vertices). Which of the body's triangles the garment hides, and which of its vertices stay under the
+def covered_skin(body, body_keys, garment, garment_keys, given=None, shape=None):
+    """GIVEN: skin that is covered whatever the cloth's shape says (a mask of vertices). SHAPE: the
+    garment's own slider values ({slider: value}, garment.yaml's shape), at which it is always worn,
+    so the skin must stay covered there too. Which of the body's triangles the garment hides, and which of its vertices stay under the
     garment's edge. Returns (hidden per triangle, metres to tuck per vertex, offsets at each slider's ends)."""
     states = [(body.verts, garment.verts)]
     ours = {n: d for n, d, _ in garment_keys}
@@ -269,6 +271,12 @@ def covered_skin(body, body_keys, garment, garment_keys, given=None):
         if len(names) > 1:
             d = dict((n, d) for n, d, _ in body_keys)
             states.append((body.verts + sum(d[n] for n in names), garment.verts + sum(ours.get(n, 0) for n in names)))
+    if shape:                                    # as worn: the garment's own slider values together
+        d = dict((n, d) for n, d, _ in body_keys)
+        at = [(n if v > 0 else n + sl.LESS, abs(v)) for n, v in shape.items() if v]
+        at = [(k, v) for k, v in at if k in d]
+        if at:
+            states.append((body.verts + sum(d[k] * v for k, v in at), garment.verts + sum(ours.get(k, 0) * v for k, v in at)))
     welded, places = weld(body.verts)
     off = []
     for bv, gv in states:
@@ -318,10 +326,19 @@ def multipliers(folder):
     return out
 
 
-def fit(c, body_name, body_path, log=print, given=None, multiplier=None):
+def shaped(folder):
+    """garment.yaml's shape: {slider: value}, the slider values the garment adds while worn
+    (docs/formats/garments.md, Garments that shape the body), or {}."""
+    f = Path(folder) / "garment.yaml"
+    found = (yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("shape") if f.exists() else None
+    return {str(k): float(v) for k, v in (found or {}).items()}
+
+
+def fit(c, body_name, body_path, log=print, given=None, multiplier=None, shape=None):
     """The garment's sliders, taken from the skin under it, and the skin it hides: (morphs, extras).
     GIVEN: points on the skin its author hides, or the extras of the mesh as it was fitted before.
-    MULTIPLIER: {slider: k} from garment.yaml, each slider's sideways movement times k."""
+    MULTIPLIER: {slider: k} from garment.yaml, each slider's sideways movement times k.
+    SHAPE: garment.yaml's shape, the slider values it is worn at (covered_skin)."""
     body, keys = load_cooked(body_path), load_morphs(body_path)
     cap, torso = span_max(body), Torso(body)
     lift = drape(c.verts, c.faces, body.verts, body.faces, cap, torso)
@@ -350,11 +367,11 @@ def fit(c, body_name, body_path, log=print, given=None, multiplier=None):
         given = unpack_bits(given["given"], len(body.verts)) if same else None
     elif given is not None:
         given = cKDTree(given).query(body.verts)[0] < mpfb.SAME_BODY if len(given) else None
-    hidden, tuck, off = covered_skin(body, keys, c, morphs, given)
+    hidden, tuck, off = covered_skin(body, keys, c, morphs, given, shape)
     log(f"  hides {hidden.sum()} of the {len(body.faces)} triangles of bodies/{body_name}; "
         f"{(tuck > 0).sum()} vertices stay under its edges")
     labels = ["as it is", *(f"{n.removesuffix(sl.LESS)} at -1" if n.endswith(sl.LESS) else f"{n} at 1" for n, _, _ in keys),
-              "every slider at 1", "every slider at -1"]
+              "every slider at 1", "every slider at -1", "as worn (its shape)"]
     for label, o in zip(labels, off):
         through = lambda mask: int((o[mask] < 0).sum())
         all_covered = ~np.isnan(o)
@@ -398,7 +415,7 @@ def refresh(group_name, only_body=None, log=print):
             continue
         log(f"  garment {path.parent.name}")
         c = load_cooked(path)
-        morphs, fitted = fit(c, body, there[body], log, extras, multipliers(path.parent))
+        morphs, fitted = fit(c, body, there[body], log, extras, multipliers(path.parent), shaped(path.parent))
         if "hangs_below" in extras:
             b = load_cooked(there[body])
             fitted = hanging.free_below(fitted, b.verts, b.faces, extras["hangs_below"])
@@ -635,7 +652,7 @@ def main(argv=None):
     keep = set(range(len(c.names))) - set(c.subtree(c.bone("Neck"))) | {c.bone("Neck")}
     hg.reassign(c, sorted(keep), c.bone("Neck"))              # a garment hangs on the body's bones, not the head's
     print(f"{args.name}: {title}, {len(c.faces)} triangles, on bodies/{body}")
-    morphs, fitted = fit(c, body, there[body], given=hides, multiplier=multipliers(out))
+    morphs, fitted = fit(c, body, there[body], given=hides, multiplier=multipliers(out), shape=shaped(out))
     if args.sleeves:
         c, made = sleeves.add_sleeves(c)
         if not made:

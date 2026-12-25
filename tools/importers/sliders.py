@@ -1,7 +1,8 @@
 """A group's sliders, and refreshing its heads and bodies from the group (docs/formats/sliders.md).
 
   ./run sliders seed [--group G] [--force]    write <group>/sliders/mesh.glb with the group's sliders
-  ./run sliders refresh [--group G] [--only heads/carla]
+  ./run sliders body [--group G]              draw the body sliders again, keeping the face sliders
+  ./run sliders refresh [--group G] [--only heads/young_human]
   ./run sliders size s|l [--group G] [--force]   make the group's other clothing size, from a group
                                               whose name ends in _m (female_medium_humanoid_s)
   ./run sliders bake [--group G]              once, for a man's group without garments: give it the
@@ -151,11 +152,13 @@ def body_sliders(size="m"):
         "hips": ([("measure-hips-circ-incr", 1.0), ("buttocks-volume-incr", 0.5)],
                  [("measure-hips-circ-decr", 1.0), ("buttocks-volume-decr", 0.5)]),
         "thighs": ([("measure-thigh-circ-incr", 1.0)], [("measure-thigh-circ-decr", 1.0)]),
+        "breast_lift": ([("breast-trans-up", 1.0)], [("breast-trans-down", 1.0)]),
+        "breast_closeness": ([("breast-dist-decr", 1.0)], [("breast-dist-incr", 1.0)]),
     }
 
 
 BODY_SLIDERS = body_sliders()
-ONLY = {"breasts": "female"}      # sliders that only the groups of one sex have
+ONLY = {"breasts": "female", "breast_lift": "female", "breast_closeness": "female"}   # sliders that only the groups of one sex have
 # the tone sliders split the body at the waist: the upper one moves these bones' regions
 UPPER = {"Spine": 1.0, "Hips": 0.0, "UpperLeg": 0.0}
 # kilograms per cubic metre of what a slider adds or takes away (docs/formats/sliders.md, Physics)
@@ -753,6 +756,21 @@ def cmd_face(args):
           f"tip and {-mz * 100:.1f} cm behind it, {corner * 200:.1f} cm wide. Then: ./run sliders refresh --group {group}")
 
 
+def cmd_body(args):
+    """Draw the body sliders (BODY_SLIDERS) again on the group's slider mesh, keeping its other keys:
+    a body slider added to body_sliders reaches a group without losing its face sliders."""
+    group = Path(args.group)
+    out = group / SLIDERS
+    ref = hg.load_group_skeleton(group)
+    body = body_keys(group, ref, group_sex(group))
+    drawn = {n for n, _ in body}
+    kept = [(n, d, dn) for n, d, dn in load_morphs(out) if n not in drawn]
+    write_glb(out, ref, name="sliders", extras=load_extras(out), morphs=[*((n, d, None) for n, d in body), *kept])
+    for n, d in body:
+        print(f"  {n}: up to {np.linalg.norm(d, axis=1).max() * 1000:.1f} mm")
+    print(f"Wrote {out}: drew {len(body)} body keys, kept {len(kept)}. Then: ./run sliders refresh --group {group}")
+
+
 def cmd_seed(args):
     group = Path(args.group)
     out = group / SLIDERS
@@ -1332,17 +1350,18 @@ def main(argv=None):
     p_tg = sub.add_parser("targets", help="pack MakeHuman's targets that the body sliders use")
     p_tg.add_argument("folder")
     p_face = sub.add_parser("face", help="draw the face sliders (nose and mouth) again, keeping the other sliders")
+    p_body = sub.add_parser("body", help="draw the body sliders again, keeping the other sliders")
     p_ref = sub.add_parser("refresh", help="add new group bones and carry the sliders onto every head and body")
-    p_ref.add_argument("--only", help="one piece, such as heads/carla")
+    p_ref.add_argument("--only", help="one piece, such as heads/young_human")
     p_shape = sub.add_parser("shape", help="bake face slider values into a head's rest shape (shape_head)")
     p_shape.add_argument("head", help="such as heads/young_human")
     p_shape.add_argument("values", nargs="+", help="slider=value, such as face_width=-1")
-    for p in (p_seed, p_ref, p_size, p_bake, p_face, p_shape):
+    for p in (p_seed, p_ref, p_size, p_bake, p_face, p_body, p_shape):
         p.add_argument("--group", default=str(hg.GROUP))
     args = ap.parse_args(argv)
     if getattr(args, "group", None):
         hg.use_group(args.group)
-    {"seed": cmd_seed, "face": cmd_face, "refresh": cmd_refresh, "targets": cmd_targets, "size": cmd_size, "bake": cmd_bake,
+    {"seed": cmd_seed, "face": cmd_face, "body": cmd_body, "refresh": cmd_refresh, "targets": cmd_targets, "size": cmd_size, "bake": cmd_bake,
      "shape": cmd_shape}[args.cmd](args)
 
 

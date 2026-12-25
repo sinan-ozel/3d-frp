@@ -160,7 +160,8 @@ public static class Npc
         root.AddChild(bones);
         bones.Build(skeleton, physics);
         GD.Print($"  {id}: {bones.Summary}");
-        NpcSoft.Attach(skeleton, p.Group, held);
+        NpcSoft.Attach(skeleton, p.Group, held, SoftChanges(outfit));
+        Shape(root, outfit);
         ApplySliders(root, spec, id);
         Animate(loader, root, skeleton, spec, p.Group, id);
         AnimateFace(loader, root, skeleton, spec, id);
@@ -390,12 +391,43 @@ public static class Npc
         GD.Print($"  {id}: face clip {spec.FaceAnimation}, {shapes} shapes{(sound is null ? "" : ", with sound")}");
     }
 
-    /// <summary>Sets the NPC file's sliders.</summary>
+    /// <summary>Sets the NPC file's sliders, and those its garments change (<see cref="Shape"/>).</summary>
     private static void ApplySliders(Node3D root, NpcSpec spec, string id)
     {
-        foreach (var (name, value) in spec.Sliders ?? [])
+        var sliders = spec.Sliders ?? [];
+        foreach (var (name, value) in sliders)
             if (!SetSlider(root, name, value))
                 GD.PushWarning($"{id}: no part has the slider '{name}'");
+        foreach (var name in ShapedBy(root).Keys.Select(k => k.AsString()).Where(n => !sliders.ContainsKey(n)))
+            if (!SetSlider(root, name, 0f))
+                GD.PushWarning($"{id}: a garment changes the slider '{name}', which no part has");
+    }
+
+    private const string Shaped = "shaped";                   // on the NPC: what its garments add to its sliders
+
+    /// <summary>Stores what the worn garments add to the sliders (garment.yaml `shape:`, summed): a push-up
+    /// adds breast_lift. <see cref="SetSlider"/> adds it to the NPC's own value; taking the garment off
+    /// (a new outfit) gives back her own shape.</summary>
+    private static void Shape(Node3D root, Outfit outfit)
+    {
+        var shaped = new Godot.Collections.Dictionary();
+        foreach (var g in outfit.Garments)
+            foreach (var (slider, by) in g.Shape ?? new Dictionary<string, float>())
+                shaped[slider] = (shaped.TryGetValue(slider, out var was) ? (float)was.AsDouble() : 0f) + by;
+        root.SetMeta(Shaped, shaped);
+    }
+
+    private static Godot.Collections.Dictionary ShapedBy(Node3D npc) =>
+        npc.HasMeta(Shaped) ? npc.GetMeta(Shaped).AsGodotDictionary() : new Godot.Collections.Dictionary();
+
+    /// <summary>The worn garments' changes to the soft bones' swing (garment.yaml `soft:`); a later garment's win.</summary>
+    private static Dictionary<string, SoftChange> SoftChanges(Outfit outfit)
+    {
+        var changes = new Dictionary<string, SoftChange>();
+        foreach (var g in outfit.Garments)
+            foreach (var (bone, change) in g.Soft ?? new Dictionary<string, SoftChange>())
+                changes[bone] = change;
+        return changes;
     }
 
     /// <summary>
@@ -434,6 +466,8 @@ public static class Npc
 
     private static bool SetKeys(Node3D npc, string name, float value)
     {
+        if (ShapedBy(npc).TryGetValue(name, out var by))       // what the garments add, within the slider's ends
+            value = Mathf.Clamp(value + (float)by.AsDouble(), -1f, 1f);
         bool found = false;
         foreach (var mesh in AssetLoader.Walk(npc).OfType<MeshInstance3D>())
         {

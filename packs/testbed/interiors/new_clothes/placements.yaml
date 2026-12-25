@@ -19,3 +19,5 @@ monk: {npc: testbed/npc/new_clothes/monk, at: [1.2, 0.0, -0.4]}
 zip_leggings: {npc: testbed/npc/new_clothes/zip_leggings, at: [2.0, 0.0, -0.4]}
 leather_coat: {npc: testbed/npc/new_clothes/leather_coat, at: [-2.0, 0.0, -0.4]}
 corset_top: {npc: testbed/npc/new_clothes/corset_top, at: [-2.0, 0.0, -1.4]}
+corset_top_s: {npc: testbed/npc/new_clothes/corset_top_s, at: [-1.2, 0.0, -1.4]}
+corset_top_l: {npc: testbed/npc/new_clothes/corset_top_l, at: [-0.4, 0.0, -1.4]}

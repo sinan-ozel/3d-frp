@@ -110,6 +110,23 @@ swing: true       # default: false
 
 With `swing: true` the cloth follows the soft bones with the weights it already has. Without it, the garment holds still every soft bone it lies on, skin and all, as otherwise the skin would swing through the cloth. So under trousers the buttocks do not swing, and with a top that swings above them, the breasts do. If two garments lie on the same bone, both must swing. `crop_top`, `halter_top`, `camisole` and `corset_top` do today. It needs no new fitting: change the line and the viewer reloads.
 
+### Garments that shape the body
+
+A garment can change the body's shape while it is worn, and how its soft bones swing: a push-up, a corset that cinches the waist, a breastplate that flattens.
+
+```yaml
+shape: {breast_lift: 1.0, breast_closeness: 0.8, breasts: 0.25}   # added to the NPC's own sliders
+soft:                                                # replaces the group's soft_bones.yaml values given
+  LeftBreast: {frequency: 5.0, damping: 0.4, limit: 0.03}
+  RightBreast: {frequency: 5.0, damping: 0.4, limit: 0.03}
+```
+
+- **`shape`** adds to the NPC's own slider values, within -1 to 1, on the body and on every garment that has the slider's keys, which every garment fitted since the slider was added does. The soft bones move with the skin as for any slider, so the swing pivots from where the breasts now sit. Two garments' values add up. Any slider can be named (`belly: -0.5` for a waist cinch). An NPC is built with its outfit, so a new outfit gives back her own shape.
+- **The skin it hides** is worked out at the garment's own `shape` too, as well as at each slider's ends (`garment.shaped`, used by the fit): the skin must stay covered as the garment is always worn.
+- **`soft`** changes the swing of the soft bones it names, for as long as the garment is worn; a value it leaves out stays the group's. A later garment's change to the same bone wins. A bone that a garment without `swing: true` holds still stays still.
+
+`corset_top` (female S, M and L) is the first: a push-up, the breasts higher, closer and a little fuller, swinging less and faster. At `breast_lift` 0.6 alone the change hardly showed.
+
 ### Not for running
 
 A long or narrow skirt says that it cannot be run in:

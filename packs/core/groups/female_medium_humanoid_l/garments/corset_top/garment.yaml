@@ -1,2 +1,8 @@
 slots: [torso, left_arm, right_arm, left_forearm, right_forearm]
 swing: true
+# a push-up: while worn, the breasts sit higher and closer (added to the NPC's own sliders) and swing
+# less and faster, held by the boning (docs/formats/garments.md, Garments that shape the body)
+shape: {breast_lift: 1.0, breast_closeness: 0.8, breasts: 0.25}
+soft:
+  LeftBreast: {frequency: 5.0, damping: 0.4, limit: 0.03}
+  RightBreast: {frequency: 5.0, damping: 0.4, limit: 0.03}
