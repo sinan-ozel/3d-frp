@@ -35,6 +35,8 @@ namespace NpcWorld.Viewer;
 ///                           into FOLDER/&lt;npc&gt;/&lt;setting&gt;_front.png, then quit
 ///   --only=outfit_03,outfit_05   with --sweep: only these NPCs
 ///   --trace                 print rigid body positions and soft bones' swings 10 times a second
+///   --compress              compress textures as they load (S3TC: AssetLoader.Compress)
+///   --detail[=strength]     lay the skin detail map over bodies and heads (Detail, default strength 1)
 /// </summary>
 public partial class Viewer : Node3D
 {
@@ -117,6 +119,10 @@ public partial class Viewer : Node3D
 
         _clay = _args.ContainsKey("clay");
         _stiff = _args.ContainsKey("stiff");
+        AssetLoader.Compress = _args.ContainsKey("compress");
+        Detail.On = _args.ContainsKey("detail");
+        if (_args.TryGetValue("detail", out var strength) && float.TryParse(strength, System.Globalization.CultureInfo.InvariantCulture, out var s))
+            Detail.Strength = s;
         if (_args.TryGetValue("seed", out var seed)) GD.Seed(ulong.Parse(seed));
         GetTree().DebugCollisionsHint = _args.ContainsKey("collisions");
         LoadInterior();
@@ -303,6 +309,9 @@ public partial class Viewer : Node3D
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             GetViewport().GetTexture().GetImage().SavePng(path);
             GD.Print($"Screenshot: {path} (camera at {_camera.GlobalPosition}, looking at {_target})");
+            GD.Print($"Video memory: textures {Performance.GetMonitor(Performance.Monitor.RenderTextureMemUsed) / 1048576:F0} MB, " +
+                     $"buffers {Performance.GetMonitor(Performance.Monitor.RenderBufferMemUsed) / 1048576:F0} MB, " +
+                     $"all {Performance.GetMonitor(Performance.Monitor.RenderVideoMemUsed) / 1048576:F0} MB");
             _screenshot = null;
             StopWatching();
             GetTree().Quit();

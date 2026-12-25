@@ -113,6 +113,7 @@ public static class Npc
         root.Name = id.Replace('/', '_');
         if (p.Skin is not null)
             loader.ApplyTextureSet(root, p.Skin);
+        Detail.Apply(loader, root);                     // the body only, so far: before the garments
         var bodyMeshes = AssetLoader.Walk(root).OfType<MeshInstance3D>().ToList();
         Overlays(loader, bodyMeshes, outfit);
         var skeleton = SkeletonOf(root, p.Body);
@@ -131,6 +132,7 @@ public static class Npc
             var head = loader.LoadGlb(Path.Combine(p.Head, "mesh.glb"));
             if (p.Face is not null)
                 loader.ApplyTextureSet(head, p.Face);
+            Detail.Apply(loader, head);
             if (spec.LidShade is > 0f)
                 ShadeLids(loader, head, p.Head, spec, id);
             var headSkeleton = SkeletonOf(head, p.Head);

@@ -98,6 +98,7 @@ public static class NeckBlend
         }
         var image = Image.CreateFromData(w, h, false, Image.Format.Rgb8, data);
         image.GenerateMipmaps();
+        AssetLoader.Squeeze(image);
         var texture = ImageTexture.CreateFromImage(image);
         texture.SetMeta(Done, $"skin tone x{tone[0]:0.00} {tone[1]:0.00} {tone[2]:0.00} to match the face");
         return texture;
