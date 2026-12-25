@@ -1,0 +1,13 @@
+# men's garments new on 2026-12-24: ./run viewer --interior=testbed/interiors/new_clothes_men
+group: male_medium_humanoid_m
+body: young_man
+skin: young_man
+head: young_man
+face: young_man
+hair: tousled
+hair_colour: black
+animation: idle_loop
+initial_outfit:
+  - sashed_tunic/flowered_sashed_tunic
+  - wool_pants/grey_wool_pants
+  - cloth_shoes/black_cloth_shoes

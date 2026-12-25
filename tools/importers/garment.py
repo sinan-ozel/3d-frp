@@ -480,6 +480,9 @@ def pick_body(there, wanted, group):
     return wanted or next(iter(there))
 
 
+LENGTHEN_REACH = 0.15   # metres above the hem that lengthen draws the cloth down from
+
+
 def shorten(c, by):
     """The garment without its lowest BY metres: cut level, in the rest pose. Sleeves stay whole: cloth on the
     arms' bones (most of its weight) is not cut, though a sleeve hangs lower than the hem."""
@@ -490,6 +493,28 @@ def shorten(c, by):
     c, _, above = hg.cut(c, c.verts.copy(), low + by)
     on_arms = (~hanging.hanging(c, np.inf))[c.faces].all(1)
     return submesh(c, above | on_arms)[0]
+
+
+def lengthen(c, by, body):
+    """The garment with its hem carried BY metres further down the body (the reverse of shorten): the cloth
+    below LENGTHEN_REACH above the hem (not the sleeves') is drawn down, the hem by BY, less and less higher
+    up, each point as far off the skin as before. Its folds (a turned-up hem) and texture go with it, the
+    texture drawn out a little. For a top that ends above the trousers' waistband."""
+    sleeve = ~hanging.hanging(c, np.inf)
+    if sleeve.all():
+        raise SystemExit("--lengthen: the garment is all sleeves")
+    low = c.verts[~sleeve, 1].min()
+    reach = max(LENGTHEN_REACH, 3 * by)
+    w = np.clip((low + reach - c.verts[:, 1]) / reach, 0, 1) * ~sleeve
+    b = load_cooked(body)
+    tree, bn = cKDTree(b.verts), sl.smooth_normals(b.verts, b.faces)
+    off = lambda p, at: np.einsum("ij,ij->i", p - b.verts[at], bn[at])     # how far off the skin, along its normal
+    _, at = tree.query(c.verts)
+    gap = off(c.verts, at)
+    moved = c.verts - np.outer(w * by, [0, 1, 0])
+    _, at2 = tree.query(moved)
+    moved += bn[at2] * ((gap - off(moved, at2)) * (w > 0))[:, None]
+    return replace(c, verts=moved)
 
 
 def find_body(skin, there, group):
@@ -565,6 +590,7 @@ def main(argv=None):
     ap.add_argument("--part", action="append", default=[], help="the mesh to take, by part of its name in Blender")
     ap.add_argument("--texture", help="its texture, if the download names none or the wrong file")
     ap.add_argument("--shorten", type=float, metavar="METRES", help="cut this much off the bottom, such as 0.1 for a top that reaches over the hips")
+    ap.add_argument("--lengthen", type=float, metavar="METRES", help="carry the hem this much further down the body, such as 0.04 for a top that ends above the trousers")
     ap.add_argument("--author", help="who made the garment (not needed for a download of ./run makehuman)")
     ap.add_argument("--licence", help=f"its licence: {', '.join(LICENCES)}")
     ap.add_argument("--person", metavar="SKIN", help="the .glb is an unrigged person: SKIN names the meshes of their skin (a regular expression)")
@@ -638,6 +664,8 @@ def main(argv=None):
     if args.shorten is not None:
         c = shorten(c, args.shorten)
         hides = hides[hides[:, 1] > c.verts[:, 1].min()] if hides is not None else None
+    if args.lengthen is not None:
+        c = lengthen(c, args.lengthen, there[body])
     used = [c.parts[i] for i in np.unique(c.face_part)]
     if args.texture:
         if len(used) > 1 or not Path(args.texture).is_file():
@@ -678,7 +706,8 @@ def main(argv=None):
                               "author": args.author, "licence": args.licence,
                               "fetched": datetime.date.today().isoformat()},
                         f"{origin}; put on the group's skeleton, with the sliders of bodies/{body}; "
-                        f"textures at most {TEX} pixels wide, and no sharper than needed" + (f"; {args.shorten:g} m cut off the bottom" if args.shorten else ""))
+                        f"textures at most {TEX} pixels wide, and no sharper than needed" + (f"; {args.shorten:g} m cut off the bottom" if args.shorten else "")
+                        + (f"; its hem carried {args.lengthen:g} m further down" if args.lengthen else ""))
     if not (pack / "pack.yaml").exists():
         (pack / "pack.yaml").write_text(mpfb.PACK_YAML)
     print(f"wrote {out}: mesh.glb, garment.yaml, {look}.yaml, textures/{', '.join(files)}")

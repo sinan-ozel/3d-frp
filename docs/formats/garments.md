@@ -337,7 +337,7 @@ The body files never change. `./run sliders refresh` and importing the body agai
 
 ## Hanging cloth (an experiment)
 
-**The first step to drapes, in one group (female M), and not good enough yet.** A long or full skirt fitted as a garment follows the thighs, so a stride splits it like trousers. `--hang` hangs it instead:
+**How a garment swings.** A long or full skirt fitted as a garment follows the thighs, so a stride splits it like trousers. `--hang` hangs it instead:
 
 ```bash
 ./run garment downloaded/makehuman/community/1727_long_full_skirt/skirt_full_long.mhclo --pack packs/core \

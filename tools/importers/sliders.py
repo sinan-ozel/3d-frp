@@ -312,7 +312,8 @@ def close_lips_once(c):
         if u.any() and low.any():
             up_y[k], low_y[k] = loc[u, 1].min(), loc[low, 1].max()
             gap[k] = max(up_y[k] - low_y[k] - LIP_LEFT_OPEN, 0) if k < len(xs) - 1 else 0.0
-    if gap.max() < LIP_CLOSED:
+    gap = np.minimum.accumulate(gap)        # never wider out than in the middle: towards the corners the
+    if gap.max() < LIP_CLOSED:              # lips curve back, and a column there can measure a false gap
         return 0.0
     ax = np.abs(loc[:, 0])
     g = np.interp(ax, xs, gap, right=0.0)
@@ -1055,9 +1056,15 @@ def refresh_piece(path, side, group, ref=None, sliders=None, log=print):
     if side > 0 and (mask := lid_mask(c)) is not None:
         Image.fromarray((mask * 255).round().astype(np.uint8), "L").save(Path(path).parent / LIDS)
         log(f"    the lids' mask: {LIDS}, {np.mean(mask > 0.5) * 100:.2f}% of the texture")
+    own = {n: (d, dn) for n, d, dn in load_morphs(path)} if extras.get("own_expressions") else {}
     morphs = []
     if sl is not None and keys:
         morphs = transfer(c, side, sl, keys, float(extras["seam_height"]), log)
+    if own and (group / EXPRESSIONS).exists():                # a head with expressions of its own keeps them
+        names = {n for n, _, _ in load_morphs(group / EXPRESSIONS)}
+        kept = [n for n, _, _ in morphs if n in names and n in own]
+        morphs = [(n, *own[n]) if n in kept else (n, d, dn) for n, d, dn in morphs]
+        log(f"    kept its own {len(kept)} expression keys (extras.own_expressions)")
     about = load_extras(group / SLIDERS) if (group / SLIDERS).exists() else {}
     density = about.get("density", {})
     extras.pop("eased", None)

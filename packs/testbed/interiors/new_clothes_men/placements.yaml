@@ -1,0 +1,12 @@
+# Men's garments new on 2026-12-24: tavern and town clothes, in a row; the viewer numbers them in this order.
+# ./run viewer --interior=testbed/interiors/new_clothes_men
+lamp0: {object: core/static/lamps/ceiling_lamp, at: [-2.0, 3.0, 1.6]}
+lamp1: {object: core/static/lamps/ceiling_lamp, at: [0.0, 3.0, 1.6]}
+lamp2: {object: core/static/lamps/ceiling_lamp, at: [2.0, 3.0, 1.6]}
+innkeeper: {npc: testbed/npc/new_clothes_men/innkeeper, at: [-2.1, 0.0, 0.6]}
+rider: {npc: testbed/npc/new_clothes_men/rider, at: [-1.4, 0.0, 0.6]}
+viking: {npc: testbed/npc/new_clothes_men/viking, at: [-0.7, 0.0, 0.6]}
+traveller: {npc: testbed/npc/new_clothes_men/traveller, at: [-0.0, 0.0, 0.6]}
+polo: {npc: testbed/npc/new_clothes_men/polo, at: [0.7, 0.0, 0.6]}
+office: {npc: testbed/npc/new_clothes_men/office, at: [1.4, 0.0, 0.6]}
+tunic: {npc: testbed/npc/new_clothes_men/tunic, at: [2.1, 0.0, 0.6]}

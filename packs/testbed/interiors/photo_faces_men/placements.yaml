@@ -1,0 +1,25 @@
+# Faces fitted to generated portraits of men (tools/face_photo/fit.py), each on young_man, in rows of seven;
+# the viewer numbers them in this order. ./run viewer --interior=testbed/interiors/photo_faces_men
+lamp0: {object: core/static/lamps/ceiling_lamp, at: [-2.0, 3.0, 1.6]}
+lamp1: {object: core/static/lamps/ceiling_lamp, at: [0.0, 3.0, 1.6]}
+lamp2: {object: core/static/lamps/ceiling_lamp, at: [2.0, 3.0, 1.6]}
+lamp3: {object: core/static/lamps/ceiling_lamp, at: [-1.0, 3.0, 0.4]}
+lamp4: {object: core/static/lamps/ceiling_lamp, at: [1.0, 3.0, 0.4]}
+lamp5: {object: core/static/lamps/ceiling_lamp, at: [-1.0, 3.0, -0.8]}
+lamp6: {object: core/static/lamps/ceiling_lamp, at: [1.0, 3.0, -0.8]}
+m01: {npc: testbed/npc/photo_faces_men/m01, at: [-2.1, 0.0, 0.6]}
+m02: {npc: testbed/npc/photo_faces_men/m02, at: [-1.4, 0.0, 0.6]}
+m03: {npc: testbed/npc/photo_faces_men/m03, at: [-0.7, 0.0, 0.6]}
+m04: {npc: testbed/npc/photo_faces_men/m04, at: [-0.0, 0.0, 0.6]}
+m05: {npc: testbed/npc/photo_faces_men/m05, at: [0.7, 0.0, 0.6]}
+m06: {npc: testbed/npc/photo_faces_men/m06, at: [1.4, 0.0, 0.6]}
+m07: {npc: testbed/npc/photo_faces_men/m07, at: [2.1, 0.0, 0.6]}
+m08: {npc: testbed/npc/photo_faces_men/m08, at: [-2.1, 0.0, -0.6]}
+m09: {npc: testbed/npc/photo_faces_men/m09, at: [-1.4, 0.0, -0.6]}
+m10: {npc: testbed/npc/photo_faces_men/m10, at: [-0.7, 0.0, -0.6]}
+m11: {npc: testbed/npc/photo_faces_men/m11, at: [-0.0, 0.0, -0.6]}
+m12: {npc: testbed/npc/photo_faces_men/m12, at: [0.7, 0.0, -0.6]}
+m13: {npc: testbed/npc/photo_faces_men/m13, at: [1.4, 0.0, -0.6]}
+m14: {npc: testbed/npc/photo_faces_men/m14, at: [2.1, 0.0, -0.6]}
+m15: {npc: testbed/npc/photo_faces_men/m15, at: [-2.1, 0.0, -1.8]}
+m16: {npc: testbed/npc/photo_faces_men/m16, at: [-1.4, 0.0, -1.8]}

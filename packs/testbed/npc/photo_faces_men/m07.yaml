@@ -1,0 +1,57 @@
+# the face fitted to a generated portrait (tools/face_photo): ./run viewer --interior=testbed/interiors/photo_faces_men
+group: male_medium_humanoid_m
+body: young_man
+skin: young_man
+head: young_man
+face: m07
+hair: side_part
+hair_colour: black
+animation: idle_loop
+face_animation: talk_eyes
+sliders:
+  nose_width: 0.48
+  nose_length: 0.0
+  mouth_width_left: 0.46
+  mouth_width_right: 0.57
+  mouth_corner_left: 0.48
+  mouth_corner_right: 0.49
+  upper_lip_left: -0.28
+  upper_lip_right: -0.26
+  lower_lip: -0.24
+  eye_width_left: 1.0
+  eye_width_right: 0.99
+  eye_height_left: -0.2
+  eye_height_right: -0.17
+  eye_distance_left: 0.24
+  eye_distance_right: 0.31
+  eye_tilt_left: -0.11
+  eye_tilt_right: -0.12
+  upper_lid_tilt_left: 0.1
+  upper_lid_tilt_right: 0.04
+  lower_lid_tilt_left: -0.04
+  lower_lid_tilt_right: -0.06
+  lower_lid_curve_left: 0.69
+  lower_lid_curve_right: 0.53
+  chin_length: 0.11
+  chin_width: -0.52
+  chin_point: -0.5
+  jaw_width_left: -0.16
+  jaw_width_right: 0.26
+  jaw_height_left: -0.0
+  jaw_height_right: 0.41
+  cheek_width_left: 0.12
+  cheek_width_right: 0.28
+  temple_width_left: 0.48
+  temple_width_right: 0.28
+  brow_inner_left: 0.22
+  brow_inner_right: 0.19
+  brow_middle_left: 0.22
+  brow_middle_right: 0.18
+  brow_outer_left: 0.25
+  brow_outer_right: 0.23
+  brow_distance: 0.34
+  face_width: -1.0
+initial_outfit:
+  - jeans/grey_jeans
+  - t_shirt/basic_t_shirt
+  - sneakers/red_sneakers
