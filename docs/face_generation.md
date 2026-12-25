@@ -16,10 +16,10 @@ How a new face is made for `young_human` (female M group). For the details of ea
 # 1. portrait
 docker run --rm --gpus all -v "$PWD/created/faces:/data" model-servers/txt2img:zimage-cuda generate \
     --prompt "passport photo of <who>, looking straight into the camera, neutral expression, mouth closed, \
-head straight and level, hair pulled back behind the ears, forehead and ears visible, \
-even soft frontal studio lighting, plain light grey background, sharp focus, high detail skin, photorealistic" \
+            head straight and level, hair pulled back behind the ears, forehead and ears visible, \
+            even soft frontal studio lighting, plain light grey background, sharp focus, high detail skin, photorealistic" \
     --negative-prompt="computer graphics, cgi, low quality, blurry, illustration, cartoon, old, wrinkled, \
-smiling, teeth, tilted head, looking away, glasses, hat, hair over face" \
+            smiling, teeth, tilted head, looking away, glasses, hat, hair over face" \
     --steps 16 --output=/data/NAME.png
 
 # 2. upscale
@@ -62,3 +62,5 @@ To see it: `./run viewer --interior=testbed/interiors/photo_faces` (also `photo_
 - The portrait must be front-on, with a neutral face, even light, and hair off the forehead and ears. Shadows and expressions get baked into the skin.
 - Only the front of the face is fitted. The ears, scalp and sides keep the head's own skin, tinted to the portrait's colour.
 - A slider at ±1.00 in the fit's log has hit its limit: the portrait wants more than the slider gives.
+
+For putting face generation into the game itself, see [face_generation_in_game.md](face_generation_in_game.md).

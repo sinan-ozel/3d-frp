@@ -1,16 +1,15 @@
-# What characters wear: overlays, garments and drapes
+# What characters wear: overlays and garments
 
-**Garments and overlays are built. Drapes are planned.**
+**Both are built.** There is no third kind: a cloak, a cape or a long skirt is a garment whose cloth hangs (Hanging cloth, below).
 
-## Three kinds
+## Two kinds
 
 | Path | Name | How | For | Status |
 | --- | --- | --- | --- | --- |
 | **A** | **overlay** | Painted onto the skin. No mesh of its own. | Skin-tight things: leggings, tights, body paint, tattoos | built |
 | **B** | **garment** | A mesh on the group's skeleton. The engine leaves out the body's triangles under it. | Most clothes and armour | built |
-| **C** | **drape** | Moves by simulation and collides with the body. | Cloaks, capes, long skirts | later |
 
-These are kinds, not layers: no kind goes over or under another by rule. A character can wear a drape skirt with an overlay top and shoes, or a drape top and skirt with no garment at all.
+These are kinds, not layers: neither goes over or under the other by rule. A character can wear a garment skirt with an overlay top, or overlays alone.
 
 The problem garments solve is **clipping**: skin poking through cloth, because the two move by slightly different amounts when the body bends or a slider changes.
 
@@ -56,7 +55,7 @@ A garment that names a slot its group does not have is an error, so a typing mis
 
 ### Slots and the other kinds
 
-- Garments and drapes (planned) share the slots, since both are meshes and could clip. A cloak worn over a top will need a slot of its own, such as `back`.
+- Garments have the slots to themselves, since meshes could clip. A cloak worn over a top will need a slot of its own, such as `back`.
 - Overlays have the same slots, counted separately: an overlay has no mesh, so it cannot clip, and leggings can be worn under shorts or a tunic. Two overlays cannot share a slot.
 
 ## Files
@@ -206,7 +205,6 @@ The texture belongs to the group's body: men and women have different layouts, s
 - It covers the body only, not the head.
 - It shades like cloth (duller than skin), but a pass is drawn per overlay: a few per NPC.
 
-Drapes will go in `<group>/drapes/`.
 
 ## In an NPC file
 
@@ -224,7 +222,7 @@ initial_outfit:
   - loose_shorts/blue_loose_shorts
 ```
 
-A name such as `jeans` can be used only once among a group's overlays and garments (and, later, drapes).
+A name such as `jeans` can be used only once among a group's overlays and garments.
 
 ## Making a garment
 
@@ -251,7 +249,7 @@ The author, the licence and the source come with the download. About 300 of thes
 
 It takes a few seconds, and says at the end how to wear it.
 
-- **Which garments.** Only those that stand off the body and keep their shape: shirts, trousers, boots, armour. Leave skin-tight clothes to overlays, and robes, capes and long skirts to drapes. A garment can be shaped for men: it is fitted to the body.
+- **Which garments.** Only those that stand off the body and keep their shape: shirts, trousers, boots, armour. Leave skin-tight clothes to overlays; robes, capes and long skirts hang (Hanging cloth, below). A garment can be shaped for men: it is fitted to the body.
 - **Which slots.** Every slot the cloth covers. Ankle boots take `feet`; boots up the calf take `feet,legs`, so they go with shorts and not with trousers.
 - **Several files make one garment.** That is how to make an outfit whose parts are only worn together: `./run garment tunic.mhclo pants.mhclo boots.mhclo --name forest_outfit ...`
 - **Which body.** If the group has more than one, say which with `--body`.
@@ -320,6 +318,7 @@ How it is put on (tools/importers/loose.py):
 ### Either way
 
 - A loose top can hang over trousers. A close-fitting one that reaches over the hips clips with whatever is worn at the `waist`: `--shorten 0.1` cuts 10 cm off its bottom (not off the sleeves).
+- The reverse: a top that ends above the trousers' waistband leaves a strip of skin. `--lengthen 0.03` draws its cloth down, the hem by 3 cm, less and less over the 15 cm above it (`LENGTHEN_REACH`), each point as far off the skin as before, so a turned-up hem keeps its fold (not the sleeves). Where the trousers stand further off the skin than the hem, the two meet in a slightly jagged line; a hem carried well below the waistband shows more of it. Done to two garments that were made already (`garment.lengthen` on their mesh.glb, then `garment.fit` again): male M's `t_shirt` (3 cm, over `jeans`) and `shirt_and_tie` (5 cm, over `trousers`).
 - The pack can be your own mod, adding to a group another pack defines.
 - A garment that exists is replaced only with `--overwrite`. Its other looks are kept.
 
