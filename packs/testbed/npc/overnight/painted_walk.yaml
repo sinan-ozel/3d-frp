@@ -1,8 +1,8 @@
 group: female_medium_humanoid_m
 body: young_human
 skin: young_human
-head: painted_oc
-face: painted_oc
+head: young_human
+face: young_human
 hair: painted_long
 hair_colour: platinum
 animation: walk_loop

@@ -1,8 +1,8 @@
 group: female_medium_humanoid_m
 body: young_human
 skin: hands_on_hips
-head: hands_on_hips
-face: hands_on_hips
+head: young_human
+face: young_human
 hair: blunt_bob
 hair_colour: dark_brown
 animation: idle_loop
