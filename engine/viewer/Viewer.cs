@@ -35,8 +35,8 @@ namespace NpcWorld.Viewer;
 ///                           into FOLDER/&lt;npc&gt;/&lt;setting&gt;_front.png, then quit
 ///   --only=outfit_03,outfit_05   with --sweep: only these NPCs
 ///   --trace                 print rigid body positions and soft bones' swings 10 times a second
-///   --compress              compress textures as they load (S3TC: AssetLoader.Compress)
-///   --detail[=strength]     lay the skin detail map over bodies and heads (Detail, default strength 1)
+///   --no-compress           keep textures uncompressed (by default they are compressed as they load, S3TC: AssetLoader.Compress)
+///   --no-detail             leave out the skin detail map; --detail=strength changes its strength (Detail, default 1)
 /// </summary>
 public partial class Viewer : Node3D
 {
@@ -119,8 +119,8 @@ public partial class Viewer : Node3D
 
         _clay = _args.ContainsKey("clay");
         _stiff = _args.ContainsKey("stiff");
-        AssetLoader.Compress = _args.ContainsKey("compress");
-        Detail.On = _args.ContainsKey("detail");
+        AssetLoader.Compress = !_args.ContainsKey("no-compress");
+        Detail.On = !_args.ContainsKey("no-detail");
         if (_args.TryGetValue("detail", out var strength) && float.TryParse(strength, System.Globalization.CultureInfo.InvariantCulture, out var s))
             Detail.Strength = s;
         if (_args.TryGetValue("seed", out var seed)) GD.Seed(ulong.Parse(seed));

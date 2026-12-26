@@ -12,8 +12,8 @@ namespace NpcWorld.Adapter;
 public sealed class AssetLoader
 {
     /// <summary>Block-compress every texture as it is loaded (docs/texture_memory.md, step 1): BC1, BC3 where
-    /// it has see-through parts, BC5 for normal maps. Off by default; the viewer sets it with --compress.</summary>
-    public static bool Compress { get; set; }
+    /// it has see-through parts, BC5 for normal maps. On by default; the viewer's --no-compress turns it off.</summary>
+    public static bool Compress { get; set; } = true;
 
     /// <summary>Compresses IMAGE (with its mipmaps) if <see cref="Compress"/> is on.</summary>
     public static void Squeeze(Image image, bool normalMap = false)

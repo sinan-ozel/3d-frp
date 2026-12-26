@@ -2,9 +2,9 @@
 
 ## Next
 
-1. **The men**: faces from generated portraits for `young_man`, as for `young_human`, and more outfits. Done 2026-12-25: face sliders on male M, `young_man` reshaped (and his lips no longer pulled into points: `close_lips`), 16 portraits fitted (`testbed/interiors/photo_faces_men`), eight garments (`testbed/interiors/new_clothes_men`), S and L made again from M (`sliders size`). Still to do: the scan heads (`black_tee`, `trekker`, `firefighter`) removed, as the women's were?; hairlines cut straight across the forehead on some short hair
+1. **The men**: faces from generated portraits for `young_man`, as for `young_human`, and more outfits. Done 2026-12-25: face sliders on male M, `young_man` reshaped (and his lips no longer pulled into points: `close_lips`), 16 portraits fitted (`testbed/interiors/photo_faces_men`), eight garments (`testbed/interiors/new_clothes_men`), S and L made again from M (`sliders size`). Scan heads `black_tee` and `firefighter` removed, `trekker` kept as an example. Still to do: hairlines cut straight across the forehead on some short hair
 2. **A tavern** to demo and test in: an innkeeper (the corset top), staff and patrons. Begun 2026-12-24: `testbed/interiors/tavern`, a room and furniture made by tools/testbed_assets/tavern.py (bar, shelf, barrels, fireplace, tables, benches, stools, candle wheels, mugs; ours, MIT), nine people standing, dancing and sitting. Its men have fitted faces (m10, m02, m05, m08, m15), and the candle wheels no longer streak the walls with their own shadows. Still to do: people who walk between places and sit down (sitting_enter); proper furniture models later (Poly Haven, CC0)
-3. **Higher-resolution textures**: bodies and clothes, and higher still for faces. The plan: [docs/high_res_textures.md](docs/high_res_textures.md) (compression first, then a face texture of its own, detail maps, larger skins). Compression and skin detail are tried, both opt-in in the viewer (`--compress`, `--detail`): make them the default?
+3. **Higher-resolution textures**: bodies and clothes, and higher still for faces. The plan: [docs/high_res_textures.md](docs/high_res_textures.md) (compression first, then a face texture of its own, detail maps, larger skins). Compression and skin detail are on by default since 2026-12-25 (`--no-compress`, `--no-detail` in the viewer turn them off).
 
 ## MPFB import (`./run mpfb`)
 
@@ -97,7 +97,7 @@ Not planned: `OpenPose` as a rig to import. It has no finger bones, and it is a 
 
 The game shares a 12 GB card with the LLM. See [docs/texture_memory.md](docs/texture_memory.md).
 
-- [ ] **Compress textures** (BC1, BC7, BC5): they are loaded uncompressed today, at 4 bytes a pixel, and BC7 takes 1 and BC1 0.5. This includes the skin blended for each NPC. Tried with `--compress` in the viewer (docs/texture_memory.md): the NPCs' textures five times smaller, no visible change; make it the default
+- [x] **Compress textures** (BC1, BC7, BC5): they were loaded uncompressed, at 4 bytes a pixel, and BC7 takes 1 and BC1 0.5. This includes the skin blended for each NPC. The default since 2026-12-25 (docs/texture_memory.md): the NPCs' textures five times smaller, no visible change
 - [x] **Measure the video memory of a full room**, with and without compression: the viewer prints it with each screenshot; the tavern 1532 MB of textures, 857 compressed, 708 of it the room and renderer
 
 Notes for learning: the skeleton and weights in Blender, [docs/blender_skeleton.md](docs/blender_skeleton.md).

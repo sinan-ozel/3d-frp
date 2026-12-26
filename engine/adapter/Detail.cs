@@ -12,11 +12,11 @@ namespace NpcWorld.Adapter;
 /// (BaseMaterial3D.DetailEnabled) read it through a second set of UVs, a copy of the first, tiled so that
 /// one repeat covers <see cref="TileMm"/> of skin: how many repeats that is, the mesh's own size in its
 /// texture tells. Only surfaces with no normal map of their own get it, since the detail stands in
-/// for theirs. Off unless <see cref="On"/> (the viewer's --detail).
+/// for theirs. On by default; the viewer's --no-detail turns it off.
 /// </summary>
 public static class Detail
 {
-    public static bool On { get; set; }
+    public static bool On { get; set; } = true;
 
     /// <summary>The normal map's strength (BaseMaterial3D.NormalScale).</summary>
     public static float Strength { get; set; } = 1.0f;
