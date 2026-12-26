@@ -6,7 +6,7 @@ head: young_human
 face: f06
 hair: long_wavy
 hair_colour: auburn
-animation: idle_foldarms_loop
+animation: idle_talking_loop
 face_animation: talk_eyes
 sliders:
   nose_width: -0.16
