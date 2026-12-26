@@ -52,15 +52,12 @@ How it was made, command by command: docs/mpfb.md, "A man, in two complexions". 
 | `young_man` | yes | yes | MPFB, all CC0 |
 | `darker_complexion` | yes | | MPFB, all CC0 |
 | `trekker` | yes | | restore50, Casual Trekker (unrigged scan) |
-| `black_tee` | yes | | restore50, Casual Portrait Of A Man In A Black T-Shirt (unrigged scan) |
-| `firefighter` | yes | | DENNISS75, Firefighter 007 (scan): `young_man` shaped like its face, the face baked from it |
 
-`trekker` and `black_tee` are scans recovered onto this group's neck contract. They were first heads of the older group `man`, since removed. `firefighter` is `young_man`'s own head, shaped and painted from a scan's face (tools/importers/dehair.py), so it shares his mesh.
+`trekker` is a scan recovered onto this group's neck contract, kept as an example of a head from a scan (it was first a head of the older group `man`, since removed). The other scan heads, `black_tee` and `firefighter`, were removed on 2026-12-25: the faces from portraits replace them.
 
 ```bash
 G="--group packs/core/groups/male_medium_humanoid_m"
 ./run human_group head downloaded/casual_trekker/scene.gltf --name trekker $G
-./run human_group head downloaded/casual_portrait_of_a_man_in_a_black_t-shirt/scene.gltf --name black_tee $G
 ```
 
 His chest at rest is MakeHuman's lifted a little and smoothed into the ribs (`CHEST` in `tools/importers/sliders.py`); the

@@ -27,29 +27,6 @@ trekker.png:
     by restore50 (https://sketchfab.com/restore50) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
   fetched: '2026-12-20'
   changes: cropped from the source texture to the head's UVs, with a strip for the neck band sampled from it
-black_tee.png:
-  source: https://sketchfab.com/3d-models/casual-portrait-of-a-man-in-a-black-t-shirt-dd550cb5a06a4c4d8c5655a288914030
-  title: Casual Portrait Of A Man In A Black T-Shirt
-  author: restore50
-  author_url: https://sketchfab.com/restore50
-  licence: CC-BY-4.0
-  licence_url: http://creativecommons.org/licenses/by/4.0/
-  attribution: This work is based on "Casual Portrait Of A Man In A Black T-Shirt" (https://sketchfab.com/3d-models/casual-portrait-of-a-man-in-a-black-t-shirt-dd550cb5a06a4c4d8c5655a288914030)
-    by restore50 (https://sketchfab.com/restore50) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
-  fetched: '2026-12-20'
-  changes: cropped from the source texture to the head's UVs, with a strip for the neck band sampled from it
-firefighter.png:
-  source: https://sketchfab.com/3d-models/firefighter-007-9dfd8a5850934fdb90027aba74ae33c3
-  title: Firefighter 007
-  author: DENNISS75
-  author_url: https://sketchfab.com/DENNISS75
-  licence: CC-BY-4.0
-  licence_url: http://creativecommons.org/licenses/by/4.0/
-  attribution: This work is based on "Firefighter 007" (https://sketchfab.com/3d-models/firefighter-007-9dfd8a5850934fdb90027aba74ae33c3)
-    by DENNISS75 (https://sketchfab.com/DENNISS75) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
-  fetched: '2026-12-21'
-  changes: baked from the source's face onto the UVs of the group's head (young_man); scalp, ears and nape from that head's
-    texture, tinted to the source's skin
 m01.png:
   source: created/faces/m01.x4.png
   title: face from a portrait, m01
