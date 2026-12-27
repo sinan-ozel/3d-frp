@@ -31,7 +31,15 @@ if [[ "$context" != "-" ]]; then
   for f in $(awk '$1 == "COPY" || $1 == "ADD" {for (k = 2; k < NF; k++) if ($k !~ /^--/) print $k}' "$context/Dockerfile"); do
     from+=("$context/$f")
   done
-  if [[ -n "$force" || -z "$created" ]] || [[ -n "$(find "${from[@]}" -newermt "$created" 2>/dev/null | head -1)" ]]; then
+  newer=""                                           # whole seconds: find cannot read Docker's nanoseconds
+  if [[ -n "$created" ]]; then
+    built="$(date -d "$created" +%s)"
+    for f in "${from[@]}"; do
+      [[ -e "$f" && "$(stat -c %Y "$f")" -gt "$built" ]] && newer="$f"
+    done
+  fi
+  if [[ -n "$force" || -z "$created" || -n "$newer" ]]; then
+    [[ -n "$newer" ]] && echo "building $image: $newer is newer than it" >&2
     docker compose build --quiet "$1" >/dev/null
   fi
 fi
