@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Thin host wrapper (ADR 0002).
-#   ./run <tool> [args]    run a tool from compose.yaml in its container
-#   ./run viewer [args]    build and open the Godot viewer on the host
+#   ./run <tool> [args]          run a tool from compose.yaml in its container
+#   ./run --build <tool> [args]  the same, building its image first
+#   ./run viewer [args]          build and open the Godot viewer on the host
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -11,6 +12,27 @@ if [[ "${1:-}" == "viewer" ]]; then
   exec godot --path engine -- "$@"
 fi
 
+force=""
+if [[ "${1:-}" == "--build" ]]; then force=1; shift; fi
 export HOST_UID="$(id -u)" HOST_GID="$(id -g)"
-docker compose build --quiet "$1" >/dev/null
+
+# The tools' code is mounted at /repo, so an image is built only when it is missing, or when what it
+# is built from (its Dockerfile and the files the Dockerfile copies) is newer than it.
+read -r context image < <(awk -v s="  $1:" '
+  $0 == s {on = 1; next}
+  on && /^  [A-Za-z0-9_-]+:/ {exit}
+  on && $1 == "build:" {b = $2}
+  on && $1 == "image:" {i = $2}
+  END {print (b ? b : "-"), (i ? i : "-")}' compose.yaml)
+[[ "$image" == "-" ]] && image="$(basename "$PWD")-$1"
+if [[ "$context" != "-" ]]; then
+  created="$(docker image inspect -f '{{.Created}}' "$image" 2>/dev/null || true)"
+  from=("$context/Dockerfile")
+  for f in $(awk '$1 == "COPY" || $1 == "ADD" {for (k = 2; k < NF; k++) if ($k !~ /^--/) print $k}' "$context/Dockerfile"); do
+    from+=("$context/$f")
+  done
+  if [[ -n "$force" || -z "$created" ]] || [[ -n "$(find "${from[@]}" -newermt "$created" 2>/dev/null | head -1)" ]]; then
+    docker compose build --quiet "$1" >/dev/null
+  fi
+fi
 exec docker compose run --rm "$@"
