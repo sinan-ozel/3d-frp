@@ -91,6 +91,16 @@ SHADE_BLUR = 0.04                   # of the face's width: the light's falloff i
 LIT_BAND = (0.12, 0.25)             # of the face's width in from the outline: where the lit skin's colour is taken
 GAIN_MAX = 2.5                      # the most the shaded skin is brightened
 DOWN = (-0.65, -0.35)               # and its facing down (normal's y) over which it fades out: under the chin, in shadow
+MATCH_BAND = 0.3                    # of the face's width in from its outline: where the portrait's colour is taken to the head's skin's
+MATCH_BLUR = 0.05                   # of the face's width: the scale of colour matched (the fine detail is the portrait's)
+MATCH_MAX = 1.6                     # the most the matching brightens or darkens
+# the face's own surface (front_region): the head's skin facing the front, in a band round the eyes
+FRONT_FACING = (0.4, -0.7)          # the least normal z (towards the front: past it, the picture has fewer pixels per mm than
+                                    # the head's texture) and normal y (down; under the chin is left out)
+FRONT_SPAN = (-0.14, 0.09, 0.08)    # metres from the eyes' height: down to, up to; and out to either side of the middle
+FRONT_PPM = 6000                    # the face's picture: pixels per metre (a portrait has about 6.7 per millimetre)
+FRONT_MARGIN = 0.003                # metres round the surface in its picture
+MASK_SHRINK = 4                     # the mask (in the head's texture's UVs) this many times smaller than that texture
 
 
 def drawn(loc, faces, uv, image, normals, alpha=False):
@@ -359,59 +369,142 @@ def deshade(photo, photo_px, fill, log=print):
     return out.clip(0, 1)
 
 
-def texture(photo, photo_px, head_px, loc, faces, uv, skin_faces, ref, tri_seen, depth):
-    """The face texture: the portrait over the head's own, and where it was laid (0 to 1)."""
+class Painter:
+    """The face's colour at points of the head's skin (in the Head frame, with the sliders): the portrait,
+    found through the drawing's points and the portrait's (the points of both, joined the same way),
+    fading in from the face's outline and as the skin turns to face the front. The head's own texture and
+    the face's picture (front_picture) are both painted by it, so the two agree where they meet."""
+
+    def __init__(self, photo, photo_px, head_px, depth):
+        self.photo, self.depth = photo, depth
+        # Not the brows' points: the head's brows (its cards, or a guess) are thinner than many a portrait's,
+        # and the portrait's would be squeezed into them; the lids' and the forehead's points carry the brows
+        # whole. The forehead's middle points are taken a little further up in both, so the portrait covers more of it
+        keep = np.setdiff1d(np.arange(468), lm.BROW_POINTS)
+        up = lambda px: np.array([px[i, :2] + k * (px[i, :2] - px[lm.NASION, :2]) for i, k in FOREHEAD.items()])
+        self.head_px, self.photo_px = np.r_[head_px[keep, :2], up(head_px)], np.r_[photo_px[keep, :2], up(photo_px)]
+        self.tris = Delaunay(self.head_px)
+        gy, gx = np.mgrid[0:N, 0:N]
+        self.outline = (self.tris.find_simplex(np.c_[gx.ravel(), gy.ravel()]) >= 0).reshape(N, N)
+        self.inward = distance_transform_edt(self.outline)
+        self.width = np.ptp(self.head_px[:, 0])
+        self.gain = None                       # per drawing pixel: the head's skin over the portrait's, blurred (match)
+
+    def drawing(self, q):
+        """Head-frame points in the drawing's pixels: (x, y) and the nearest pixel's (ix, iy)."""
+        sx = (q[:, 0] + HALF) / (2 * HALF) * N - 0.5
+        sy = (1 - (q[:, 1] - MID + HALF) / (2 * HALF)) * N - 0.5
+        return sx, sy, np.clip(np.round(sx).astype(int), 0, N - 1), np.clip(np.round(sy).astype(int), 0, N - 1)
+
+    def portrait_at(self, sx, sy):
+        """The portrait's colour at drawing pixels (x, y), and which are inside the points' triangles."""
+        s = self.tris.find_simplex(np.c_[sx, sy])
+        inside = s >= 0
+        T = self.tris.transform[s[inside]]
+        bc = np.einsum("nij,nj->ni", T[:, :2], np.c_[sx, sy][inside] - T[:, 2])
+        bc = np.c_[bc, 1 - bc.sum(1)]
+        p = np.einsum("nk,nkj->nj", bc, self.photo_px[self.tris.simplices[s[inside]]])
+        return bilinear(self.photo, p[:, 0], p[:, 1]), inside
+
+    def paint(self, q, qn):
+        """At skin points q with normals qn: (the portrait's colour, how much of it is laid, 0 to 1), for
+        those where any is (the mask returned with them); the colour matched to the head's skin towards the
+        outline once match() has run."""
+        sx, sy, ix, iy = self.drawing(q)
+        seen = q[:, 2] >= self.depth[iy, ix] - 0.002          # the skin seen there in the drawing, not behind it
+        col, inside = self.portrait_at(sx[seen], sy[seen])
+        where = np.zeros(len(q), bool)
+        where[np.nonzero(seen)[0][inside]] = True
+        ix, iy, n = ix[where], iy[where], qn[where]
+        fade = np.clip(self.inward[iy, ix] / (FEATHER * self.width), 0, 1)
+        fade *= np.clip((n[:, 2] - TURN[0]) / (TURN[1] - TURN[0]), 0, 1)
+        fade *= np.clip((n[:, 1] - DOWN[0]) / (DOWN[1] - DOWN[0]), 0, 1)    # not under the chin: the portrait's shadow there
+        fade = fade * fade * (3 - 2 * fade)
+        if self.gain is not None:
+            w = 1 - np.clip(self.inward[iy, ix] / (MATCH_BAND * self.width), 0, 1)
+            w = w * w * (3 - 2 * w)
+            col = col * self.gain[iy, ix] ** w[:, None]
+        return col, fade, where
+
+    def match(self, base, skin):
+        """Towards the outline, the portrait's colour taken to the head's skin's, the large scale only:
+        base is the head's tinted skin per drawing pixel, skin where it is skin. The gain is both blurred
+        MATCH_BLUR, over the face's skin only; the portrait's fine detail stays, so it fades out as detail
+        on skin of the same colour, not as a patch of another colour."""
+        gy, gx = np.mgrid[0:N, 0:N]
+        col, inside = self.portrait_at(gx.ravel().astype(float), gy.ravel().astype(float))
+        portrait = np.zeros((N * N, 3))
+        portrait[inside] = col
+        portrait = portrait.reshape(N, N, 3)
+        ok = (inside.reshape(N, N) & skin).astype(float)
+        sigma = MATCH_BLUR * self.width
+        weight = gaussian_filter(ok, sigma).clip(1e-6)
+        blur = lambda im: np.stack([gaussian_filter(im[..., k] * ok, sigma) for k in range(3)], -1) / weight[..., None]
+        self.gain = (blur(base) / blur(portrait).clip(1e-3)).clip(1 / MATCH_MAX, MATCH_MAX)
+        g = self.gain[ok > 0]
+        return np.round(np.percentile(g, [5, 50, 95], axis=0), 2).tolist() if len(g) else []
+
+
+def texture(painter, loc, faces, uv, skin_faces, ref, tri, bary, log=print):
+    """The face texture: the portrait over the head's own, the rest of the head tinted to the portrait's
+    skin; where the portrait was laid (0 to 1); the tint; the tinted head's texture (padded), which the
+    face's picture continues."""
     h, w = ref.shape[:2]
     ys, xs, tf, tb = rasterize(uv, faces[skin_faces], w, h)
     tf = skin_faces[tf]
     q = np.einsum("nk,nkj->nj", tb, loc[faces[tf]])
     qn = np.einsum("nk,nkj->nj", tb, normals_of(loc, faces)[faces[tf]])
     qn /= np.linalg.norm(qn, axis=1, keepdims=True).clip(1e-9)
-    # where the texel is in the drawing, and whether it is the skin seen there (not behind it)
-    sx = (q[:, 0] + HALF) / (2 * HALF) * N - 0.5
-    sy = (1 - (q[:, 1] - MID + HALF) / (2 * HALF)) * N - 0.5
-    ix, iy = np.clip(np.round(sx).astype(int), 0, N - 1), np.clip(np.round(sy).astype(int), 0, N - 1)
-    seen = q[:, 2] >= depth[iy, ix] - 0.002
-    # the drawing's points joined into triangles; the same triangles join the portrait's points. Not the
-    # brows' points: the head's brows (its cards, or a guess) are thinner than many a portrait's, and the
-    # portrait's would be squeezed into them; the lids' and the forehead's points carry the brows whole.
-    # The forehead's middle points are taken a little further up in both, so the portrait covers more of it
-    keep = np.setdiff1d(np.arange(468), lm.BROW_POINTS)
-    up = lambda px: np.array([px[i, :2] + k * (px[i, :2] - px[lm.NASION, :2]) for i, k in FOREHEAD.items()])
-    head_px, photo_px = np.r_[head_px[keep, :2], up(head_px)], np.r_[photo_px[keep, :2], up(photo_px)]
-    mesh_pts = slice(None)
-    tris = Delaunay(head_px[mesh_pts, :2])
-    s = tris.find_simplex(np.c_[sx, sy])
-    inside = (s >= 0) & seen
-    T = tris.transform[s[inside]]
-    bc = np.einsum("nij,nj->ni", T[:, :2], np.c_[sx, sy][inside] - T[:, 2])
-    bc = np.c_[bc, 1 - bc.sum(1)]
-    corners = tris.simplices[s[inside]]
-    p = np.einsum("nk,nkj->nj", bc, photo_px[mesh_pts][corners][:, :, :2])
-    col = bilinear(photo, p[:, 0], p[:, 1])
-    # fade in from the face's outline (in the drawing) and as the skin turns to face the front, not down
-    outline = np.zeros((N, N), bool)
-    gy, gx = np.mgrid[0:N, 0:N]
-    outline.ravel()[tris.find_simplex(np.c_[gx.ravel(), gy.ravel()]) >= 0] = True
-    inward = distance_transform_edt(outline)
-    width = np.ptp(head_px[mesh_pts, 0])
-    fade = np.clip(inward[iy[inside], ix[inside]] / (FEATHER * width), 0, 1)
-    fade *= np.clip((qn[inside, 2] - TURN[0]) / (TURN[1] - TURN[0]), 0, 1)
-    fade *= np.clip((qn[inside, 1] - DOWN[0]) / (DOWN[1] - DOWN[0]), 0, 1)    # not under the chin: the portrait's shadow there
-    fade = fade * fade * (3 - 2 * fade)
-    plain_fade = fade
     # the rest of the head: its own colour, tinted to the portrait's skin (the plain skin of the face)
-    own = ref[ys[inside], xs[inside], :3]
+    col, fade, where = painter.paint(q, qn)
+    own = ref[ys[where], xs[where], :3]
     lum = col.mean(1)
-    plain = (plain_fade > 0.9) & (np.abs(np.log(lum.clip(1e-3) / np.median(lum[plain_fade > 0.9]))) < np.log(1.4))
+    plain = (fade > 0.9) & (np.abs(np.log(lum.clip(1e-3) / np.median(lum[fade > 0.9]))) < np.log(1.4))
     tint = np.median(col[plain], 0) / np.median(own[plain], 0).clip(1e-3)
-    out = ref.copy()
-    out[ys, xs, :3] = (ref[ys, xs, :3] * tint).clip(0, 1)      # the skin only: not the eyes' whites, nor the lashes
-    out[ys[inside], xs[inside], :3] = fade[:, None] * col + (1 - fade[:, None]) * out[ys[inside], xs[inside], :3]
+    tinted = ref.copy()
+    tinted[ys, xs, :3] = (ref[ys, xs, :3] * tint).clip(0, 1)     # the skin only: not the eyes' whites, nor the lashes
+    tinted[..., :3] = padded(tinted[..., :3], ys, xs, uv, faces)
+    # the tinted skin as drawn, to match the portrait's colour to it towards the outline
+    is_skin = np.zeros(len(faces), bool)
+    is_skin[skin_faces] = True
+    skin = (tri >= 0) & is_skin[np.maximum(tri, 0)]
+    t_uv = np.einsum("nk,nkj->nj", bary[skin], uv[faces[tri[skin]]])
+    base = np.zeros((N, N, 3))
+    base[skin] = sample(tinted[..., :3], np.c_[t_uv[:, 0], 1 - t_uv[:, 1]])
+    log(f"  the portrait's colour matched to the head's towards the outline: gain 5%, 50%, 95% {painter.match(base, skin)}")
+    col, fade, where = painter.paint(q, qn)
+    out = tinted.copy()
+    at_y, at_x = ys[where], xs[where]
+    out[at_y, at_x, :3] = fade[:, None] * col + (1 - fade[:, None]) * tinted[at_y, at_x, :3]
     mask = np.zeros((h, w))
-    mask[ys[inside], xs[inside]] = fade
+    mask[at_y, at_x] = fade
     out[..., :3] = padded(out[..., :3], ys, xs, uv, faces)
-    return out, mask, tint
+    return out, mask, tint, tinted
+
+
+def front_picture(painter, front, verts, loc, faces, uv, tinted):
+    """The face's own picture (front, from the head's front.yaml): each of its texels on the face's surface,
+    painted as the head's texture is (Painter), over the tinted head's texture where the portrait is not;
+    the texels no triangle uses take the nearest used one's colour."""
+    w, h = front["size"]
+    A = np.array(front["uv"])
+    fuv = verts @ A[:, :3].T + A[:, 3]
+    tris = np.array(front["faces"])
+    ys, xs, tf, tb = rasterize(fuv, faces[tris], w, h)
+    tf = tris[tf]
+    q = np.einsum("nk,nkj->nj", tb, loc[faces[tf]])
+    qn = np.einsum("nk,nkj->nj", tb, normals_of(loc, faces)[faces[tf]])
+    qn /= np.linalg.norm(qn, axis=1, keepdims=True).clip(1e-9)
+    t_uv = np.einsum("nk,nkj->nj", tb, uv[faces[tf]])
+    rgb = sample(tinted[..., :3], np.c_[t_uv[:, 0], 1 - t_uv[:, 1]])
+    col, fade, where = painter.paint(q, qn)
+    rgb[where] = fade[:, None] * col + (1 - fade[:, None]) * rgb[where]
+    out = np.zeros((h, w, 3))
+    used = np.zeros((h, w), bool)
+    out[ys, xs], used[ys, xs] = rgb, True
+    _, (iy, ix) = distance_transform_edt(~used, return_indices=True)
+    out = out[iy, ix]
+    return np.dstack([out, np.ones((h, w))]), float(np.mean(fade > 0.5) if len(fade) else 0)
 
 
 def padded(rgb, ys, xs, uv, faces):
@@ -439,7 +532,121 @@ def marked(rgb, px):
     return im
 
 
-def fit(landmarks_dir, name, group, head, log=print):
+def head_frame(c):
+    """The Head bone's place and turn at rest: mesh points p are at (p - t) @ R in its frame."""
+    hb = c.rest[c.bone("Head")]
+    return hb[:3, 3], hb[:3, :3]
+
+
+def skin_of(c):
+    """The head's skin: the faces of its largest connected part (not the eyes, lashes or brows)."""
+    welded, wpos = weld(c.verts)
+    comp = components(len(wpos), welded[c.faces])
+    return np.nonzero(comp[welded[c.faces[:, 0]]] == np.bincount(comp).argmax())[0], welded
+
+
+def by_mask(uv, faces, mask):
+    """The faces whose middle, in the head's texture's UVs, is on a white texel of mask: the rule the
+    engine splits the head by (engine/adapter/FaceFront.cs)."""
+    h, w = mask.shape
+    mid = uv[faces].mean(1)
+    x = np.clip(np.floor(mid[:, 0] * w).astype(int), 0, w - 1)
+    y = np.clip(np.floor(mid[:, 1] * h).astype(int), 0, h - 1)
+    return np.nonzero(mask[y, x] > 127)[0]
+
+
+def front_region(group, head, like=None, log=print):
+    """The face's own surface on GROUP's HEAD, which has a picture of its own (front_picture), drawn
+    from straight in front: heads/<head>/front.png, a mask in the head's texture's UVs saying which faces
+    are on it (by_mask), and front.yaml, how its UVs are made from the mesh's points (a 2 x 4 matrix:
+    u, v = M @ (x, y, z, 1)) and the picture's size. The surface is the skin facing the front
+    (FRONT_FACING) round the eyes (FRONT_SPAN), its largest connected part. like: another size's group
+    with the same head made already: its mask, and a matrix that gives this head's points the UVs that
+    one's give its own (least squares), so the same pictures serve every size."""
+    path = group / "heads" / head / "mesh.glb"
+    c = load_cooked(path)
+    out = group / "heads" / head
+    if like is not None:
+        src = like / "heads" / head
+        o = load_cooked(src / "mesh.glb")
+        if o.verts.shape != c.verts.shape or not np.array_equal(o.faces, c.faces) or np.abs(o.uv - c.uv).max() > 1e-6:
+            raise SystemExit(f"{like.name}'s {head} is not this one's in its points, faces and UVs: make its own (--front without --like)")
+        spec = yaml.safe_load((src / "front.yaml").read_text())
+        mask = np.asarray(Image.open(src / "front.png").convert("L"))
+        tris = by_mask(c.uv, c.faces, mask)
+        used = np.unique(c.faces[tris])
+        A = np.array(spec["uv"])
+        want = o.verts[used] @ A[:, :3].T + A[:, 3]
+        P = np.c_[c.verts[used], np.ones(len(used))]
+        M = np.linalg.lstsq(P, want, rcond=None)[0].T
+        err = np.abs(P @ M.T - want) * np.array(spec["size"])
+        log(f"  {head} of {group.name}: the matrix fitted to {like.name}'s UVs, {err.mean():.2f} pixels off on the whole, "
+            f"{err.max():.2f} at most")
+        Image.fromarray(mask).save(out / "front.png")
+        spec["uv"] = np.round(M, 7).tolist()
+        spec["like"] = like.name
+        write_front(out, spec, head, group)
+        return
+    t, R = head_frame(c)
+    loc = (c.verts - t) @ R
+    skin, welded = skin_of(c)
+    n = normals_of(loc, c.faces)[c.faces].mean(1)
+    mid = loc[c.faces].mean(1)
+    eye_y = np.mean([((c.pos(e) - t) @ R)[1] for e in ("LeftEye", "RightEye")])
+    down, up, side = FRONT_SPAN
+    pick = np.zeros(len(c.faces), bool)
+    pick[skin] = True
+    pick &= (n[:, 2] > FRONT_FACING[0]) & (n[:, 1] > FRONT_FACING[1])
+    pick &= (mid[:, 1] > eye_y + down) & (mid[:, 1] < eye_y + up) & (np.abs(mid[:, 0]) < side)
+    picked = np.nonzero(pick)[0]
+    comp = components(len(welded), welded[c.faces[picked]])
+    part = comp[welded[c.faces[picked, 0]]]
+    picked = picked[part == np.bincount(part).argmax()]
+    # the mask: every picked face's texels, and the texel under its middle
+    ref = Image.open(group / "faces" / f"{head}.png")
+    mw, mh = ref.size[0] // MASK_SHRINK, ref.size[1] // MASK_SHRINK
+    mask = np.zeros((mh, mw), np.uint8)
+    ys, xs, _, _ = rasterize(c.uv, c.faces[picked], mw, mh)
+    mask[ys, xs] = 255
+    mids = c.uv[c.faces[picked]].mean(1)
+    mask[np.clip(np.floor(mids[:, 1] * mh).astype(int), 0, mh - 1), np.clip(np.floor(mids[:, 0] * mw).astype(int), 0, mw - 1)] = 255
+    tris = by_mask(c.uv, c.faces, mask)
+    log(f"  {head} of {group.name}: {len(picked)} faces picked for the face's surface, {len(tris)} by the mask "
+        f"({len(np.setdiff1d(tris, picked))} more, {len(np.setdiff1d(picked, tris))} fewer)")
+    used = loc[np.unique(c.faces[tris])]
+    x0, y0 = used[:, :2].min(0) - FRONT_MARGIN
+    x1, y1 = used[:, :2].max(0) + FRONT_MARGIN
+    size = [int(np.ceil((x1 - x0) * FRONT_PPM / 16) * 16), int(np.ceil((y1 - y0) * FRONT_PPM / 16) * 16)]
+    wm, hm = size[0] / FRONT_PPM, size[1] / FRONT_PPM            # the picture's metres, the margin a little more
+    # u = (x - x0) / wm, v = (y0 + hm - y) / hm, with (x, y) = (p - t) @ R
+    M = np.array([[*(R[:, 0] / wm), -(t @ R[:, 0] + x0) / wm],
+                  [*(-R[:, 1] / hm), (t @ R[:, 1] + y0 + hm) / hm]])
+    Image.fromarray(mask).save(out / "front.png")
+    write_front(out, {"uv": np.round(M, 7).tolist(), "size": size, "faces": len(tris)}, head, group)
+    log(f"  the face's picture {size[0]} x {size[1]}, {(x1 - x0) * 1000:.0f} x {(y1 - y0) * 1000:.0f} mm")
+
+
+def write_front(folder, spec, head, group):
+    lines = [f"# The face's own surface on {head} ({group.name}), with a picture of its own: faces/<name>.front.png.",
+             "# Written by tools/face_photo/fit.py --front; read by engine/adapter/FaceFront.cs.",
+             "# mask: front.png, in the head's texture's UVs (a face is on the surface if its middle is on white).",
+             "# uv: the surface's UVs from the mesh's points, u, v = uv @ (x, y, z, 1); size: the picture's, in pixels.",
+             yaml.safe_dump(spec, default_flow_style=None, sort_keys=False, width=200).rstrip()]
+    (folder / "front.yaml").write_text("\n".join(lines) + "\n")
+
+
+def load_front(group, head, c):
+    """The head's front.yaml, with the faces on the surface (by its mask), or None."""
+    folder = group / "heads" / head
+    if not (folder / "front.yaml").exists():
+        return None
+    spec = yaml.safe_load((folder / "front.yaml").read_text())
+    spec["faces"] = by_mask(c.uv, c.faces, np.asarray(Image.open(folder / "front.png").convert("L")))
+    return spec
+
+
+def fit(landmarks_dir, name, group, head, keep=False, log=print):
+    """keep: the sliders from the last fit's sliders.yaml, not solved again (for the texture alone)."""
     data = json.loads((landmarks_dir / "landmarks.json").read_text())
     photo = np.asarray(Image.open(data["image"]).convert("RGB"), np.float32) / 255
     photo_px = np.array(data["points"])
@@ -504,14 +711,20 @@ def fit(landmarks_dir, name, group, head, log=print):
     n0 = normals_of(loc0, c.faces)
     ties = [(tt, bb, mir, ps, edges(at(loc0, c.faces, tt, bb), loc0, n0), pp[:, 2], at(loc0, c.faces, tt, bb))
             for tt, bb, mir, ps, pp in ((t, b, False, pose, px0), (t2, b2, True, pose2, px0m))]
-    values, loc1 = solve(loc0, c.faces, keys, ties, target, log)
+    if keep:
+        values = yaml.safe_load((out_dir / "sliders.yaml").read_text())["sliders"]
+        loc1 = loc0 + sum(abs(v) * keys[s if v > 0 else s + "_minus"] for s, v in values.items() if v)
+        log(f"  the sliders kept from {out_dir}/sliders.yaml")
+    else:
+        values, loc1 = solve(loc0, c.faces, keys, ties, target, log)
     rgb1, tri1, bary1, depth1 = drawn_shown(loc1, ref)
     px1, _, _, _ = head_points(rgb1, tri1, bary1, "after", eyeball)
     fill = edge_fill(photo, photo_px, log)
     Image.fromarray((fill * 255).astype(np.uint8)).save(out_dir / "fill.png")
     photo = deshade(photo, photo_px, fill, log)
     Image.fromarray((photo * 255).round().astype(np.uint8)).save(out_dir / "deshaded.png")
-    image, mask, tint = texture(photo, photo_px, px1, loc1, c.faces, c.uv, skin_faces, ref, tri1, depth1)
+    painter = Painter(photo, photo_px, px1, depth1)
+    image, mask, tint, tinted = texture(painter, loc1, c.faces, c.uv, skin_faces, ref, tri1, bary1, log)
     log(f"  the portrait laid on {np.mean(mask > 0.5) * 100:.1f}% of the texture; the rest tinted by {np.round(tint, 2).tolist()}")
     # the portrait's own brows are in the texture now, so the eyebrow cards' texels are made clear (the
     # engine draws the face's alpha)
@@ -526,6 +739,15 @@ def fit(landmarks_dir, name, group, head, log=print):
 
     face_path = group / "faces" / f"{name}.png"
     Image.fromarray((image * 255).round().astype(np.uint8), "RGBA").save(face_path)
+    front = load_front(group, head, c)
+    front_path = group / "faces" / f"{name}.front.png"
+    if front is not None:
+        picture, laid = front_picture(painter, front, c.verts, loc1, c.faces, c.uv, tinted)
+        Image.fromarray((picture[..., :3] * 255).round().astype(np.uint8), "RGB").save(front_path)
+        log(f"  the face's picture {picture.shape[1]} x {picture.shape[0]}: the portrait on {laid * 100:.0f}% of its surface")
+    elif front_path.exists():
+        front_path.unlink()
+        log(f"  {head} has no front.yaml: {front_path} taken away")
     prov_path = group / "faces" / "provenance.yaml"
     prov = yaml.safe_load(prov_path.read_text()) if prov_path.exists() else {}
     prov[f"{name}.png"] = {
@@ -535,6 +757,13 @@ def fit(landmarks_dir, name, group, head, log=print):
         "changes": f"the portrait warped onto the UVs of {head}'s face by its 478 MediaPipe landmarks and the head's "
                    f"(tools/face_photo/fit.py); the rest of {head}'s texture tinted to the portrait's skin",
     }
+    if front is not None:
+        prov[f"{name}.front.png"] = {**prov[f"{name}.png"], "title": f"face from a portrait, {name}: the face's own picture",
+                                     "changes": f"the portrait warped onto {head}'s face seen from the front (heads/{head}/front.yaml) "
+                                                f"by its 478 MediaPipe landmarks and the head's (tools/face_photo/fit.py), over the "
+                                                f"rest of {head}'s texture tinted to the portrait's skin"}
+    else:
+        prov.pop(f"{name}.front.png", None)
     prov_path.write_text(yaml.safe_dump(prov, sort_keys=False, allow_unicode=True, width=120))
     (out_dir / "sliders.yaml").write_text(
         f"# for an NPC with head: {head}, face: {name}\nsliders:\n" + "".join(f"  {k}: {v}\n" for k, v in values.items()))
@@ -579,16 +808,21 @@ def pad_face(name, group, head, log=print):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("landmarks", nargs="?", help="the folder landmarks.py wrote")
-    ap.add_argument("--name", required=True, help="the face texture's name: <group>/faces/<name>.png")
+    ap.add_argument("--name", help="the face texture's name: <group>/faces/<name>.png")
     ap.add_argument("--group", default=str(GROUP))
     ap.add_argument("--head", default="young_human", help="the group's head to fit (default young_human)")
     ap.add_argument("--pad", action="store_true", help="only pad <group>/faces/<name>.png, written before fits padded them")
+    ap.add_argument("--keep-sliders", action="store_true", help="the sliders from the last fit (<name>.fit/sliders.yaml): the texture alone")
+    ap.add_argument("--front", action="store_true", help="only make the head's face surface: heads/<head>/front.yaml and front.png")
+    ap.add_argument("--like", help="with --front: the group whose head's surface this size's copies (the same faces and UVs)")
     args = ap.parse_args(argv)
+    if args.front:
+        return front_region(Path(args.group), args.head, Path(args.like) if args.like else None)
     if args.pad:
         return pad_face(args.name, Path(args.group), args.head)
-    if not args.landmarks:
-        ap.error("give the landmarks' folder")
-    fit(Path(args.landmarks), args.name, Path(args.group), args.head)
+    if not args.landmarks or not args.name:
+        ap.error("give the landmarks' folder and --name")
+    fit(Path(args.landmarks), args.name, Path(args.group), args.head, keep=args.keep_sliders)
 
 
 if __name__ == "__main__":
