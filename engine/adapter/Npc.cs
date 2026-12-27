@@ -525,37 +525,8 @@ public static class Npc
             GD.PushWarning($"{id}: no animation '{play}' in {folder}");
             return;
         }
-        if (spec.InPlace)
-        {
-            var own = new AnimationLibrary();                  // the shared clip stays as it is
-            own.AddAnimation(play, OnTheSpot(library.GetAnimation(play)));
-            player.AddAnimationLibrary("in_place", own);
-            play = $"in_place/{play}";
-        }
         player.Play(play);
-        player.Seek(GD.Randf() * player.GetAnimation(play).Length, true);
-    }
-
-    /// <summary>A copy of CLIP with the drift across the floor taken out of its position tracks: each key
-    /// moved back by its share of the way from the first key to the last (x and z; y, the bob, stays).</summary>
-    private static Animation OnTheSpot(Animation clip)
-    {
-        var copy = (Animation)clip.Duplicate();
-        for (int t = 0; t < copy.GetTrackCount(); t++)
-        {
-            int n = copy.TrackGetKeyCount(t);
-            if (copy.TrackGetType(t) != Godot.Animation.TrackType.Position3D || n < 2)
-                continue;
-            var first = (Vector3)copy.TrackGetKeyValue(t, 0);
-            var last = (Vector3)copy.TrackGetKeyValue(t, n - 1);
-            var drift = new Vector3(last.X - first.X, 0f, last.Z - first.Z);
-            double t0 = copy.TrackGetKeyTime(t, 0), span = copy.TrackGetKeyTime(t, n - 1) - t0;
-            if (span <= 0 || drift.Length() < 0.05f)
-                continue;
-            for (int k = 0; k < n; k++)
-                copy.TrackSetKeyValue(t, k, (Vector3)copy.TrackGetKeyValue(t, k) - drift * (float)((copy.TrackGetKeyTime(t, k) - t0) / span));
-        }
-        return copy;
+        player.Seek(GD.Randf() * library.GetAnimation(play).Length, true);
     }
 
     /// <summary>One clip per file, aimed at the bones of a skeleton at this path from the NPC's root.
