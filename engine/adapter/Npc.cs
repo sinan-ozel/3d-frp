@@ -131,7 +131,11 @@ public static class Npc
         {
             var head = loader.LoadGlb(Path.Combine(p.Head, "mesh.glb"));
             if (p.Face is not null)
+            {
                 loader.ApplyTextureSet(head, p.Face);
+                if (FaceFront.Apply(loader, head, p.Head, p.Face) is { } front)
+                    GD.Print($"  {id}: {front}");
+            }
             Detail.Apply(loader, head);
             if (spec.LidShade is > 0f)
                 ShadeLids(loader, head, p.Head, spec, id);
@@ -212,19 +216,29 @@ public static class Npc
             GD.PushWarning($"{id}: the head has no {Lids} to shade the lids by: ./run sliders refresh makes it");
             return;
         }
-        var pass = new ShaderMaterial { Shader = LidShader ??= new Shader { Code = LidCode } };
-        pass.SetShaderParameter("mask", mask);
         var hue = Color.FromHsv(Mathf.PosMod(spec.LidHue ?? LidHueDefault, 360f) / 360f, LidSaturation, LidValue);
-        pass.SetShaderParameter("tint", new Vector3(hue.R, hue.G, hue.B));
-        pass.SetShaderParameter("shade", Mathf.Clamp(spec.LidShade ?? 0f, 0f, 1f));
         foreach (var mesh in AssetLoader.Walk(head).OfType<MeshInstance3D>())
+        {
+            // a head split by FaceFront has the head's UVs, which the mask is in, in CUSTOM0
+            bool split = mesh.HasMeta(FaceFront.SplitMeta);
+            var pass = new ShaderMaterial
+            {
+                Shader = split ? LidShaderSplit ??= new Shader { Code = LidCode.Replace("texture(mask, UV)", "texture(mask, head_uv)")
+                                                                     .Replace("void fragment()", LidVertex + "void fragment()") }
+                               : LidShader ??= new Shader { Code = LidCode }
+            };
+            pass.SetShaderParameter("mask", mask);
+            pass.SetShaderParameter("tint", new Vector3(hue.R, hue.G, hue.B));
+            pass.SetShaderParameter("shade", Mathf.Clamp(spec.LidShade ?? 0f, 0f, 1f));
             mesh.MaterialOverlay = pass;
+        }
     }
 
     private const string Lids = "lids.png";
     private const float LidHueDefault = 20f;
     private const float LidSaturation = 0.45f, LidValue = 0.45f;   // the colour the skin is taken to at lid_shade 1
-    private static Shader? LidShader;
+    private static Shader? LidShader, LidShaderSplit;
+    private const string LidVertex = "varying vec2 head_uv;\nvoid vertex() { head_uv = CUSTOM0.xy; }\n";
     private const string LidCode = """
         shader_type spatial;
         render_mode blend_mul, unshaded, depth_draw_never, cull_back;

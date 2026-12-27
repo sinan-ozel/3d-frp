@@ -127,10 +127,10 @@ public static class NeckBlend
         Vector3 l = skeleton.GetBoneGlobalRest(left).Origin, r = skeleton.GetBoneGlobalRest(right).Origin, middle = (l + r) / 2;
         var found = new List<Color>();
         foreach (var mesh in head.Where(m => StripOf(m, face.GetHeight()) is not null))
+        for (int s = 0; s < mesh.Mesh.GetSurfaceCount(); s++)      // a split head's cheeks are on its face's surface
         {
-            var arrays = ((ArrayMesh)mesh.Mesh).SurfaceGetArrays(0);
-            var verts = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array();
-            var uvs = arrays[(int)Mesh.ArrayType.TexUV].AsVector2Array();
+            var verts = ((ArrayMesh)mesh.Mesh).SurfaceGetArrays(s)[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+            var uvs = FaceFront.HeadUv((ArrayMesh)mesh.Mesh, s);     // in the head's texture
             for (int i = 0; i < verts.Length; i++)
             {
                 var p = verts[i] - middle;
