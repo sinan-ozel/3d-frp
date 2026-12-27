@@ -145,6 +145,12 @@ packs/core/
 │   ├── failure_reasons.yaml
 │   └── physics_materials.yaml           wood, metal, cloth, stone
 │
+├── eyes/                                eyes for every group's heads (docs/formats/eyes.md)
+│   └── grey_blue/
+│       ├── iris.png                     the eye seen from the front, about 2048 pixels
+│       ├── eye.yaml                     where its pupil and iris are, how the pupil closes
+│       └── provenance.yaml
+│
 ├── animations/
 │   └── face/                            platform-wide facial clips, ARKit shapes only, with their sound: talk_test.glb,
 │                                        talk_test.wav, ... (docs/formats/face_clips.md)
@@ -165,8 +171,6 @@ packs/core/
 │   │   ├── head/
 │   │   │   ├── mesh.glb                 neck ring, head UVs, ARKit 52 shape keys,
 │   │   │   │                            Jaw, LeftEye and RightEye bones
-│   │   ├── eyes/
-│   │   │   └── mesh.glb                 the eyeball every head in the group uses
 │   │   └── skin_palettes.yaml           palettes and the reference skin tone
 │   │
 │   ├── bodies/
@@ -190,10 +194,6 @@ packs/core/
 │   ├── faces/                           face textures, one PNG each, eyebrows painted in
 │   │   ├── john.png
 │   │   ├── john.front.png               optional: the face's own picture, for a head with front.yaml
-│   │   └── provenance.yaml
-│   │
-│   ├── eyes/                            eye textures, one PNG each
-│   │   ├── grey_blue.png
 │   │   └── provenance.yaml
 │   │
 │   └── headgear/                        the subfolder is the layer
@@ -253,11 +253,11 @@ packs/core/
 
 ## Groups
 
-A group is one or more characters that share a mesh topology, UV layout and skeleton: a single imported character with its outfits, or a family of characters on one base mesh. A group is defined by its `reference/` folder. The reference body and head **are** the contract. Every body in the group has the reference body's skeleton, UV layout and slider shape keys. In a group that splits heads from bodies, every head and body shares the reference neck ring and every head has the reference head's UV layout. Every head uses the group's eyeball. There is no separate schema to keep in sync. A group is also one clothing size and one creature size, named like `female_medium_humanoid_m` (docs/design.md, Groups): every body in it wears every garment in it.
+A group is one or more characters that share a mesh topology, UV layout and skeleton: a single imported character with its outfits, or a family of characters on one base mesh. A group is defined by its `reference/` folder. The reference body and head **are** the contract. Every body in the group has the reference body's skeleton, UV layout and slider shape keys. In a group that splits heads from bodies, every head and body shares the reference neck ring and every head has the reference head's UV layout. There is no separate schema to keep in sync. A group is also one clothing size and one creature size, named like `female_medium_humanoid_m` (docs/design.md, Groups): every body in it wears every garment in it.
 
-The eyeball mesh, `reference/eyes/mesh.glb`, holds two meshes named `LeftEye` and `RightEye`, each in its bone's space: the engine attaches each to the bone of the same name. Their UVs cover the eye texture, 0 to 1. Eyes differ in size between people, so a head's mesh carries one glTF extra, `eye_scale`, and the engine scales the eyeballs (meshes, not bones) by it.
+Every head keeps its own eyeballs, on its `LeftEye` and `RightEye` bones. An eye, `<pack>/eyes/<name>/`, fits any of them in any group: the engine gives the eyeballs a surface of their own and lays the eye's picture on it from the front (docs/formats/eyes.md).
 
-**The groups today** work differently from the above, as a first step. Their heads and bodies come from different sources, each with its own mesh, UVs and texture. What a group's heads and bodies share is its neck contract, `reference/neck/mesh.glb` (docs/formats/neck_contract.md): next to the seam, every head and body has its neck rebuilt as a band that passes through the contract's rings and ends in its exact seam points, so any head joins any body without a gap or a crease. Until heads share one UV layout, a face texture goes only with its own head and a skin only with its own body, and heads keep their own eyeballs; an NPC file then has no `eyes` entry. How the groups are built from downloads is in `packs/core/README.md`; adding a head or body, step by step, is in `docs/agents/recover_head.md`. Each group has its own contract (`female_medium_humanoid_m` measured from the neck of `young_human`, made with MPFB, `male_medium_humanoid_m` from `young_man`); heads and bodies do not mix between them.
+**The groups today** work differently from the above, as a first step. Their heads and bodies come from different sources, each with its own mesh, UVs and texture. What a group's heads and bodies share is its neck contract, `reference/neck/mesh.glb` (docs/formats/neck_contract.md): next to the seam, every head and body has its neck rebuilt as a band that passes through the contract's rings and ends in its exact seam points, so any head joins any body without a gap or a crease. Until heads share one UV layout, a face texture goes only with its own head and a skin only with its own body, and heads keep their own eyeballs, which `eyes:` gives a picture of its own. How the groups are built from downloads is in `packs/core/README.md`; adding a head or body, step by step, is in `docs/agents/recover_head.md`. Each group has its own contract (`female_medium_humanoid_m` measured from the neck of `young_human`, made with MPFB, `male_medium_humanoid_m` from `young_man`); heads and bodies do not mix between them.
 
 All bones in the group have canonical rest orientations: each bone's Y axis points at its main child and Z to the front; the eye bones are world-aligned. Each head and body also has its Neck bone moved along the neck so the seam sits at a fixed distance below the eyes. So the neck's frame means the same thing on every skeleton, which is what lets any head sit on any body.
 
@@ -282,7 +282,7 @@ palette: tone_04
 sliders: { weight: 0.3, upper_body_tone: 0.7 }
 ```
 
-An NPC belongs to one group and takes every part from it, so the file names the group once and each part by its short name: `body: athletic_male` is the group's `bodies/athletic_male/`, `skin: hirsute` its `skins/hirsute.png`, `headgear: [hair/short_messy]` its `headgear/hair/short_messy/`. A part may come from any pack that defines or extends the group; the pack check at start keeps those names unique. A path such as `core/groups/human/bodies/athletic_male` is an error: parts cannot be taken from another group.
+An NPC belongs to one group and takes every part from it, so the file names the group once and each part by its short name: `body: athletic_male` is the group's `bodies/athletic_male/`, `skin: hirsute` its `skins/hirsute.png`, `headgear: [hair/short_messy]` its `headgear/hair/short_messy/`. The eyes are the exception: `eyes: grey_blue` is any pack's `eyes/grey_blue/`, since an eye fits every group. A part may come from any pack that defines or extends the group; the pack check at start keeps those names unique. A path such as `core/groups/human/bodies/athletic_male` is an error: parts cannot be taken from another group.
 
 ## Static objects
 

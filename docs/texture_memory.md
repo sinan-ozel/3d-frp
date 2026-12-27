@@ -38,3 +38,5 @@ Before starting, find out:
 Decide after step 1, with the video memory of a full room measured.
 
 On 2026-12-26 the generated faces got a picture of their own for the face (docs/high_res_textures.md, step 2; about 6 pixels per millimetre where the head's texture has 2.5): the tavern's textures went from 904 MB to 908 MB compressed, under half a megabyte a face.
+
+On 2026-12-27 the tavern's nine NPCs got eyes of their own (docs/formats/eyes.md; a 2048 picture each, seven colours among them): its textures went from 908 MB to 926 MB compressed, about 2 MB an eye colour.

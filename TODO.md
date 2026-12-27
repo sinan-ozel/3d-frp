@@ -29,9 +29,14 @@ Not planned: `OpenPose` as a rig to import. It has no finger bones, and it is a 
   - [x] **more texture for the face**: a surface and a picture of its own, about 6 pixels per millimetre (docs/high_res_textures.md, step 2)
   - [ ] larger portraits (2048) for still more; full size only for close and close-up NPCs (Video memory)
   - [ ] skin hue: the head's and the body's skin matched to the portrait's colour; a grey or blue elf has a face unlike its body
-  - [ ] claudia's head (`sliders refresh`); the eye colour; pointed ears (elves); teeth show at the mouth's sides
+  - [ ] claudia's head (`sliders refresh`); pointed ears (elves); teeth show at the mouth's sides
   - texture only for depth: nothing measures how far the nose, chin or brow stand out
   - photos of real people only with their consent; a generated face can still look like someone real by chance
+- [x] **Eyes of their own** ([docs/formats/eyes.md](docs/formats/eyes.md)): `eyes: brown` puts a 2048 picture on the head's own eyeballs (nine colours from MakeHuman, CC0, upscaled ×4), and the pupils open and close with the light at the eyes, by a radial stretch of the picture (`closes: circular`). The tavern's NPCs wear them.
+  - [ ] **vertical closure**, `closes: vertical`: a slit pupil up and down, a cat's or a snake's. The shader stretches the picture across only, so the iris closes in from the sides; at its narrowest a slit, at its widest nearly round. Each eye's `closes` says which way it closes; an eye made for it may want a picture with a slit painted in
+  - [ ] horizontal closure, `closes: horizontal`: a bar across, a goat's
+  - [ ] shadows in the light at the eyes: a lamp behind a wall or a hat's brim counts today
+  - [ ] eyes for every NPC: without `eyes:` they are still the face texture's; a default by group, or the eye colour read from the portrait (a photo gives it)
 - [ ] **Groups that are not human.** The engine plays any skeleton; the import tools ask for a humanoid one. Add an importer for one-piece creatures (deer, dragon), whose file brings its own skeleton and clips.
 
 ## What characters wear
