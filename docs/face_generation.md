@@ -37,7 +37,7 @@ Replace `<who>` with a plain description, such as "a young woman in her twenties
 
 ## What you get
 
-- `packs/core/groups/female_medium_humanoid_m/faces/NAME.png`: the face texture.
+- `packs/core/groups/female_medium_humanoid_m/faces/NAME.png`: the face texture, and `NAME.front.png`, the face's own picture (sharper; docs/agents/face_from_photo.md, step 6).
 - `created/faces/NAME.fit/sliders.yaml`: the slider values.
 - `created/faces/NAME.fit/compare.png`: the portrait, the bare head and the fitted head, side by side.
 - `fill.png`: the portrait's plain skin near the outline that was left to the head's skin.

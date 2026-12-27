@@ -36,3 +36,5 @@ Before starting, find out:
 - **What it gains here.** Most of our maps are color only. Many garments have no normal or roughness map, so a set of maps compressed together has less to share.
 
 Decide after step 1, with the video memory of a full room measured.
+
+On 2026-12-26 the generated faces got a picture of their own for the face (docs/high_res_textures.md, step 2; about 6 pixels per millimetre where the head's texture has 2.5): the tavern's textures went from 904 MB to 908 MB compressed, under half a megabyte a face.

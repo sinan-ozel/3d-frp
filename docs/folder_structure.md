@@ -179,6 +179,7 @@ packs/core/
 │   │   └── john/
 │   │       ├── mesh.glb
 │   │       ├── provenance.yaml
+│   │       ├── front.yaml, front.png    optional: the face's own surface (docs/high_res_textures.md, step 2)
 │   │       └── animations/              only clips that replace platform facial clips for this head
 │   │
 │   ├── skins/                           body textures, one PNG each
@@ -188,6 +189,7 @@ packs/core/
 │   │
 │   ├── faces/                           face textures, one PNG each, eyebrows painted in
 │   │   ├── john.png
+│   │   ├── john.front.png               optional: the face's own picture, for a head with front.yaml
 │   │   └── provenance.yaml
 │   │
 │   ├── eyes/                            eye textures, one PNG each
