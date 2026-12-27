@@ -85,6 +85,8 @@ An NPC has one hair or none. Hair has no slots: it is not worn with the garments
 
 The hair is fitted to the head of the group's body that has `makehuman.glb` (docs/mpfb.md): the head made with MPFB from the same export. It fits every head made that way, in every size of the group. A scanned head is shaped differently, and most scans have their hair in the same surface as the skin, so they keep the hair they came with and take no other.
 
+**It follows the face sliders.** The hair has the group's sliders as shape keys of its own, taken from the head it was fitted to (`--head`): each point of the hair moves as the skin nearest it does. A wider face or skull (`face_width`, `cheek_width`, `temple_width`) does not come through the hair, and a narrower one leaves no gap under it. The engine sets them with the head's, as it does a garment's. `./run hair keys HEAD <group>/hair/<name> ...` gives them to a hair imported before, keeping everything else; run it again after the head's sliders change (`./run sliders refresh`).
+
 ## Making one
 
 Hair comes from MakeHuman's community collection, like garments:
@@ -93,10 +95,10 @@ Hair comes from MakeHuman's community collection, like garments:
 ./run makehuman find hair                       # titles, authors and licences
 ./run makehuman get 574                         # into downloaded/makehuman/community/
 ./run hair downloaded/makehuman/community/574_ponytail02/ponytail02.mhclo \
-    packs/core/groups/female_medium_humanoid_? --name ponytail --length 3 --hair-texture straight
+    packs/core/groups/female_medium_humanoid_? --name ponytail --length 3 --hair-texture straight --head young_human
 ```
 
-`./run hair` takes the groups' folders; a shell pattern fits the hair to each size. It hangs the hair on the base mesh of the group's body (tools/importers/mhclo.py), puts it on the group's skeleton, and weights it to the head; hair that hangs lower gets chains of its own (below, Swinging). It writes hair.yaml from `--length`, `--hair-texture` and `--label` (default: from the name). The author and licence come from `credits.yaml`, which `./run makehuman get` writes; only CC0 and CC-BY can go in a shared pack.
+`./run hair` takes the groups' folders; a shell pattern fits the hair to each size. It hangs the hair on the base mesh of the group's body (tools/importers/mhclo.py), puts it on the group's skeleton, and weights it to the head; hair that hangs lower gets chains of its own (below, Swinging). `--head` names the head the sliders' shape keys come from (young_human for women, young_man for men); without it the hair has none. It writes hair.yaml from `--length`, `--hair-texture` and `--label` (default: from the name). The author and licence come from `credits.yaml`, which `./run makehuman get` writes; only CC0 and CC-BY can go in a shared pack.
 
 The picture is the one the `.mhmat` file names, made neutral. Some hairs made for Blender's Cycles name only a colour, with a grey map whose name has `alpha` in it; the tool makes the picture from those two. `--look two_tone_ponytail` also keeps the picture as it came, as a look.
 
@@ -112,7 +114,7 @@ A hair that comes with bones of its own, such as long pigtails, is a `.glb` with
 It was not made for our heads, so `--head` names the head whose skull it is fitted to (young_human for women, young_man for men). The head bone is the one named `Head`, or else the only bone under the root.
 
 - **The cap**, the part weighted to the head alone, is scaled and moved onto that skull: a little more front to back than across, since skulls are longer than most caps. Hairs made on one head (the same bones) can be placed as one of them is, with `--fit-like OTHER.glb`: for a bun or a ponytail, whose cap is a poor guide.
-- **Off the skin:** where the skull still pokes through, the hair is pushed straight out from the middle of the skull until it is 8 mm clear, smoothly over its neighbours, so its layers keep their order.
+- **Off the skin:** where the skin still pokes through, the hair is pushed straight out from the middle of the skull until it is 3 mm clear (`GAP`), smoothly over its neighbours, so its layers keep their order. How far out a point is, is measured from the skin under it, its nearest point and that point's normal, so an ear does not push out the hair above it. Till 2026-12-26 the gap was 8 mm, from the head's farthest point each way, and these hairs stood off the head like a helmet.
 - **The chains** are runs of bones with one child each; where the artist named the bones that swing (`..._physics_...`), only runs with such bones count. They keep their own weights and are renamed `Hair_<where>_a`, `_b`, ... as below, with a number for a second chain in one place (`Hair_back2_a`). A chain over the face, above the head's joint, is put on the head, since nothing stops it swinging into the face; braids in front of the shoulders swing.
 - **The pictures** are cropped to what the hair uses and put into one, made neutral; a part with a colour and no picture gets a patch of that colour.
 

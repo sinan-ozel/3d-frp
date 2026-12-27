@@ -3,7 +3,7 @@ source: https://sketchfab.com/3d-models/white-long-pigtails-with-bones-d36b77aca
 file: white_long_pigtails_with_bones.glb
 author: zHairezt
 licence: CC-BY-4.0
-fetched: '2026-12-20'
+fetched: '2026-12-27'
 changes: a rigged hair; its cap scaled and moved onto the skull of heads/young_human; put on the group's skeleton, its chains
-  at the sides and back renamed to swing, the rest weighted to the head; its pictures cropped and put into one; texture at
-  most 2048 pixels wide
+  at the sides and back renamed to swing, the rest weighted to the head; its pictures cropped and put into one; texture made
+  neutral grey, at most 2048 pixels wide, with fibre drawn in

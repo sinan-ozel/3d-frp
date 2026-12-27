@@ -4,6 +4,7 @@
                                    [--look two_tone_ponytail]
   ./run hair neutral PICTURE.png OUT.png
   ./run hair fibre <group>/hair/<name> ...      strands, ragged ends and a roughness map (hair_fibre.py)
+  ./run hair keys HEAD <group>/hair/<name> ...  the sliders' shape keys, from the group's head HEAD
 
 SOURCE is a hair downloaded with ./run makehuman get, with its other files and credits.yaml next to it.
 GROUP is a group's folder, such as packs/core/groups/female_medium_humanoid_m; give several (a shell
@@ -59,6 +60,7 @@ from pathlib import Path
 import numpy as np
 import yaml
 from PIL import Image
+from scipy.spatial import cKDTree
 
 sys.path.insert(0, str(Path(__file__).parent))
 import human_group as hg  # noqa: E402
@@ -67,7 +69,7 @@ import packcheck  # noqa: E402
 import hair_swing  # noqa: E402
 import hair_fibre  # noqa: E402
 import rig as rigmod  # noqa: E402
-from character import Character, Part, load_character, load_cooked, write_glb  # noqa: E402
+from character import Character, Part, load_character, load_cooked, load_extras, load_morphs, write_glb  # noqa: E402
 from gltfio import Gltf  # noqa: E402
 from garment import LICENCES, TEX  # noqa: E402
 
@@ -153,10 +155,14 @@ def fit(source, group):
 
 
 SKULL = 0.05        # metres above the head's joint: the skull, above the ears, that a rigged hair's cap fits
-GAP = 0.008         # metres between the skull and the outside of the cap
+GAP = 0.003         # metres between the skin and the hair nearest it
 FRONT = 60.0        # degrees from the face: a chain this near the front, above the base of the skull, stays on the head
-DIRECTIONS = 800    # ways out from the skull's middle that the hair is kept off it in
-SMOOTH = 15.0       # degrees: how far round the head one way's push reaches
+DIRECTIONS = 2000   # ways out from the skull's middle that the hair is kept off it in
+SMOOTH = 10.0       # degrees: how far round the head one way's push reaches
+ROUNDS = 4          # passes of off_skull
+NECK_BAND = 0.03    # metres up from the head's lowest point: its neck band, under the body's neck, kept off for nothing
+KEYS_NEAR = 4       # points of the head each hair point takes a slider's movement from
+TINY = 1e-4         # metres: a slider moving the hair less than this is left off it
 PAD = 2             # pixels kept round what the UVs use, when pictures are cropped
 
 
@@ -232,39 +238,106 @@ def cap_fit(source, group, head_name):
 
 def off_skull(head_file, head_y, hair):
     """A function that moves points out from the skull of the head in HEAD_FILE as far as HAIR (placed
-    points) must go for none of it to be nearer the skull than GAP. Each direction from the skull's
-    middle moves all the hair that way out together, so the hair's layers keep their order; a cap made
-    for another head hugs its skull, and ours would show through it."""
+    points) must go for none of it to be nearer the skin than GAP. How far a point is out is measured
+    from the skin under it (the nearest point and its normal), so an ear does not push out the hair
+    above it. Each direction from the skull's middle moves all the hair that way out together, so the
+    hair's layers keep their order; a cap made for another head hugs its skull, and ours would show
+    through it. ROUNDS passes catch what smoothing between directions left too near."""
     h = load_cooked(head_file)
+    tree = cKDTree(h.verts)
+    normals = h.normals / np.linalg.norm(h.normals, axis=1, keepdims=True).clip(1e-12)
     top = h.verts[h.verts[:, 1] > head_y + SKULL]
     centre = np.array([(top[:, 0].min() + top[:, 0].max()) / 2, head_y + SKULL, (top[:, 2].min() + top[:, 2].max()) / 2])
     k = np.arange(DIRECTIONS) + 0.5
     down, round_ = np.arccos(1 - 2 * k / DIRECTIONS), np.pi * (1 + 5 ** 0.5) * k
     dirs = np.stack([np.cos(round_) * np.sin(down), np.cos(down), np.sin(round_) * np.sin(down)], 1)
+    close = dirs @ dirs.T > np.cos(np.radians(SMOOTH))
 
     def way(p):
         d = p - centre
         r = np.linalg.norm(d, axis=1).clip(1e-9)
         return d / r[:, None], r
 
-    u, r = way(h.verts)
-    reach = np.zeros(DIRECTIONS)                       # how far the head's outside is, each way: its farthest point
-    np.maximum.at(reach, np.argmax(u @ dirs.T, 1), r)
+    low = h.verts[:, 1].min() + NECK_BAND
 
-    u, r = way(hair)
-    need = np.zeros(DIRECTIONS)
-    np.maximum.at(need, np.argmax(u @ dirs.T, 1), reach[np.argmax(u @ dirs.T, 1)] + GAP - r)
-    close = dirs @ dirs.T > np.cos(np.radians(SMOOTH))
-    need = np.array([need[c].max() for c in close])                 # the most any neighbour needs,
-    need = (close * need).sum(1) / close.sum(1)                     # then their mean: no steps between ways
+    def out(p):                                        # metres out from the skin, inside it below 0; nothing
+        _, at = tree.query(p)                          # to push for over the neck band, which the body covers
+        o = np.einsum("ij,ij->i", p - h.verts[at], normals[at])
+        return np.where(h.verts[at, 1] > low, o, np.inf)
 
-    def push(p):
-        u, r = way(p)
-        w = np.clip(u @ dirs.T - np.cos(np.radians(SMOOTH / 2)), 0, None)
-        nearest = np.argmax(u @ dirs.T, 1)
-        w[np.arange(len(p)), nearest] += 1e-6
-        return p + u * ((w * need).sum(1) / w.sum(1))[:, None]
-    return push
+    def push_by(need):
+        def push(p):
+            u, _ = way(p)
+            w = np.clip(u @ dirs.T - np.cos(np.radians(SMOOTH / 2)), 0, None)
+            w[np.arange(len(p)), np.argmax(u @ dirs.T, 1)] += 1e-6
+            return p + u * ((w * need).sum(1) / w.sum(1))[:, None]
+        return push
+
+    total = np.zeros(DIRECTIONS)
+    for _ in range(ROUNDS):
+        now = push_by(total)(hair)
+        need = np.zeros(DIRECTIONS)
+        np.maximum.at(need, np.argmax(way(now)[0] @ dirs.T, 1), GAP - out(now))
+        if need.max() < GAP / 10:
+            break
+        need = np.array([need[c].max() for c in close])                 # the most any neighbour needs,
+        total += (close * need).sum(1) / close.sum(1)                   # then their mean: no steps between ways
+    return push_by(total)
+
+
+def slider_names(group):
+    """The names of the group's sliders' shape keys (sliders/mesh.glb), the _minus ones included."""
+    g = Gltf(Path(group) / "sliders" / "mesh.glb")
+    return {n for m in g.json["meshes"] for n in (m.get("extras") or {}).get("targetNames", [])}
+
+
+def slider_keys(c, group, head_name):
+    """The group's sliders as shape keys on the hair C, fitted to heads/HEAD_NAME: each point moves as
+    the skin nearest it does (KEYS_NEAR points of the head, by distance), so a wider face or skull does
+    not come through the hair, and a narrower one leaves no gap. [(name, position deltas, None)]"""
+    head_file = Path(group) / "heads" / head_name / "mesh.glb"
+    if not head_file.exists():
+        raise SystemExit(f"{head_file}: no such head")
+    h = load_cooked(head_file)
+    dist, at = cKDTree(h.verts).query(c.verts, KEYS_NEAR)
+    w = 1 / dist.clip(1e-4)
+    w /= w.sum(1, keepdims=True)
+    wanted = slider_names(group)
+    out = []
+    for name, dp, _ in load_morphs(head_file):
+        if name in wanted:
+            moved = (dp[at] * w[..., None]).sum(1)
+            if np.abs(moved).max() >= TINY:
+                out.append((name, moved, None))
+    return out
+
+
+HAIR_MATERIAL = {"name": "hair", "doubleSided": True, "pbrMetallicRoughness": {
+    "baseColorFactor": [1, 1, 1, 1], "metallicFactor": 0.0, "roughnessFactor": 0.6}}
+
+
+def own_tangents(path):
+    """The tangents in a hair's mesh.glb (its fibre normal map is drawn along them), or None."""
+    g = Gltf(path)
+    out = [g.accessor(p["attributes"]["TANGENT"]) for node in g.nodes if "mesh" in node and node.get("skin") == 0
+           for p in g.json["meshes"][node["mesh"]]["primitives"] if "TANGENT" in p["attributes"]]
+    return np.concatenate(out) if out else None
+
+
+def cmd_keys(argv):
+    """./run hair keys HEAD <group>/hair/<name>...: give hairs imported before the sliders' shape keys,
+    from the group's head HEAD, keeping everything else."""
+    if len(argv) < 2:
+        raise SystemExit("usage: ./run hair keys HEAD <group>/hair/<name> ...")
+    head = argv[0]
+    for folder in map(Path, argv[1:]):
+        path = folder / "mesh.glb"
+        group = folder.parent.parent
+        c, extras = load_cooked(path), load_extras(path)
+        morphs = slider_keys(c, group, head)
+        write_glb(path, c, name="hair", material=HAIR_MATERIAL, extras={**extras, "keys_from": head},
+                  morphs=morphs, tangents=own_tangents(path))
+        print(f"{folder}: {len(morphs)} slider keys from heads/{head}")
 
 
 def same_frame(a, b, source, like):
@@ -420,6 +493,9 @@ def main(argv=None):
             raise SystemExit("usage: ./run hair neutral PICTURE.png OUT.png")
         save_picture(neutral(Image.open(argv[1])), Path(argv[2]))
         return
+    if argv[:1] == ["keys"]:
+        cmd_keys(argv[1:])
+        return
     if argv[:1] == ["fibre"]:
         if len(argv) < 2:
             raise SystemExit("usage: ./run hair fibre <group>/hair/<name> ...")
@@ -434,7 +510,8 @@ def main(argv=None):
     ap.add_argument("--hair-texture", required=True, choices=HAIR_TEXTURES)
     ap.add_argument("--label", help="what players see, without a colour (default: made from --name)")
     ap.add_argument("--look", help="also keep the picture as it came, a look worn without a colour, such as two_tone_ponytail")
-    ap.add_argument("--head", help="for a rigged .glb: the group's head whose skull the hair is fitted to, such as young_human")
+    ap.add_argument("--head", help="the group's head the hair is fitted to, such as young_human: a rigged .glb's skull, and "
+                                   "the head the sliders' shape keys are taken from (for any hair; without it, a MakeHuman hair has none)")
     ap.add_argument("--fit-like", metavar="GLB", help="for a rigged .glb: place it as this other rigged hair, made on the same head, is placed; for a bun or ponytail, whose cap is a poor guide")
     ap.add_argument("--parts", metavar="PATTERN", help="for an unrigged .glb of a whole person: its hair's meshes, by node name (a regular expression)")
     ap.add_argument("--facing", type=float, default=0.0, help="with --parts: degrees the person is turned from facing +Z")
@@ -486,10 +563,12 @@ def main(argv=None):
             extras = {"body": body.name}
             changes = (f"a MakeHuman hair, hung on the base mesh of bodies/{body.name} by tools/importers/mhclo.py; "
                        f"put on the group's skeleton, weighted to the head, and below it to chains of its own that swing")
-        material = {"name": "hair", "doubleSided": True, "pbrMetallicRoughness": {
-            "baseColorFactor": [1, 1, 1, 1], "metallicFactor": 0.0, "roughnessFactor": 0.6}}
+        morphs = []
+        if args.head:
+            morphs = slider_keys(c, group, args.head)
+            extras["keys_from"] = args.head
         out.mkdir(parents=True, exist_ok=True)
-        write_glb(out / "mesh.glb", c, name="hair", material=material, extras=extras)
+        write_glb(out / "mesh.glb", c, name="hair", material=HAIR_MATERIAL, extras=extras, morphs=morphs)
         save_picture(neutral(picture), out / "textures" / "neutral.png")
         if args.hair_texture != "curly":                    # curls are left to the picture
             hair_fibre.save(*hair_fibre.fibre(Image.open(out / "textures" / "neutral.png"), c), out)

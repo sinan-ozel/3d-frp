@@ -19,7 +19,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent))
-from character import load_cooked, load_extras, write_glb  # noqa: E402
+from character import load_cooked, load_extras, load_morphs, write_glb  # noqa: E402
 
 PLACES = {"back": 180, "back_left": 125, "back_right": -125, "left": 75, "right": -75}   # degrees, 0 is the face, + left
 HANGS = 0.02             # metres below the head's joint where hair starts to hang
@@ -148,7 +148,7 @@ def main():
             continue
         c, made = add_chains(c)
         if made:
-            write_glb(path, c, name="hair", material=MATERIAL, extras=load_extras(path))
+            write_glb(path, c, name="hair", material=MATERIAL, extras=load_extras(path), morphs=load_morphs(path))
         print(f"{path}: " + ("; ".join(f"{p} {len(b) - 1} bones" for p, b in made) or "short: no chain"))
 
 
