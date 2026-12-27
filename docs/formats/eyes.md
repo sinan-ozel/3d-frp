@@ -39,7 +39,7 @@ The core pack has nine, from MakeHuman's eye textures (CC0): `blue`, `bluegreen`
 
 The head keeps its own eyeballs. As the NPC loads, the faces of the head's mesh that hang wholly on one eye bone (`LeftEye`, `RightEye`) become a surface of their own (engine/adapter/EyeSurface.cs). Its UVs are made from the points: the eyeball seen from straight in front, its middle at the eye bone, the iris `iris_size` of the eyeball's radius across. The right eye gets the left's picture mirrored. The eyeball's back half goes to the picture's rim, out of sight behind the lids. The eye turns with its bone, as before, and the picture with it.
 
-The surface is wet: a little shine, and a small sharp highlight from a clear coat (the cornea).
+The surface is wet: a little shine, and a small sharp highlight from a clear coat (the cornea). The head's eyeballs have the iris sunk in as a dish, 2.4 mm deep, with no cornea over it, and a lamp's highlight spread over the dish as a large ragged white patch. So the surface takes the normals of a smooth ball round the eye bone, as if a cornea covered the iris (its shape keys too), and a lamp shows as one small round point.
 
 ## The pupil
 

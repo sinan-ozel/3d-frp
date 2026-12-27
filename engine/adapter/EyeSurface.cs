@@ -191,10 +191,22 @@ public static class EyeSurface
                 (own[2 * i], own[2 * i + 1]) = (headUv[used[i]].X, headUv[used[i]].Y);
             part[(int)Mesh.ArrayType.Custom0] = own;
             if (isEye)
+            {
                 part[(int)Mesh.ArrayType.TexUV] = used.Select(v => EyeUv(verts[v], sides[s][v], centres, reach, centre, spec)).ToArray();
+                part[(int)Mesh.ArrayType.Normal] = used.Select(v => Dome(verts[v], centres[sides[s][v]])).ToArray();
+            }
             var shapes = new Godot.Collections.Array<Godot.Collections.Array>();
             foreach (var shape in source.SurfaceGetBlendShapeArrays(s))
-                shapes.Add(FaceFront.Subset(shape, used, verts.Length));
+            {
+                var cut = FaceFront.Subset(shape, used, verts.Length);
+                if (isEye && cut[(int)Mesh.ArrayType.Normal].VariantType != Variant.Type.Nil)
+                {
+                    // a shape holds the points where it moves them: their normals the dome's from there too
+                    var moved = cut[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+                    cut[(int)Mesh.ArrayType.Normal] = used.Select((v, i) => Dome(moved[i], centres[sides[s][v]])).ToArray();
+                }
+                shapes.Add(cut);
+            }
             var flags = FaceFront.KeptFlags(source.SurfaceGetFormat(s)) & ~custom0 | rgFloat;
             result.AddSurfaceFromArrays(source.SurfaceGetPrimitiveType(s), part, shapes, flags: flags);
             result.SurfaceSetMaterial(n, source.SurfaceGetMaterial(s));
@@ -203,6 +215,13 @@ public static class EyeSurface
         }
         return result;
     }
+
+    /// <summary>The normal at P of a smooth ball round the eye's middle. The head's eyeballs have the iris
+    /// sunk in as a dish (2.4 mm deep, normals tilted up to 30 degrees), with no cornea over it, so a lamp's
+    /// highlight spread over the dish as a large ragged patch. With the ball's normals the eye shines as if a
+    /// cornea covered the iris: one small round highlight (docs/formats/eyes.md).</summary>
+    private static Vector3 Dome(Vector3 p, Vector3 middle) =>
+        (p - middle).LengthSquared() > 1e-12f ? (p - middle).Normalized() : Vector3.Back;
 
     /// <summary>The picture's UV for a point P of the eyeball on SIDE: seen from straight in front (+Z), the
     /// iris IrisSize of the eyeball's radius across; the right eye mirrored. Points on the eyeball's back half
