@@ -1,0 +1,10 @@
+# The face's own surface on young_human (female_medium_humanoid_l), with a picture of its own: faces/<name>.front.png.
+# Written by tools/face_photo/fit.py --front; read by engine/adapter/FaceFront.cs.
+# mask: front.png, in the head's texture's UVs (a face is on the surface if its middle is on white).
+# uv: the surface's UVs from the mesh's points, u, v = uv @ (x, y, z, 1); size: the picture's, in pixels.
+uv:
+- [8.3333333, -0.0, -0.0, 0.495949]
+- [0.0, -5.2011833, 0.2728158, 8.2138034]
+size: [720, 1152]
+faces: 2946
+like: female_medium_humanoid_m
