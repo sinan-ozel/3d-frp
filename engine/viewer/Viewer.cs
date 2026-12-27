@@ -25,6 +25,7 @@ namespace NpcWorld.Viewer;
 ///   --yaw=deg --pitch=deg --distance=m   starting camera
 ///   --target=x,y,z          point the camera looks at (default 0,1.2,0)
 ///   --focus=N               look at NPC N's neck and face, as key N does; --yaw is then relative
+///   --eyes                  with --focus: look between the NPC's eyes instead (close-ups of the eyes)
 ///                           to the NPC's front (0 front, 90 its left side, 180 back)
 ///   --clay                  start in clay view
 ///   --sliders=weight=1,belly=-0.5   set these sliders on every NPC, as a game script would
@@ -37,6 +38,7 @@ namespace NpcWorld.Viewer;
 ///   --trace                 print rigid body positions and soft bones' swings 10 times a second
 ///   --no-compress           keep textures uncompressed (by default they are compressed as they load, S3TC: AssetLoader.Compress)
 ///   --no-detail             leave out the skin detail map; --detail=strength changes its strength (Detail, default 1)
+///   --pupil=share           hold every pupil at this share of the iris (0.2 to 0.7), not by the light (NpcPupils)
 /// </summary>
 public partial class Viewer : Node3D
 {
@@ -121,6 +123,8 @@ public partial class Viewer : Node3D
         _stiff = _args.ContainsKey("stiff");
         AssetLoader.Compress = !_args.ContainsKey("no-compress");
         Detail.On = !_args.ContainsKey("no-detail");
+        if (_args.TryGetValue("pupil", out var pupil) && float.TryParse(pupil, System.Globalization.CultureInfo.InvariantCulture, out var held))
+            NpcPupils.Held = held;
         if (_args.TryGetValue("detail", out var strength) && float.TryParse(strength, System.Globalization.CultureInfo.InvariantCulture, out var s))
             Detail.Strength = s;
         if (_args.TryGetValue("seed", out var seed)) GD.Seed(ulong.Parse(seed));
@@ -457,6 +461,9 @@ public partial class Viewer : Node3D
         var neck = s.GlobalTransform * s.GetBoneGlobalPose(s.FindBone("Neck")).Origin;
         var forward = s.GlobalTransform.Basis.Z;
         _target = neck + new Vector3(0, 0.07f, 0);
+        int left = s.FindBone("LeftEye"), right = s.FindBone("RightEye");
+        if (_args.ContainsKey("eyes") && left >= 0 && right >= 0)
+            _target = s.GlobalTransform * ((s.GetBoneGlobalPose(left).Origin + s.GetBoneGlobalPose(right).Origin) / 2);
         _yaw = Mathf.Atan2(forward.X, forward.Z) + yaw;
         _pitch = pitch;
         _distance = distance;

@@ -4,6 +4,7 @@ body: young_man
 skin: young_man
 head: young_man
 face: m10
+eyes: brown
 hair: tousled
 hair_colour: dark_brown
 animation: idle_talking_loop

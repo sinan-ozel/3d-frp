@@ -4,6 +4,7 @@ body: young_man
 skin: young_man
 head: young_man
 face: m02
+eyes: blue
 hair: messy
 hair_colour: blond
 animation: idle_loop

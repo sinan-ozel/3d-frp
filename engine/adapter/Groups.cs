@@ -125,6 +125,22 @@ public sealed class Groups
     /// <summary>A cloth colour by name: its label and the colour the neutral picture is multiplied by.</summary>
     public (string Label, Godot.Color Colour) ClothColour(string name) => Colour("cloth_colours", "cloth colour", name);
 
+    /// <summary>The folder of an eye by name, &lt;pack&gt;/eyes/&lt;name&gt;/ in any pack (docs/formats/eyes.md).</summary>
+    public string EyeFolder(string name)
+    {
+        var found = new SortedDictionary<string, string>();
+        foreach (var pack in PackFolders(_repoRoot))
+        {
+            var dir = Path.Combine(pack, "eyes");
+            if (Directory.Exists(dir))
+                foreach (var d in Directory.GetDirectories(dir).Order())
+                    if (File.Exists(Path.Combine(d, EyeSurface.SpecFile)))
+                        found.TryAdd(Path.GetFileName(d), d);
+        }
+        return found.TryGetValue(name, out var folder) ? folder
+            : throw new InvalidDataException($"no pack has the eye '{name}' (known: {string.Join(", ", found.Keys)})");
+    }
+
     private SortedDictionary<string, string> Palette(string folder)
     {
         var found = new SortedDictionary<string, string>();

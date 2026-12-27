@@ -159,7 +159,7 @@ public static class FaceFront
     }
 
     /// <summary>ARRAYS with each per-vertex array cut down to the vertices USED (of COUNT), in order.</summary>
-    private static Godot.Collections.Array Subset(Godot.Collections.Array arrays, int[] used, int count)
+    internal static Godot.Collections.Array Subset(Godot.Collections.Array arrays, int[] used, int count)
     {
         var part = new Godot.Collections.Array();
         part.Resize((int)Mesh.ArrayType.Max);

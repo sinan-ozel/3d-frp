@@ -19,6 +19,8 @@ public sealed class NpcSpec
     public string? Head { get; set; }
     public string? Skin { get; set; }
     public string? Face { get; set; }
+    /// <summary>An eye from any pack's eyes/, such as brown (docs/formats/eyes.md): put on the head's own
+    /// eyeballs, its pupils opening and closing with the light. Without it the eyes are the face texture's.</summary>
     public string? Eyes { get; set; }
     /// <summary>A hairstyle of the group, such as ponytail, or a hairstyle and a look of its own colours,
     /// such as ponytail/two_tone_ponytail (docs/formats/hair.md).</summary>
@@ -87,7 +89,7 @@ public static class Npc
                 spec.Head is null ? null : groups.Part(spec.Group, "heads", spec.Head),
                 spec.Skin is null ? null : groups.Part(spec.Group, "skins", spec.Skin),
                 spec.Face is null ? null : groups.Part(spec.Group, "faces", spec.Face),
-                spec.Eyes is null ? null : groups.Part(spec.Group, "eyes", spec.Eyes));
+                spec.Eyes is null ? null : groups.EyeFolder(spec.Eyes));
             var outfit = new Outfit();
             var hair = spec.Hair is null ? null : Hair.Load(groups, spec.Group, spec.Hair, spec.HairColour);
             if (spec.Hair is null && spec.HairColour is not null)
@@ -124,7 +126,8 @@ public static class Npc
         foreach (var mesh in AssetLoader.Walk(root).OfType<MeshInstance3D>())
             if (mesh.HasMeta("extras") && mesh.GetMeta("extras").AsGodotDictionary() is { } extras && extras.ContainsKey(Eased))
                 root.SetMeta(Eased, extras[Eased]);
-        float eyeScale = 1f;
+        (ShaderMaterial Material, string Log)? eyes = null;
+        EyeSurface.EyeSpec? eyeSpec = null;
         var held = Dress(loader, root, skeleton, spec, outfit, Path.Combine(p.Body, "mesh.glb"), id);
 
         if (p.Head is not null)
@@ -136,13 +139,19 @@ public static class Npc
                 if (FaceFront.Apply(loader, head, p.Head, p.Face) is { } front)
                     GD.Print($"  {id}: {front}");
             }
+            if (p.Eyes is not null)
+            {
+                eyeSpec = EyeSurface.Load(p.Eyes);
+                eyes = EyeSurface.Apply(loader, head, p.Eyes, eyeSpec);
+                if (eyes is null)
+                    GD.PushWarning($"{id}: the head has no eyeballs on LeftEye and RightEye bones, so eyes: {spec.Eyes} is left off");
+                else
+                    GD.Print($"  {id}: {eyes.Value.Log}");
+            }
             Detail.Apply(loader, head);
             if (spec.LidShade is > 0f)
                 ShadeLids(loader, head, p.Head, spec, id);
             var headSkeleton = SkeletonOf(head, p.Head);
-            foreach (var m in AssetLoader.Walk(head).OfType<MeshInstance3D>())
-                if (m.HasMeta("extras") && m.GetMeta("extras").AsGodotDictionary() is var x && x.ContainsKey("eye_scale"))
-                    eyeScale = (float)x["eye_scale"].AsDouble();     // the head's eye size over the group eyeball's
             if (p.Skin is not null && p.Face is not null)
             {
                 var done = NeckBlend.Apply(loader.Cache, AssetLoader.Walk(root).OfType<MeshInstance3D>(), p.Skin + ".png",
@@ -159,8 +168,8 @@ public static class Npc
         }
         if (hair is not null)
             Wear(loader, skeleton, hair);
-        if (p.Eyes is not null)
-            AttachEyes(loader, skeleton, p, eyeScale);
+        if (p.Eyes is not null && p.Head is null)
+            GD.PushWarning($"{id}: eyes without a head are left off");
         root.AddChild(physics);
         physics.Build(skeleton);
         root.AddChild(bones);
@@ -172,6 +181,8 @@ public static class Npc
         Animate(loader, root, skeleton, spec, p.Group, id);
         AnimateFace(loader, root, skeleton, spec, id);
         NpcEyes.Attach(skeleton, root);
+        if (eyes is not null)
+            NpcPupils.Attach(skeleton, eyes.Value.Material, eyeSpec!, id);
         return root;
     }
 
@@ -606,25 +617,5 @@ public static class Npc
             mesh.Skin = skin;
             mesh.Skeleton = mesh.GetPathTo(body);
         }
-    }
-
-    /// <summary>The group's eyeballs: &lt;group&gt;/reference/eyes/mesh.glb, on the eye bones.</summary>
-    private static void AttachEyes(AssetLoader loader, Skeleton3D skeleton, PartPaths p, float scale)
-    {
-        var eyes = loader.LoadGlb(Path.Combine(p.Group, "reference", "eyes", "mesh.glb"));
-        loader.ApplyTextureSet(eyes, p.Eyes!);
-        foreach (var side in new[] { "LeftEye", "RightEye" })
-        {
-            var mesh = AssetLoader.Walk(eyes).OfType<MeshInstance3D>().FirstOrDefault(m => m.Name == side);
-            if (mesh is null || skeleton.FindBone(side) < 0)
-                continue;
-            var attachment = new BoneAttachment3D { Name = side + "_attachment", BoneName = side };
-            skeleton.AddChild(attachment);
-            mesh.GetParent().RemoveChild(mesh);
-            mesh.Owner = null;
-            mesh.Transform = Transform3D.Identity.Scaled(Vector3.One * scale);
-            attachment.AddChild(mesh);
-        }
-        eyes.QueueFree();
     }
 }
