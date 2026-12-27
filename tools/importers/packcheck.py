@@ -20,6 +20,8 @@ an overlay with textures/neutral.png, worn in a colour, needs no look, and its o
 Hair (docs/formats/hair.md), <group>/hair/<name>/: the mesh, provenance, the neutral picture, hair.yaml
 (label, length, hair_texture) and every look's texture. Hair colours, <pack>/hair_colours/<name>.yaml, and
 cloth colours, <pack>/cloth_colours/<name>.yaml: a colour in hex, and no name in two packs.
+Eyes (docs/formats/eyes.md), <pack>/eyes/<name>/: iris.png, provenance.yaml and eye.yaml (centre, iris,
+pupil, closes, pupil_range), and no name in two packs.
 """
 
 import re
@@ -38,6 +40,7 @@ HAIR_FILES = ("hair", "provenance", "neutral")     # and of a hair
 # A hair's length when let down, by number (docs/formats/hair.md), and how its strands lie.
 LENGTHS = ("shaved", "military", "short", "shoulder", "mid_back", "waist")
 HAIR_TEXTURES = ("straight", "wavy", "curly")
+CLOSES = ("circular",)                       # how an eye's pupil narrows (docs/formats/eyes.md)
 
 
 def pack_folders(root):
@@ -156,6 +159,36 @@ def colour_errors(root):
     return errors
 
 
+def eye_errors(root):
+    """What is wrong with the eyes of every pack: <pack>/eyes/<name>/ (docs/formats/eyes.md)."""
+    errors, seen = [], {}
+    for pack in pack_folders(root):
+        for d in sorted(x for x in (pack / "eyes").glob("*") if x.is_dir()):
+            where = d.relative_to(root)
+            if d.name in seen:
+                errors.append(f"{where}: the eye '{d.name}' is also in {seen[d.name]}; rename one")
+            seen.setdefault(d.name, where)
+            for f in ("eye.yaml", "iris.png", "provenance.yaml"):
+                if not (d / f).exists():
+                    errors.append(f"{where}: no {f}")
+            if not (d / "eye.yaml").exists():
+                continue
+            e = yaml.safe_load((d / "eye.yaml").read_text()) or {}
+            try:
+                centre, iris, pupil = [float(x) for x in e.get("centre", [])], float(e.get("iris", 0)), float(e.get("pupil", 0))
+                low, high = [float(x) for x in e.get("pupil_range", [0.2, 0.7])]
+            except (TypeError, ValueError):
+                errors.append(f"{where}/eye.yaml: centre, iris, pupil and pupil_range are numbers")
+                continue
+            if len(centre) != 2 or not 0 < pupil < iris:
+                errors.append(f"{where}/eye.yaml: centre is two numbers, and 0 < pupil < iris")
+            if not 0 < low < high < 1:
+                errors.append(f"{where}/eye.yaml: pupil_range is two numbers, 0 < brightest < darkest < 1")
+            if e.get("closes", "circular") not in CLOSES:
+                errors.append(f"{where}/eye.yaml: closes is one of {', '.join(CLOSES)}, not {e.get('closes')!r}")
+    return errors
+
+
 def check(root=ROOT):
     """A list of error messages; empty when the packs agree."""
     defines, extends = {}, {}
@@ -164,7 +197,7 @@ def check(root=ROOT):
         for g in sorted(x for x in groups.iterdir() if x.is_dir()) if groups.is_dir() else []:
             kind = defines if any((g / d).is_dir() for d in DEFINES) else extends
             kind.setdefault(g.name, []).append(pack)
-    errors = colour_errors(root)
+    errors = colour_errors(root) + eye_errors(root)
     for name, packs in sorted(defines.items()):
         if len(packs) > 1:
             where = ", ".join(str(p.relative_to(root) / "groups" / name) for p in packs)

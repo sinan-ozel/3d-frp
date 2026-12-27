@@ -1,0 +1,7 @@
+title: MakeHuman System Assets (Eyes)
+source: https://opengameart.org/content/makehuman-system-assets-eyes
+file: ice_eye.png
+author: makehuman_system (uploaded by hardboileduser), from MakeHuman's system assets
+licence: CC0-1.0
+fetched: '2026-12-27'
+changes: upscaled ×4 with Real-ESRGAN; the lower-left eye cropped to 2048 pixels round its pupil and measured (tools/importers/eyes.py)

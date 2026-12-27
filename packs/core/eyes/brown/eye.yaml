@@ -1,0 +1,9 @@
+# docs/formats/eyes.md. centre: the pupil's middle in the picture (0-1, from its top left); iris and
+# pupil: their radii as shares of the picture's width; closes: how the pupil narrows; pupil_range: the
+# pupil's radius over the iris's in the brightest and the darkest light.
+label: Brown
+centre: [0.4998, 0.5]
+iris: 0.2358
+pupil: 0.0736
+closes: circular
+pupil_range: [0.2, 0.7]

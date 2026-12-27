@@ -88,6 +88,13 @@ services:
     entrypoint: [python, /repo/tools/importers/overlay.py]
     network_mode: none
 
+  # Eyes from MakeHuman's eye textures (tools/importers/eyes.py)
+  eyes:
+    <<: *tool
+    build: tools/importers
+    entrypoint: [python, /repo/tools/importers/eyes.py]
+    network_mode: none
+
   # Hair from MakeHuman (tools/importers/hair.py)
   hair:
     <<: *tool
