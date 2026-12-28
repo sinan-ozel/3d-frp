@@ -203,6 +203,9 @@ CHEEK_WIDE, CHEEK_NARROW = 0.010, 0.012   # metres a side of the face, at the ch
 TEMPLE_WIDE, TEMPLE_NARROW = 0.008, 0.010   # metres a side of the face, at the temple, moves out at temple_width 1; in at -1
 BROW_UP = 0.010       # metres a brow's part (inner end, middle, outer end) goes up at 1, down at -1
 BROW_APART = 0.004    # metres each brow's inner end moves out at brow_distance 1, in at -1
+NOSE_JUT = 0.005      # metres the nose's tip goes forward at nose_jut 1 (back at -1), the bridge less, the lip not
+MOUTH_DEPTH = 0.004   # metres both lips go forward at mouth_depth 1 (back at -1)
+BROW_JUT = 0.004      # metres a brow's ridge goes forward at brow_jut 1 (back at -1)
 SHAPE_EYES = 0.024    # metres round each eye that shape_head's face_width leaves where it is
 SHAPE_RELAX = 40      # rounds of relaxing the skin under the jaw after shape_head
 SHAPE_RELAX_TOP, SHAPE_RELAX_LOW = 0.045, 0.115   # metres below the nose tip it is relaxed between (fading 15 mm)
@@ -215,7 +218,10 @@ FACE_SLIDERS = ("nose_width", "nose_length",
                 *(f"{k}_{s}" for k in EYE_SLIDERS for s in ("left", "right")), "chin_length", "chin_width",
                 "chin_point", *(f"{k}_{s}" for k in ("jaw_width", "jaw_height", "cheek_width", "temple_width") for s in ("left", "right")),
                 *(f"brow_{k}_{s}" for k in ("inner", "middle", "outer") for s in ("left", "right")), "brow_distance",
-                "face_width")
+                "face_width", "nose_jut", "mouth_depth", "brow_jut")
+DEPTH_SLIDERS = ("nose_jut", "mouth_depth", "brow_jut")
+                      # face sliders that move the skin only forward and back: a photo from the front cannot
+                      # measure them, so tools/face_photo/fit.py leaves them alone (at 0) and an NPC file sets them
 FACE_KEYS = tuple(k for s in FACE_SLIDERS for k in (s, s + LESS))
 RETIRED = ("mouth_width", *EYE_SLIDERS)   # face sliders now one a side: dropped from a slider mesh that has them
 
@@ -683,7 +689,7 @@ def brow_keys(p, c, face):
     up = lambda g: np.c_[zero, BROW_UP * g * w, zero]
     keys = {f"brow_{k}": (up(g), -up(g)) for k, g in (("inner", inner), ("middle", 1 - inner - outer), ("outer", outer))}
     apart = np.c_[side * BROW_APART * smoothstep(-a / 0.02 + 0.5) * w, zero, zero]
-    return keys, apart
+    return keys, apart, w
 
 
 def face_keys(ref):
@@ -721,21 +727,33 @@ def face_keys(ref):
     m_z = p[strip & (np.abs(p[:, 1] - m_y) < 0.006), 2].max() if strip.any() else tip[2] - 0.015
     f = face.astype(float)
     pairs = {"nose_width": (wide @ inv[:3, :3].T, narrow), "nose_length": (down, -down)}
+    # the depth sliders (DEPTH_SLIDERS): only forward and back, over the regions the nose's, the lips' and the
+    # brows' keys move
+    zero = np.zeros(len(p))
+    jut = np.c_[zero, zero, NOSE_JUT * g]
+    pairs["nose_jut"] = (jut, -jut)
     mouth, corner = mouth_keys(p, tip, m_y, m_z, jaw, f)
     pairs.update(mouth)
+    x = p[:, 0] - tip[0]
+    lips = np.exp(-((p[:, 1] - m_y) / 0.02) ** 2) * np.exp(-(np.minimum(p[:, 2] - (m_z - 0.012), 0) / 0.012) ** 2) \
+        * np.exp(-(x / 0.04) ** 4) * f                             # both lips, as mouth_keys' lips
+    forward = np.c_[zero, zero, MOUTH_DEPTH * lips]
+    pairs["mouth_depth"] = (forward, -forward)
     pairs.update(chin_keys(p, tip, m_y, f))
     pairs.update(jaw_keys(p, tip, f))
     pairs.update(cheek_keys(p, tip, f))
     pairs.update(temple_keys(p, tip, eyes, f))
     pairs.update(face_width_keys(p, tip, f))
-    apart = 0
+    apart, ridge = 0, 0
     for c in eyes:
         side = "left" if c[0] > 0 else "right"
         pairs.update({f"{k}_{side}": v for k, v in eye_keys(p, c, f).items()})
-        brows, out = brow_keys(p, c, f)
+        brows, out, w = brow_keys(p, c, f)
         pairs.update({f"{k}_{side}": v for k, v in brows.items()})
-        apart = apart + out
+        apart, ridge = apart + out, ridge + w
     pairs["brow_distance"] = (apart, -apart)
+    ridge = np.c_[zero, zero, BROW_JUT * np.minimum(ridge, 1)]          # both brows' ridges, the middle between them too
+    pairs["brow_jut"] = (ridge, -ridge)
     keys = []
     for s in FACE_SLIDERS:
         more, less = pairs[s]

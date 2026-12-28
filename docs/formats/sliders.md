@@ -48,6 +48,11 @@ The body sliders of `female_medium_humanoid_m` and `male_medium_humanoid_m` are 
 | `face_width` | the face from the brows down, the fronts of the ears with it, 10% wider from its middle at 1 (up to 7.3 mm), 10% narrower at -1; the eyes ride along on their bones | drawn by the tool (`face_width_keys`) |
 | `brow_inner_left`, `_right`, `brow_middle_left`, `_right`, `brow_outer_left`, `_right` | that part of the brow, and the skin from the lid's fold up the forehead, 10 mm up at 1, down at -1; the three of a side together move the whole brow. The brow's cards ride on the skin | drawn by the tool (`brow_keys`) |
 | `brow_distance` | the brows' inner ends 4 mm out from the nose each at 1, in at -1 | drawn by the tool |
+| `nose_jut` | depth: the nose (the skin the nose sliders move) 5 mm forward at 1, back at -1 | drawn by the tool |
+| `mouth_depth` | depth: the lips and the skin round them 4 mm forward at 1, back at -1 | drawn by the tool |
+| `brow_jut` | depth: the brow ridge (the skin the brow sliders move, most at the brow) 4 mm forward at 1, back at -1 | drawn by the tool |
+
+**Depth sliders.** `nose_jut`, `mouth_depth` and `brow_jut` move the face only towards and away from the front (`DEPTH_SLIDERS`): a photo from the front cannot measure them, so the face fit leaves them at 0, and they are set by hand. The heads took only these new keys, their others kept as they were: a full `refresh` also redraws the mouth's expression keys, by up to 0.6 mm (`mouthClose`) each time it runs, more after several runs.
 
 **Tone takes fat off.** On a man, each tone at 1 makes `weight` above 0 count for 0.29 less (`EASED`, stored in the body's extras as `eased`): at `weight` 1 he weighs 75 kg, and 68 kg with both tones at 1. The engine does this when either slider changes.
 
