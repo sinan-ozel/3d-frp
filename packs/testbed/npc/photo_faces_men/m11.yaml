@@ -4,52 +4,53 @@ body: young_man
 skin: young_man
 head: young_man
 face: m11
+eyes: grey
 hair: tousled
 hair_colour: light_brown
 animation: idle_loop
 face_animation: talk_eyes
 sliders:
-  nose_width: 0.33
-  nose_length: -0.06
-  mouth_width_left: 0.46
-  mouth_width_right: 0.53
-  mouth_corner_left: 0.26
-  mouth_corner_right: 0.26
-  upper_lip_left: -0.49
-  upper_lip_right: -0.46
-  lower_lip: -0.56
-  eye_width_left: 0.8
-  eye_width_right: 0.89
-  eye_height_left: -0.35
-  eye_height_right: -0.26
-  eye_distance_left: 0.32
-  eye_distance_right: 0.31
-  eye_tilt_left: -0.19
-  eye_tilt_right: -0.06
+  nose_width: 0.18
+  nose_length: 0.32
+  mouth_width_left: 0.3
+  mouth_width_right: 0.37
+  mouth_corner_left: 0.44
+  mouth_corner_right: 0.44
+  upper_lip_left: -0.75
+  upper_lip_right: -0.73
+  lower_lip: -0.98
+  eye_width_left: 0.64
+  eye_width_right: 0.67
+  eye_height_left: -0.89
+  eye_height_right: -0.79
+  eye_distance_left: 0.21
+  eye_distance_right: 0.18
+  eye_tilt_left: -0.08
+  eye_tilt_right: 0.05
   upper_lid_tilt_left: 0.19
-  upper_lid_tilt_right: 0.2
-  lower_lid_tilt_left: -0.07
-  lower_lid_tilt_right: -0.12
-  lower_lid_curve_left: 0.56
-  lower_lid_curve_right: 0.55
-  chin_length: 0.21
-  chin_width: 0.23
-  chin_point: -0.57
-  jaw_width_left: 0.8
-  jaw_width_right: 0.72
-  jaw_height_left: 0.03
-  jaw_height_right: -0.16
-  cheek_width_left: 0.5
-  cheek_width_right: 0.55
-  temple_width_left: 0.48
-  temple_width_right: 0.41
-  brow_inner_left: -0.02
-  brow_inner_right: -0.0
-  brow_middle_left: 0.07
-  brow_middle_right: 0.03
-  brow_outer_left: 0.09
-  brow_outer_right: 0.14
-  brow_distance: 0.78
+  upper_lid_tilt_right: 0.22
+  lower_lid_tilt_left: -0.09
+  lower_lid_tilt_right: -0.15
+  lower_lid_curve_left: 0.98
+  lower_lid_curve_right: 0.95
+  chin_length: 0.0
+  chin_width: -0.77
+  chin_point: -0.19
+  jaw_width_left: -0.76
+  jaw_width_right: 0.08
+  jaw_height_left: -0.0
+  jaw_height_right: 0.5
+  cheek_width_left: -0.03
+  cheek_width_right: 0.18
+  temple_width_left: 1.0
+  temple_width_right: 0.78
+  brow_inner_left: 0.03
+  brow_inner_right: 0.05
+  brow_middle_left: 0.08
+  brow_middle_right: 0.04
+  brow_outer_left: 0.05
+  brow_outer_right: 0.1
+  brow_distance: 0.96
   face_width: -1.0
 initial_outfit:
   - jeans/grey_jeans

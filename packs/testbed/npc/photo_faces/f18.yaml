@@ -4,53 +4,54 @@ body: young_human
 skin: young_human
 head: young_human
 face: f18
+eyes: brownlight
 hair: bun
 hair_colour: dark_brown
 animation: idle_loop
 face_animation: talk_eyes
 sliders:
-  nose_width: -0.31
-  nose_length: -0.21
-  mouth_width_left: 0.14
-  mouth_width_right: 0.12
-  mouth_corner_left: 0.45
-  mouth_corner_right: 0.42
-  upper_lip_left: -0.54
-  upper_lip_right: -0.58
-  lower_lip: -0.7
-  eye_width_left: -0.6
-  eye_width_right: -0.63
-  eye_height_left: -0.64
-  eye_height_right: -0.59
-  eye_distance_left: -0.4
-  eye_distance_right: -0.42
-  eye_tilt_left: -0.24
-  eye_tilt_right: -0.27
-  upper_lid_tilt_left: 0.22
-  upper_lid_tilt_right: 0.32
-  lower_lid_tilt_left: -0.04
-  lower_lid_tilt_right: 0.05
-  lower_lid_curve_left: -0.02
-  lower_lid_curve_right: -0.01
-  chin_length: -0.17
-  chin_width: -0.09
-  chin_point: 0.58
-  jaw_width_left: -0.15
-  jaw_width_right: -0.42
+  nose_width: -0.05
+  nose_length: 0.2
+  mouth_width_left: 0.22
+  mouth_width_right: 0.2
+  mouth_corner_left: 0.6
+  mouth_corner_right: 0.57
+  upper_lip_left: -0.74
+  upper_lip_right: -0.79
+  lower_lip: -1.0
+  eye_width_left: -0.41
+  eye_width_right: -0.51
+  eye_height_left: -1.0
+  eye_height_right: -1.0
+  eye_distance_left: -0.21
+  eye_distance_right: -0.26
+  eye_tilt_left: -0.14
+  eye_tilt_right: -0.16
+  upper_lid_tilt_left: 0.21
+  upper_lid_tilt_right: 0.34
+  lower_lid_tilt_left: -0.06
+  lower_lid_tilt_right: -0.0
+  lower_lid_curve_left: 0.22
+  lower_lid_curve_right: 0.3
+  chin_length: -0.35
+  chin_width: -1.0
+  chin_point: 1.0
+  jaw_width_left: -0.46
+  jaw_width_right: -0.51
   jaw_height_left: 1.0
-  jaw_height_right: 0.54
-  cheek_width_left: -0.17
-  cheek_width_right: -0.01
-  temple_width_left: 0.21
-  temple_width_right: -0.3
-  brow_inner_left: -0.2
-  brow_inner_right: -0.26
-  brow_middle_left: -0.18
-  brow_middle_right: -0.22
-  brow_outer_left: -0.3
-  brow_outer_right: -0.27
-  brow_distance: -0.21
-  face_width: -0.5
+  jaw_height_right: 0.99
+  cheek_width_left: 0.0
+  cheek_width_right: 0.05
+  temple_width_left: 0.09
+  temple_width_right: -0.01
+  brow_inner_left: -0.18
+  brow_inner_right: -0.23
+  brow_middle_left: -0.19
+  brow_middle_right: -0.24
+  brow_outer_left: -0.32
+  brow_outer_right: -0.3
+  brow_distance: -0.02
+  face_width: -1.0
 initial_outfit:
   - t_shirt/basic_t_shirt
   - shorts/denim_shorts
