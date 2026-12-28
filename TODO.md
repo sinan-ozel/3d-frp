@@ -30,13 +30,17 @@ Not planned: `OpenPose` as a rig to import. It has no finger bones, and it is a 
   - [ ] larger portraits (2048) for still more; full size only for close and close-up NPCs (Video memory)
   - [ ] skin hue: the head's and the body's skin matched to the portrait's colour; a grey or blue elf has a face unlike its body
   - [ ] claudia's head (`sliders refresh`); pointed ears (elves); teeth show at the mouth's sides
-  - texture only for depth: nothing measures how far the nose, chin or brow stand out
+  - depth by hand: `nose_jut`, `mouth_depth`, `brow_jut` (2026-12-28); nothing in a photo from the front measures them
+  - [ ] the eyes' range: `eye_height` ends at -1 on 5 of 12 eyes in the passport check, `eye_width` on 3: young_human's eyes rest too large for the portraits. Shape the head's rest (`sliders shape ... eye_height=-0.4`) or draw the -1 keys further
+  - [ ] the brows in the game read about 2 of the portraits' spreads higher than the portrait's: the game's brows are the texture's, painted over the lids' and the forehead's points, and the landmarker finds them higher; a correction for the brows moved the rest more than the brows
+  - [ ] portraits lit from one side: 23 of 58 are over 1.15 times brighter on one side (worst 1.9). The fit evens it (`even_sides`). The prompt can, too: "flat even lighting from directly in front, both sides of the face equally lit, symmetrical lighting" with "side lighting, split lighting, rembrandt lighting, window light, one side of the face darker" in the negative gave 1.05 to 1.4 on the four worst; "ring light" in the prompt put the lamp in the picture
   - photos of real people only with their consent; a generated face can still look like someone real by chance
 - [x] **Eyes of their own** ([docs/formats/eyes.md](docs/formats/eyes.md)): `eyes: brown` puts a 2048 picture on the head's own eyeballs (nine colours from MakeHuman, CC0, upscaled ×4), and the pupils open and close with the light at the eyes, by a radial stretch of the picture (`closes: circular`). The tavern's NPCs wear them.
   - [ ] **vertical closure**, `closes: vertical`: a slit pupil up and down, a cat's or a snake's. The shader stretches the picture across only, so the iris closes in from the sides; at its narrowest a slit, at its widest nearly round. Each eye's `closes` says which way it closes; an eye made for it may want a picture with a slit painted in
   - [ ] horizontal closure, `closes: horizontal`: a bar across, a goat's
   - [ ] shadows in the light at the eyes: a lamp behind a wall or a hat's brim counts today
-  - [ ] eyes for every NPC: without `eyes:` they are still the face texture's; a default by group, or the eye colour read from the portrait (a photo gives it)
+  - [x] the eye colour read from the portrait: the face fit picks the nearest of the pack's eyes (`pick_eyes`), `darkbrown` added for the portraits' browns
+  - [ ] eyes for every NPC: without `eyes:` they are still the face texture's; a default by group
 - [ ] **Groups that are not human.** The engine plays any skeleton; the import tools ask for a humanoid one. Add an importer for one-piece creatures (deer, dragon), whose file brings its own skeleton and clips.
 
 ## What characters wear
