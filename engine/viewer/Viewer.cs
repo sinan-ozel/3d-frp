@@ -23,9 +23,12 @@ namespace NpcWorld.Viewer;
 ///   --screenshot=path.png   render, save and quit
 ///   --frames=N              frames to wait before the screenshot (default 60)
 ///   --yaw=deg --pitch=deg --distance=m   starting camera
+///   --fov=deg               the camera's vertical field of view (default 55); 15 or so with a long --distance is a portrait lens
 ///   --target=x,y,z          point the camera looks at (default 0,1.2,0)
 ///   --focus=N               look at NPC N's neck and face, as key N does; --yaw is then relative
 ///   --eyes                  with --focus: look between the NPC's eyes instead (close-ups of the eyes)
+///   --face-on               with --focus: look straight along the Head bone's front, however the clip turns the head
+///                           (as tools/face_photo/fit.py draws a head); --yaw and --pitch are then from there
 ///                           to the NPC's front (0 front, 90 its left side, 180 back)
 ///   --clay                  start in clay view
 ///   --sliders=weight=1,belly=-0.5   set these sliders on every NPC, as a game script would
@@ -38,6 +41,9 @@ namespace NpcWorld.Viewer;
 ///   --trace                 print rigid body positions and soft bones' swings 10 times a second
 ///   --no-compress           keep textures uncompressed (by default they are compressed as they load, S3TC: AssetLoader.Compress)
 ///   --no-detail             leave out the skin detail map; --detail=strength changes its strength (Detail, default 1)
+///   --tonemap=agx           the tone mapper: agx (default), filmic, aces or linear
+///   --no-gi                 no real-time global illumination (SDFGI)
+///   --saturation=s          the colour adjustment's saturation (1: none); AgX greys skin, more so in bright light
 ///   --pupil=share           hold every pupil at this share of the iris (0.2 to 0.7), not by the light (NpcPupils)
 /// </summary>
 public partial class Viewer : Node3D
@@ -115,7 +121,7 @@ public partial class Viewer : Node3D
         _framesLeft = int.Parse(_args.GetValueOrDefault("frames", "60"));
 
         AddChild(new WorldEnvironment { Environment = MakeEnvironment() });
-        _camera = new Camera3D { Fov = 55, Current = true };
+        _camera = new Camera3D { Fov = _args.TryGetValue("fov", out var fov) ? float.Parse(fov, CultureInfo.InvariantCulture) : 55, Current = true };
         AddChild(_camera);
         UpdateCamera();
 
@@ -137,19 +143,27 @@ public partial class Viewer : Node3D
             WatchPacks();
     }
 
-    private static Godot.Environment MakeEnvironment() => new()
+    private Godot.Environment MakeEnvironment() => new()
     {
         BackgroundMode = Godot.Environment.BGMode.Color,
         BackgroundColor = new Color(0.07f, 0.07f, 0.08f),
         // All light comes from glTF lights in .glb files. No ambient fill, no sky, no baked lighting.
         AmbientLightSource = Godot.Environment.AmbientSource.Disabled,
         ReflectedLightSource = Godot.Environment.ReflectionSource.Disabled,
-        TonemapMode = Godot.Environment.ToneMapper.Agx,
+        TonemapMode = _args.GetValueOrDefault("tonemap", "agx") switch
+        {
+            "filmic" => Godot.Environment.ToneMapper.Filmic,
+            "aces" => Godot.Environment.ToneMapper.Aces,
+            "linear" => Godot.Environment.ToneMapper.Linear,
+            _ => Godot.Environment.ToneMapper.Agx,
+        },
         SsaoEnabled = true,
         SsilEnabled = true,
         GlowEnabled = true,
         // Real-time global illumination bounces that light around the room. Nothing is baked.
-        SdfgiEnabled = true,
+        SdfgiEnabled = !_args.ContainsKey("no-gi"),
+        AdjustmentEnabled = _args.ContainsKey("saturation"),
+        AdjustmentSaturation = float.Parse(_args.GetValueOrDefault("saturation", "1"), CultureInfo.InvariantCulture),
         SdfgiUseOcclusion = true,
         SdfgiBounceFeedback = 0.9f,       // light keeps bouncing between walls, floor and ceiling
         SdfgiEnergy = 1.3f,
@@ -464,8 +478,10 @@ public partial class Viewer : Node3D
         int left = s.FindBone("LeftEye"), right = s.FindBone("RightEye");
         if (_args.ContainsKey("eyes") && left >= 0 && right >= 0)
             _target = s.GlobalTransform * ((s.GetBoneGlobalPose(left).Origin + s.GetBoneGlobalPose(right).Origin) / 2);
+        if (_args.ContainsKey("face-on") && s.FindBone("Head") is var head && head >= 0)
+            forward = (s.GlobalTransform.Basis * s.GetBoneGlobalPose(head).Basis).Z.Normalized();
         _yaw = Mathf.Atan2(forward.X, forward.Z) + yaw;
-        _pitch = pitch;
+        _pitch = (_args.ContainsKey("face-on") ? Mathf.Asin(Mathf.Clamp(forward.Y, -1, 1)) : 0) + pitch;
         _distance = distance;
         UpdateCamera();
     }

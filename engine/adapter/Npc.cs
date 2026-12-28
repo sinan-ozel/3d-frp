@@ -28,7 +28,7 @@ public sealed class NpcSpec
     /// <summary>The hair's colour, a name in any pack's hair_colours/, such as auburn: needed with a
     /// hairstyle alone, not with a look.</summary>
     public string? HairColour { get; set; }
-    /// <summary>The clip to play, a file name in &lt;group&gt;/animations without .glb. Default: idle_talkingphone_loop.</summary>
+    /// <summary>The clip to play, a file name in &lt;group&gt;/animations without .glb, or none for the rest pose. Default: idle_talkingphone_loop.</summary>
     public string? Animation { get; set; }
     /// <summary>A facial clip to loop over the body clip: a file name in core/animations/face without
     /// .glb (docs/formats/face_clips.md). Its sound, the same name with .wav or .ogg, plays with it.</summary>
@@ -531,6 +531,8 @@ public static class Npc
         player.AddAnimationLibrary("", library);
         root.AddChild(player);
         var play = spec.Animation ?? "idle_talkingphone_loop";
+        if (play == "none")                  // the rest pose: a T-pose, the head level (a passport photo)
+            return;
         if (!library.HasAnimation(play))
         {
             GD.PushWarning($"{id}: no animation '{play}' in {folder}");
