@@ -1,0 +1,47 @@
+# Added to a portrait's measures before the face fit (tools/face_photo/fit.py --bias; docs/agents/face_from_photo.md):
+# what the landmarker reads differently in the game's drawing of a head than in a photo, one table for every face.
+# Learnt from passport photos of fitted faces taken in the game (T-pose, lit from in front, from far and flat),
+# their landmarks against their portraits', over four faces (f02, f04, f10, f13), the two sides averaged, five rounds.
+# The brows are left out: the game's brows are the texture's, and chasing them moved the rest more than them.
+nose_width: -0.0155
+nose_length: 0.0484
+outline_right_0: -0.0335
+outline_right_1: -0.0447
+outline_right_2: -0.0538
+outline_right_3: -0.0601
+outline_right_5: -0.0583
+outline_right_6: -0.0472
+outline_right_7: -0.0337
+outline_right_8: -0.0229
+outline_left_0: -0.0335
+outline_left_1: -0.0447
+outline_left_2: -0.0538
+outline_left_3: -0.0601
+outline_left_5: -0.0583
+outline_left_6: -0.0472
+outline_left_7: -0.0337
+outline_left_8: -0.0229
+outline_chin: -0.0177
+temple_right_0: -0.0164
+temple_right_1: -0.0098
+temple_left_0: -0.0164
+temple_left_1: -0.0098
+mouth_width_right: -0.0121
+mouth_corner_right: 0.0127
+upper_lip_right: -0.0166
+mouth_width_left: -0.0121
+mouth_corner_left: 0.0127
+upper_lip_left: -0.0166
+lower_lip: -0.0276
+eye_width_right: -0.0158
+eye_height_right: -0.0142
+eye_distance_right: -0.0113
+eye_tilt_right: 1.2899
+lower_lid_tilt_right: -0.0042
+lower_lid_curve_right: 0.0108
+eye_width_left: -0.0158
+eye_height_left: -0.0142
+eye_distance_left: -0.0113
+eye_tilt_left: 1.2899
+lower_lid_tilt_left: -0.0042
+lower_lid_curve_left: 0.0108

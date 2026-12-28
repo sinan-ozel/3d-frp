@@ -59,7 +59,8 @@ GROUP = Path("packs/core/groups/female_medium_humanoid_m")
 PAD = 16                            # texels the skin is grown out round its islands (padded)
 HALF, MID, N = 0.13, 0.03, 1024     # the front drawing: half its width and its centre's height above the Head bone (m), pixels
 SIDED = lambda *ks: tuple(f"{k}_{s}" for k in ks for s in ("left", "right"))
-SLIDERS = ("nose_width", "nose_length",                     # as tools/importers/sliders.py FACE_SLIDERS
+SLIDERS = ("nose_width", "nose_length",                     # as tools/importers/sliders.py FACE_SLIDERS, but not its
+                                                            # DEPTH_SLIDERS: a photo from the front cannot measure them
            *SIDED("mouth_width", "mouth_corner", "upper_lip"), "lower_lip",
            *SIDED("eye_width", "eye_height", "eye_distance", "eye_tilt", "upper_lid_tilt", "lower_lid_tilt", "lower_lid_curve"),
            "chin_length", "chin_width", "chin_point", *SIDED("jaw_width", "jaw_height", "cheek_width", "temple_width"),
@@ -67,14 +68,20 @@ SLIDERS = ("nose_width", "nose_length",                     # as tools/importers
 # the face's shape from the cheeks down to the chin is fitted by its outline's points (lm.OUTLINE), not by
 # a measure a slider: these sliders all move the outline, together
 BY_OUTLINE = ("chin_length", "chin_width", "chin_point", *SIDED("jaw_width", "jaw_height", "cheek_width", "temple_width"))
+# Not the outline's points at the jaw's corner (172, 397: n = 4): the skin they are tied to is next to the
+# neck's seam, where every key fades out, so no slider moves them (under a millimetre); fitted, they pushed the
+# jaw's sliders to their ends, and the points above them past the portrait's
+UNFITTED = (4,)
 MEASURES = (*(s for s in SLIDERS if s not in BY_OUTLINE and s != "face_width"),   # face_width: by every width
-            *(f"outline_{side}_{n}" for side in ("right", "left") for n in range(len(lm.OUTWARD))), "outline_chin",
+            *(f"outline_{side}_{n}" for side in ("right", "left") for n in range(len(lm.OUTWARD)) if n not in UNFITTED),
+            "outline_chin",
             *(f"temple_{side}_{n}" for side in ("right", "left") for n in range(len(lm.TEMPLE_OUTWARD))))
 ROUNDS = 8                          # times the sliders are solved, each round from the last
 PULL_SHARE = {"face_width": 0.1}    # pulled towards 0 more weakly: a face that is wider or narrower all over is
                                     # face_width, not each width's own slider a little (the pull is on the squares)
 REACH_LEAST = 0.02                  # face units: a measure no slider moves this far is weighted as if one did
 PULL = 0.003                        # how hard each key's amount is pulled towards 0, against the measures
+CORRECTION = Path(__file__).with_name("correction.yaml")   # added to a portrait's measures before the fit (--bias)
 LID_MARGIN = 0.013                  # face units (lm.face_frame; 0.006 cheek-to-cheek widths): in a photo the landmarker puts the lids on the lash lines, outside
                                     # the lids' margins; on the drawing, which has none to see, at the white's edge. A
                                     # portrait's eye_height is taken as this much less (set by eye, f03 and photo_test)
@@ -87,6 +94,8 @@ SEED_IN = 0.12                      # each seed this share of the way from its o
 FILL_TOL = 0.05                     # how far (RGB, 0 to 1) a pixel's colour may be from its seed's and still be filled
 FILL_BAND = 0.12                    # of the face's width: how far in from the outline the fill may reach
 FILL_SOFT = 0.02                    # of the face's width: how softly the filled part's edge fades
+SIDE_BLUR = 0.1                     # of the face's width: the scale at which the two sides' light is evened (even_sides)
+SIDE_GAIN = (0.7, 1.6)              # the most a side is darkened, and brightened
 SHADE_BLUR = 0.04                   # of the face's width: the light's falloff is the skin's colour blurred this much
 LIT_BAND = (0.12, 0.25)             # of the face's width in from the outline: where the lit skin's colour is taken
 GAIN_MAX = 2.5                      # the most the shaded skin is brightened
@@ -337,6 +346,74 @@ def edge_fill(photo, photo_px, log=print):
     out[y0:y1, x0:x1] = gaussian_filter(filled.astype(float), FILL_SOFT * width)
     log(f"  the edge fill: {filled.sum() / max(inside.sum(), 1) * 100:.0f}% of the band round the face's outline")
     return out
+
+
+EYE_RING = (0.45, 0.85)             # of an iris's radius: the ring its colour is taken from (not the pupil, not the rim)
+
+
+def iris_colour(image, centre, radius):
+    """The mean colour of an iris (RGB, 0 to 255) in the ring EYE_RING of its radius, the darkest tenth (the
+    pupil's edge, lashes) and the brightest sixth (highlights) left out."""
+    x, y, r = int(centre[0]), int(centre[1]), int(np.ceil(radius))
+    a = np.asarray(image, np.float32)[max(y - r, 0):y + r + 1, max(x - r, 0):x + r + 1]
+    yy, xx = np.mgrid[0:a.shape[0], 0:a.shape[1]]
+    d = np.hypot(xx + max(x - r, 0) - centre[0], yy + max(y - r, 0) - centre[1]) / radius
+    px = a[(d > EYE_RING[0]) & (d < EYE_RING[1])]
+    lum = px.mean(1)
+    return px[(lum > np.percentile(lum, 10)) & (lum < np.percentile(lum, 85))].mean(0)
+
+
+def pick_eyes(image, points, packs=Path("packs")):
+    """The eye (docs/formats/eyes.md) nearest a portrait's irises: by hue (the colour over its brightness)
+    and a little by brightness, a portrait's irises being darker under the lids. Returns (name, the
+    portrait's iris colour), or None if no pack has eyes."""
+    p = np.asarray(points)[:, :2]
+    col = np.mean([iris_colour(image, p[c], np.mean([np.linalg.norm(p[k] - p[c]) for k in rim]))
+                   for c, rim in ((468, (469, 470, 471, 472)), (473, (474, 475, 476, 477)))], 0)
+    best = None
+    for spec in sorted(packs.glob("*/eyes/*/eye.yaml")):
+        e = yaml.safe_load(spec.read_text())
+        pic = Image.open(spec.with_name("iris.png")).convert("RGB")
+        w = pic.width
+        c = iris_colour(pic, (e["centre"][0] * w, e["centre"][1] * w), e["iris"] * w)
+        hue = lambda v: v / max(v.mean(), 1e-3)
+        cost = np.linalg.norm(hue(c) - hue(col)) + 0.3 * abs(np.log(max(c.mean(), 1) / max(col.mean(), 1)))
+        if best is None or cost < best[0]:
+            best = (cost, spec.parent.name)
+    return (best[1], col) if best else None
+
+
+def even_sides(photo, photo_px, log=print):
+    """The portrait with its two sides lit alike: many portraits are lit more from one side (the subject's
+    left mostly), up to twice as bright, and that stays in the face's texture. The face's brightness,
+    blurred (SIDE_BLUR of its width, over the face only), is mirrored about the line down the middle of the
+    irises, and each pixel is taken to the two sides' geometric mean: the large scale only, so the pores,
+    freckles and a mole on one side stay."""
+    h, w = photo.shape[:2]
+    width = np.ptp(photo_px[:468, 0])
+    sigma = SIDE_BLUR * width
+    mid = (photo_px[lm.IRIS[0], 0] + photo_px[lm.IRIS[1], 0]) / 2
+    half = max(mid - photo_px[:468, 0].min(), photo_px[:468, 0].max() - mid) + 3 * sigma
+    x0, x1 = int(max(mid - half, 0)), int(min(mid + half, w - 1))
+    y0 = int(max(photo_px[:468, 1].min() - 3 * sigma, 0))
+    y1 = int(min(photo_px[:468, 1].max() + 3 * sigma, h - 1))
+    gy, gx = np.mgrid[y0:y1, x0:x1]
+    face = (Delaunay(photo_px[:468, :2]).find_simplex(np.c_[gx.ravel(), gy.ravel()]) >= 0).reshape(gx.shape)
+    crop = photo[y0:y1, x0:x1]
+    lum = crop.mean(2)
+    weight = gaussian_filter(face.astype(float), sigma)
+    low = gaussian_filter(lum * face, sigma) / weight.clip(1e-6)
+    mx = np.clip(np.round(2 * mid - gx).astype(int) - x0, 0, x1 - x0 - 1)          # each pixel's mirror column
+    mirror_face = face[np.arange(y1 - y0)[:, None], mx]
+    gain = np.sqrt(low[np.arange(y1 - y0)[:, None], mx] / low.clip(1e-3)).clip(*SIDE_GAIN)
+    inside = gaussian_filter((face & mirror_face).astype(float), sigma / 2)
+    gain = 1 + (gain - 1) * inside
+    out = photo.copy()
+    out[y0:y1, x0:x1] = crop * gain[..., None]
+    left, right = face & (gx > mid), face & (gx < mid)
+    ratio = lambda im: float(im[left].mean() / max(im[right].mean(), 1e-6))
+    log(f"  even_sides: the subject's left over its right {ratio(lum):.2f}, after {ratio(out[y0:y1, x0:x1].mean(2)):.2f}")
+    return out.clip(0, 1)
 
 
 def deshade(photo, photo_px, fill, log=print):
@@ -645,8 +722,9 @@ def load_front(group, head, c):
     return spec
 
 
-def fit(landmarks_dir, name, group, head, keep=False, log=print):
-    """keep: the sliders from the last fit's sliders.yaml, not solved again (for the texture alone)."""
+def fit(landmarks_dir, name, group, head, keep=False, bias=None, log=print):
+    """keep: the sliders from the last fit's sliders.yaml, not solved again (for the texture alone). bias: added
+    to the portrait's measures before the sliders are solved, by name (a trial of corrections)."""
     data = json.loads((landmarks_dir / "landmarks.json").read_text())
     photo = np.asarray(Image.open(data["image"]).convert("RGB"), np.float32) / 255
     photo_px = np.array(data["points"])
@@ -708,6 +786,8 @@ def fit(landmarks_dir, name, group, head, keep=False, log=print):
     px0m, t2, b2, pose2 = head_points(rgb0, tri, bary, "before, mirrored", eyeball, mirrored=True)
     log(f"  the drawing's pose, as the landmarker sees it: {lm.angles(pose)}; the portrait's: {data.get('pose')}")
     target = {k: v - LID_MARGIN if k.startswith("eye_height") else v for k, v in data["measures"].items()}
+    target = {k: v + (bias or {}).get(k, 0.0) for k, v in target.items()}
+    log(f"  the correction: {len(bias)} measures" if bias else "  no correction")
     n0 = normals_of(loc0, c.faces)
     ties = [(tt, bb, mir, ps, edges(at(loc0, c.faces, tt, bb), loc0, n0), pp[:, 2], at(loc0, c.faces, tt, bb))
             for tt, bb, mir, ps, pp in ((t, b, False, pose, px0), (t2, b2, True, pose2, px0m))]
@@ -721,6 +801,7 @@ def fit(landmarks_dir, name, group, head, keep=False, log=print):
     px1, _, _, _ = head_points(rgb1, tri1, bary1, "after", eyeball)
     fill = edge_fill(photo, photo_px, log)
     Image.fromarray((fill * 255).astype(np.uint8)).save(out_dir / "fill.png")
+    photo = even_sides(photo, photo_px, log)
     photo = deshade(photo, photo_px, fill, log)
     Image.fromarray((photo * 255).round().astype(np.uint8)).save(out_dir / "deshaded.png")
     painter = Painter(photo, photo_px, px1, depth1)
@@ -765,8 +846,12 @@ def fit(landmarks_dir, name, group, head, keep=False, log=print):
     else:
         prov.pop(f"{name}.front.png", None)
     prov_path.write_text(yaml.safe_dump(prov, sort_keys=False, allow_unicode=True, width=120))
+    eyes = pick_eyes(Image.open(data["image"]).convert("RGB"), photo_px)
+    if eyes:
+        log(f"  the portrait's irises {np.round(eyes[1]).astype(int).tolist()}: the eyes {eyes[0]}")
     (out_dir / "sliders.yaml").write_text(
-        f"# for an NPC with head: {head}, face: {name}\nsliders:\n" + "".join(f"  {k}: {v}\n" for k, v in values.items()))
+        f"# for an NPC with head: {head}, face: {name}\n" + (f"eyes: {eyes[0]}\n" if eyes else "")
+        + "sliders:\n" + "".join(f"  {k}: {v}\n" for k, v in values.items()))
     a, b2 = marked(rgb0, px0), marked(rgb1, px1)
     both = Image.new("RGB", (2 * N, N))
     both.paste(a, (0, 0))
@@ -815,6 +900,8 @@ def main(argv=None):
     ap.add_argument("--keep-sliders", action="store_true", help="the sliders from the last fit (<name>.fit/sliders.yaml): the texture alone")
     ap.add_argument("--front", action="store_true", help="only make the head's face surface: heads/<head>/front.yaml and front.png")
     ap.add_argument("--like", help="with --front: the group whose head's surface this size's copies (the same faces and UVs)")
+    ap.add_argument("--bias", default=str(CORRECTION), help="a YAML file of measures and amounts added to the portrait's "
+                    "before the fit (default: correction.yaml, from the game's own photos); none for no correction")
     args = ap.parse_args(argv)
     if args.front:
         return front_region(Path(args.group), args.head, Path(args.like) if args.like else None)
@@ -822,7 +909,8 @@ def main(argv=None):
         return pad_face(args.name, Path(args.group), args.head)
     if not args.landmarks or not args.name:
         ap.error("give the landmarks' folder and --name")
-    fit(Path(args.landmarks), args.name, Path(args.group), args.head, keep=args.keep_sliders)
+    bias = yaml.safe_load(Path(args.bias).read_text()) if args.bias not in (None, "", "none") and Path(args.bias).exists() else None
+    fit(Path(args.landmarks), args.name, Path(args.group), args.head, keep=args.keep_sliders, bias=bias)
 
 
 if __name__ == "__main__":
