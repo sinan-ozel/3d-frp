@@ -33,7 +33,7 @@ pupil_range: [0.2, 0.7]   # the pupil's radius over the iris's, in the brightest
 iris_size: 0.47           # optional: the iris's radius over the eyeball's, on the head (default 0.47)
 ```
 
-The core pack has nine, from MakeHuman's eye textures (CC0): `blue`, `bluegreen`, `brown`, `brownlight`, `deepblue`, `green`, `grey`, `ice`, `lightblue`.
+The core pack has ten, from MakeHuman's eye textures (CC0): `blue`, `bluegreen`, `brown`, `brownlight`, `darkbrown`, `deepblue`, `green`, `grey`, `ice`, `lightblue`. MakeHuman's `brown` is nearly red (70, 9, 0 in the iris); `darkbrown` is `brownlight` with its iris darkened, the browns of most portraits (about 60, 38, 24).
 
 ## On the head
 

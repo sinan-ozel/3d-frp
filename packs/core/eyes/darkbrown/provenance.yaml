@@ -1,0 +1,9 @@
+title: MakeHuman System Assets (Eyes)
+source: https://opengameart.org/content/makehuman-system-assets-eyes
+file: brownlight_eye.png
+author: makehuman_system (uploaded by hardboileduser), from MakeHuman's system assets
+licence: CC0-1.0
+fetched: '2026-12-27'
+changes: upscaled ×4 with Real-ESRGAN; the lower-left eye cropped to 2048 pixels round its pupil and measured (tools/importers/eyes.py);
+  then, as brownlight, its iris darkened to a natural dark brown: red, green and blue times 0.55, 0.52 and 0.62 inside the iris,
+  fading out over its rim (8% of its radius)
