@@ -17,6 +17,8 @@ animation: idle_talkingphone_loop     # body clip, from the group
 face_animation: talk_test             # facial clip, from core/animations/face
 ```
 
+`animation: none` plays no body clip: the NPC stands in its rest pose, a T-pose with the head level (for a passport photo of a fitted face; docs/agents/face_from_photo.md). Without `animation`, the NPC plays `idle_talkingphone_loop`.
+
 The engine loops the facial clip on a second AnimationPlayer, so it runs alongside the body clip. Each track drives the shape key of that name on every part of the NPC that has it. The sound plays from the Head bone, in the same animation, so mouth and voice stay in step.
 
 ## Lip-sync from speech: `./run lipsync`
